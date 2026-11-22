@@ -18,6 +18,7 @@ import {
 } from "@/app/(workspace)/admin/reviews/form-state";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea, describedBy } from "@/components/ui/Field";
+import { Fuel } from "@/components/ui/Fuel";
 import { cx } from "@/components/ui/cx";
 import {
   FUEL_PER_HOUR,
@@ -72,11 +73,22 @@ type Props = {
 
 const initial: DecideState = {};
 
-/** Pure tiers.ts maths, rendered as an equation. */
+/** Pure tiers.ts maths, rendered as an equation (plain text, for the confirm dialog). */
 export function resultLine(kind: "design" | "flight", hours: number, tier: Tier): string {
   return kind === "design"
     ? `${formatHoursExact(hours)} × ${formatUSD(rateCents(tier))} = ${formatUSD(grantCents(hours, tier))}`
     : `${formatHoursExact(hours)} × ${FUEL_PER_HOUR} × ${formatMultiplier(tier)} = ${fuelFor(hours, tier).toLocaleString("en-US")} fuel`;
+}
+
+/** The same equation for the page, with the fuel can in place of the word "fuel". */
+function ResultLine({ kind, hours, tier }: { kind: "design" | "flight"; hours: number; tier: Tier }) {
+  if (kind === "design") return <>{resultLine(kind, hours, tier)}</>;
+  return (
+    <>
+      {formatHoursExact(hours)} × {FUEL_PER_HOUR} × {formatMultiplier(tier)} ={" "}
+      <Fuel amount={fuelFor(hours, tier)} />
+    </>
+  );
 }
 
 export function DecisionPanel({ ref, submissionId, kind, hoursSubmitted, projectTier }: Props) {
@@ -158,7 +170,7 @@ export function DecisionPanel({ ref, submissionId, kind, hoursSubmitted, project
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
           <p className="text-sm font-medium text-hc-dark">Hours submitted</p>
-          <p className="flex h-[38px] items-center font-mono text-sm tabular-nums">
+          <p className="flex h-9 items-center font-mono text-sm tabular-nums">
             {formatHoursExact(hoursSubmitted)}
           </p>
         </div>
@@ -199,11 +211,11 @@ export function DecisionPanel({ ref, submissionId, kind, hoursSubmitted, project
       </Field>
 
       <div className="rounded-lg border border-line bg-mist px-3 py-2.5">
-        <p className="font-mono text-[11px] uppercase tracking-wide text-hc-muted">
+        <p className="text-xs font-medium text-hc-muted">
           {kind === "design" ? "Grant if approved" : "Fuel if approved"}
         </p>
         <p className="mt-1 font-mono text-sm tabular-nums text-hc-dark" aria-live="polite">
-          {line}
+          <ResultLine kind={kind} hours={hours} tier={tier} />
         </p>
       </div>
 
@@ -235,7 +247,7 @@ export function DecisionPanel({ ref, submissionId, kind, hoursSubmitted, project
       <Field
         label="Feedback to the builder"
         htmlFor="feedback"
-        hint="Required for Return and Reject."
+        hint="Required for Return and Reject"
         error={fe.feedback}
       >
         <Textarea
@@ -251,7 +263,7 @@ export function DecisionPanel({ ref, submissionId, kind, hoursSubmitted, project
         />
       </Field>
 
-      {state.error && <p className="text-sm text-hc-red">{state.error}</p>}
+      {state.error && <p className="text-sm text-cherry">{state.error}</p>}
 
       <div className="space-y-2 border-t border-line pt-4">
         <DecisionButton result="approved" variant="primary" hint="A" disabled={pending} />
@@ -262,7 +274,7 @@ export function DecisionPanel({ ref, submissionId, kind, hoursSubmitted, project
             variant="ghost"
             hint="X"
             disabled={pending}
-            className="text-hc-red hover:text-hc-red"
+            className="text-cherry hover:text-cherry"
           />
         </div>
         {pending && <p className="font-mono text-xs text-hc-muted">Saving…</p>}
@@ -296,7 +308,7 @@ function DecisionButton({
       {VERB[result]}
       <kbd
         className={cx(
-          "rounded border px-1 font-mono text-[10px] leading-4",
+          "rounded border px-1 font-mono text-[11px] leading-4",
           variant === "primary" ? "border-white/40 text-white/80" : "border-line text-hc-muted",
         )}
       >

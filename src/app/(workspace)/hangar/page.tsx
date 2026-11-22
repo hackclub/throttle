@@ -6,6 +6,7 @@ import { ActivityGrid } from "@/components/hangar/ActivityGrid";
 import { DateLabel } from "@/components/hangar/DateLabel";
 import { ArtSlot } from "@/components/ui/ArtSlot";
 import { Button } from "@/components/ui/Button";
+import { Fuel } from "@/components/ui/Fuel";
 import { Icon } from "@/components/ui/Icon";
 import { StatusPill, TierPill } from "@/components/ui/Pill";
 import { Stat } from "@/components/ui/Stat";
@@ -13,6 +14,7 @@ import { cx } from "@/components/ui/cx";
 import { requireUser } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
 import { formatDate } from "@/lib/format";
+import { displayNameOf } from "@/lib/names";
 import {
   approvedGrantCentsForUser,
   listProjectsForUser,
@@ -26,15 +28,19 @@ import { formatHours, formatUSD } from "@/lib/tiers";
 
 export const metadata: Metadata = { title: "Hangar · Throttle" };
 
-const label = "font-mono text-[11px] uppercase tracking-wide text-hc-muted";
+const label = "text-xs text-hc-muted";
+// Panel titles are small mono caps in dark red, like the section heads on a logbook page.
+const panelTitle = "font-mono text-xs font-semibold uppercase tracking-wider text-cherry";
+// The .logbook theme (globals.css) turns these into tan-bordered paper panels.
+const card = "rounded-lg border border-line bg-white";
 
 export default function HangarPage() {
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+    <div className="logbook space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+        <div className="min-w-0">
           <DateLabel />
-          <Suspense fallback={<h1 className="mt-1 text-3xl font-bold">Welcome back</h1>}>
+          <Suspense fallback={<h1 className="mt-1 font-mono text-2xl font-semibold">Welcome back</h1>}>
             <Greeting />
           </Suspense>
         </div>
@@ -52,20 +58,23 @@ export default function HangarPage() {
 
 async function Greeting() {
   const user = await requireUser();
-  const firstName = user.name.trim().split(/\s+/)[0] || user.name;
-  return <h1 className="mt-1 text-3xl font-bold break-words">Welcome back, {firstName}</h1>;
+  return (
+    <h1 className="mt-1 font-mono text-2xl font-semibold break-words sm:text-3xl">
+      Welcome back, {displayNameOf(user)}
+    </h1>
+  );
 }
 
 function HangarSkeleton() {
   return (
     <div className="space-y-6" aria-hidden>
-      <div className="h-56 rounded-lg border border-line bg-white" />
+      <div className={`h-20 ${card}`} />
+      <div className={`h-56 ${card}`} />
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="h-40 rounded-lg border border-line bg-white" />
-        <div className="h-40 rounded-lg border border-line bg-white" />
+        <div className={`h-40 ${card}`} />
+        <div className={`h-40 ${card}`} />
       </div>
-      <div className="h-[74px] rounded-lg border border-line bg-white" />
-      <div className="h-48 rounded-lg border border-line bg-white" />
+      <div className={`h-48 ${card}`} />
     </div>
   );
 }
@@ -86,23 +95,13 @@ async function HangarContent() {
   const stats = [
     { label: "Logged", value: formatHours(loggedMinutes, "minutes") },
     { label: "Grants approved", value: formatUSD(grantTotal) },
-    { label: "Fuel", value: user.fuel.toLocaleString("en-US") },
+    { label: "Fuel", value: <Fuel amount={user.fuel} /> },
     { label: "Aircraft", value: list.length },
   ];
 
   return (
     <div className="space-y-6">
-      {active && <PickUp project={active} />}
-
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <NeedsYou items={returned} />
-        <section className="rounded-lg border border-line bg-white px-5 py-4">
-          <h2 className="mb-3 text-sm font-medium">Activity</h2>
-          <ActivityGrid days={days} />
-        </section>
-      </div>
-
-      <div className="grid grid-cols-2 rounded-lg border border-line bg-white sm:grid-cols-4">
+      <div className={`grid grid-cols-2 sm:grid-cols-4 ${card}`}>
         {stats.map((s, i) => (
           <Stat
             key={s.label}
@@ -118,11 +117,21 @@ async function HangarContent() {
         ))}
       </div>
 
+      {active && <PickUp project={active} />}
+
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <NeedsYou items={returned} />
+        <section className={`${card} min-w-0 px-5 py-4`}>
+          <h2 className={`mb-3 ${panelTitle}`}>Activity</h2>
+          <ActivityGrid days={days} />
+        </section>
+      </div>
+
       {list.length === 0 ? (
-        <div className="flex flex-col items-center gap-5 rounded-lg border border-line bg-white px-6 py-12 text-center">
+        <div className={`flex flex-col items-center gap-5 px-6 py-12 text-center ${card}`}>
           <ArtSlot name="hangar-empty.svg" ratio="16/9" className="max-w-md" />
           <p className="text-hc-dark/80">
-            No aircraft yet. Start with whatever you want to get off the ground.
+            Your hangar&apos;s empty. Got a foamboard glider or a quad in your head? Start there.
           </p>
           <Button href="/projects/new">
             <Icon name="plus" />
@@ -130,7 +139,7 @@ async function HangarContent() {
           </Button>
         </div>
       ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-white">
+        <ul className={`divide-y divide-line overflow-hidden ${card}`}>
           {list.map((p) => (
             <li key={p.id}>
               <Link
@@ -164,10 +173,10 @@ function PickUp({ project }: { project: ProjectSummary }) {
   const canLog = !isInReview(project.status);
 
   return (
-    <section className="rounded-lg border border-line bg-white px-5 py-5">
-      <p className={label}>Pick up where you left off</p>
+    <section className={`${card} airmail-edge relative min-w-0 overflow-hidden py-5 pr-5 pl-8`}>
+      <p className={panelTitle}>Back to the bench</p>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <h2 className="min-w-0 text-xl font-bold tracking-tight break-words">
+        <h2 className="min-w-0 font-mono text-lg font-semibold break-words">
           <Link href={href} className="hover:underline">
             {project.title}
           </Link>
@@ -181,7 +190,7 @@ function PickUp({ project }: { project: ProjectSummary }) {
       </div>
 
       <p className="mt-5 text-sm text-hc-dark/80">
-        {nextStepSentence(project.status, phaseMinutes)}
+        {nextStepSentence(project.status, phaseMinutes, project.repoUrl !== null)}
       </p>
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -201,22 +210,22 @@ const REVIEW_NAME = { design: "Design Review", flight: "Flight Review" } as cons
 
 function NeedsYou({ items }: { items: ReturnedItem[] }) {
   return (
-    <section className="rounded-lg border border-line bg-white">
+    <section className={`${card} min-w-0`}>
       <div className="flex items-baseline justify-between gap-3 px-5 pt-4 pb-3">
-        <h2 className="text-sm font-medium">Needs you</h2>
+        <h2 className={panelTitle}>Needs you</h2>
         {items.length > 0 && (
           <span className="font-mono text-xs tabular-nums text-hc-muted">{items.length}</span>
         )}
       </div>
       {items.length === 0 ? (
-        <p className="px-5 pb-5 text-sm text-hc-dark/70">You&apos;re all caught up.</p>
+        <p className="px-5 pb-5 text-sm text-hc-dark/80">Nothing&apos;s been sent back to you. Go build.</p>
       ) : (
-        <ul className="divide-y divide-line border-t border-line">
+        <ul className="divide-y divide-line border-t border-hc-dark/10">
           {items.map((r) => (
             <li key={r.projectId} className="space-y-2 px-5 py-4">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="min-w-0 truncate font-medium">{r.title}</span>
-                <span className={label}>{REVIEW_NAME[r.kind]} returned</span>
+                <span className={label}>Sent back from {REVIEW_NAME[r.kind]}</span>
                 <time
                   dateTime={r.returnedAt.toISOString()}
                   className="ml-auto font-mono text-xs text-hc-muted"
@@ -229,11 +238,11 @@ function NeedsYou({ items }: { items: ReturnedItem[] }) {
                   {r.feedback}
                 </p>
               ) : (
-                <p className="text-sm text-hc-muted">No feedback left.</p>
+                <p className="text-sm text-hc-muted">The reviewer didn&apos;t leave a note.</p>
               )}
               <Link
                 href={`/projects/${r.projectId}`}
-                className="inline-flex items-center gap-1 text-sm text-hc-blue hover:underline"
+                className="inline-flex items-center gap-1 text-sm text-hc-blue-dark hover:underline"
               >
                 Fix and resubmit
                 <Icon name="chevron-right" size={14} />

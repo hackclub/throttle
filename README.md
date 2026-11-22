@@ -47,7 +47,7 @@ Every host needs the same variables (see `.env.example`): `DATABASE_URL`, `APP_U
 
 1. New resource → your Git repo → build pack **Dockerfile**. Port `3000`.
 2. Add a **PostgreSQL** database in the same project and copy its internal URL into `DATABASE_URL`.
-3. Set the other variables. Mark `NEXT_PUBLIC_LAUNCHED` as a build variable, since it's baked in at build time.
+3. Set the other variables.
 4. Deploy. Migrations run on boot.
 
 ### Orchard
@@ -63,10 +63,6 @@ Every host needs the same variables (see `.env.example`): `DATABASE_URL`, `APP_U
 docker build -t throttle .
 docker run -p 3000:3000 --env-file .env.production throttle
 ```
-
-## Waitlist storage
-
-RSVPs go to Airtable when `AIRTABLE_API_KEY` and `AIRTABLE_BASE_ID` are set (the table needs an `Email` field), otherwise to `.data/waitlist.json` locally.
 
 ## File uploads
 

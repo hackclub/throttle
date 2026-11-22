@@ -103,7 +103,7 @@ function ComposerForm({
         urls.push(url);
       }
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : "Couldn't upload a photo.");
+      setUploadError(err instanceof Error ? err.message : "A photo didn't upload. Give it another try.");
       return;
     } finally {
       setUploading(null);
@@ -116,7 +116,7 @@ function ComposerForm({
   const timeError = fe.time;
   const photosError =
     uploadError ??
-    (tooManyFiles ? `Up to ${MAX_PHOTOS} photos per entry.` : undefined) ??
+    (tooManyFiles ? `That's too many photos. ${MAX_PHOTOS} per entry, max.` : undefined) ??
     fe.photos;
 
   return (
@@ -129,8 +129,8 @@ function ComposerForm({
 
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-medium">Log a session</h2>
-        <span className="rounded border border-line px-1.5 py-px font-mono text-[10px] tracking-wide text-hc-muted">
-          {phase === "design" ? "DESIGN" : "BUILD"}
+        <span className="rounded-md border border-line px-2 py-0.5 text-xs text-hc-muted">
+          {phase === "design" ? "Design" : "Build"}
         </span>
       </div>
 
@@ -140,7 +140,7 @@ function ComposerForm({
         hint={
           <span className="font-mono tabular-nums">
             = {formatHoursExact(total / 60)}
-            {!timeOk && ` · At least ${MIN_ENTRY_MINUTES} minutes.`}
+            {!timeOk && ` · Log at least ${MIN_ENTRY_MINUTES} minutes.`}
           </span>
         }
         error={timeError}
@@ -193,7 +193,7 @@ function ComposerForm({
                 aria-selected={mode === m}
                 onClick={() => setMode(m)}
                 className={cx(
-                  "rounded-md px-2 py-0.5 font-mono text-xs transition-colors",
+                  "rounded-md px-2 py-0.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40",
                   mode === m ? "bg-mist text-hc-dark" : "text-hc-muted hover:text-hc-dark",
                 )}
               >
@@ -209,7 +209,7 @@ function ComposerForm({
             name="body"
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder={"What did you work on? What broke? What's next?\n\nMarkdown works: **bold**, lists, `code`, links."}
+            placeholder={"What did you work on, and what broke?\n\nMarkdown works: **bold**, lists, `code`, links."}
             className="min-h-40"
             invalid={!!fe.body}
             aria-describedby={describedBy("log-body", { hint: true, error: fe.body })}
@@ -220,16 +220,16 @@ function ComposerForm({
             {body.trim() ? (
               <Markdown>{body}</Markdown>
             ) : (
-              <p className="text-sm text-hc-muted">Nothing to preview yet.</p>
+              <p className="text-sm text-hc-muted">Write something first, then you can preview it.</p>
             )}
           </div>
         )}
         <p id="log-body-hint" className="font-mono text-xs tabular-nums text-hc-muted">
           <span className={bodyLen >= MIN_BODY_CHARS ? "text-hc-dark" : undefined}>{bodyLen}</span>{" "}
-          / {MIN_BODY_CHARS} min chars
+          / {MIN_BODY_CHARS} characters minimum
         </p>
         {fe.body && (
-          <p id="log-body-error" className="text-sm text-hc-red">
+          <p id="log-body-error" className="text-sm text-cherry">
             {fe.body}
           </p>
         )}
@@ -238,7 +238,7 @@ function ComposerForm({
       <Field
         label="Photos"
         htmlFor="log-photos"
-        hint="Real photos of your build only. No AI images."
+        hint="Photos you took of your own build. No AI-generated images."
         error={photosError}
       >
         <input
@@ -269,11 +269,11 @@ function ComposerForm({
           </ul>
         )}
         <p className="font-mono text-xs text-hc-muted">
-          {files.length} / {MAX_PHOTOS} · at least 1
+          {files.length} / {MAX_PHOTOS} · you need at least 1
         </p>
       </Field>
 
-      {state.error && <p className="text-sm text-hc-red">{state.error}</p>}
+      {state.error && <p className="text-sm text-cherry">{state.error}</p>}
 
       <div className="flex justify-end">
         <Button type="submit" disabled={busy || tooManyFiles}>

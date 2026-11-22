@@ -5,20 +5,20 @@ export type LogPhase = LogEntry["phase"];
 
 export const STATUS_LABEL: Record<ProjectStatus, string> = {
   drafting: "Drafting",
-  design_review: "Design Review",
-  design_returned: "Design Returned",
-  parts_funded: "Parts Funded",
-  flight_review: "Flight Review",
-  flight_returned: "Flight Returned",
+  design_review: "In design review",
+  design_returned: "Design sent back",
+  parts_funded: "Parts funded",
+  flight_review: "In flight review",
+  flight_returned: "Flight sent back",
   airborne: "Airborne",
   rejected: "Rejected",
 };
 
 export const STEPS = [
   "Drafting",
-  "Design Review",
-  "Parts Funded",
-  "Flight Review",
+  "Design review",
+  "Parts funded",
+  "Flight review",
   "Airborne",
 ] as const;
 
@@ -64,28 +64,35 @@ export function logPhaseFor(status: ProjectStatus): LogPhase {
  * One-line version of the project page's NextStep panel. `phaseMinutes` is
  * what's logged in the phase the project is currently in.
  */
-export function nextStepSentence(status: ProjectStatus, phaseMinutes: number): string {
+export function nextStepSentence(
+  status: ProjectStatus,
+  phaseMinutes: number,
+  hasRepo = true,
+): string {
   switch (status) {
     case "drafting":
+      if (phaseMinutes > 0 && !hasRepo) {
+        return "Add your GitHub repo with a bom.csv in the root, then send it to Design Review.";
+      }
       return phaseMinutes > 0
-        ? "Check your repo has a bom.csv, then submit for Design Review."
-        : "Log your first design session, then submit for Design Review.";
+        ? "Make sure your repo has a bom.csv in the root, then send it to Design Review."
+        : "Log your first design session. Once you've got some hours in, send it to Design Review.";
     case "design_returned":
-      return "Design Review came back with changes. Read the feedback, update it, then resubmit.";
+      return "Your design came back with notes. Read them, fix what they flagged, and resubmit.";
     case "design_review":
-      return "Design Review is with a reviewer. The log is locked until it comes back.";
+      return "A reviewer has your design. Your journal is locked until they're done.";
     case "parts_funded":
       return phaseMinutes > 0
-        ? "Fly it, film the maiden flight, then submit for Flight Review."
-        : "Parts are funded. Log your first build session.";
+        ? "Get it in the air, film the maiden flight, then send it to Flight Review."
+        : "Your parts are funded. Go order them and log your first build session.";
     case "flight_returned":
-      return "Flight Review came back with changes. Read the feedback, fix it, then resubmit.";
+      return "Your flight came back with notes. Read them, fix what they flagged, and resubmit.";
     case "flight_review":
-      return "Flight Review is with a reviewer. The log is locked until it comes back.";
+      return "A reviewer is watching your flight video. Your journal is locked until they're done.";
     case "airborne":
-      return "Shipped.";
+      return "It flew and it shipped. Nice work.";
     case "rejected":
-      return "This aircraft won't move forward.";
+      return "This aircraft has been closed and won't go any further.";
   }
 }
 

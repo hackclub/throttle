@@ -5,28 +5,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { Markdown } from "@/components/Markdown";
-import { ArtSlot } from "@/components/ui/ArtSlot";
 import { cx } from "@/components/ui/cx";
 
 const DOCS = [
   { slug: "how-it-works", title: "How it works" },
   { slug: "tiers", title: "Tier rates" },
   { slug: "journaling", title: "Good journaling" },
-  { slug: "bom", title: "bom.csv & funding" },
+  { slug: "bom", title: "bom.csv and funding" },
+  { slug: "submitting", title: "Submitting and review" },
   { slug: "safety", title: "Aviation safety" },
   { slug: "faq", title: "FAQ" },
 ] as const;
 
 type Doc = (typeof DOCS)[number];
-
-// Art that sits above a page's markdown.
-const DOC_ART: Partial<Record<Doc["slug"], { name: string; alt: string }>> = {
-  safety: {
-    name: "safety-diagram.svg",
-    alt: "LiPo in a fireproof bag, hands clear of the prop arc, and no flying over people, roads or airports",
-  },
-  bom: { name: "bom-example.png", alt: "An example bom.csv" },
-};
 
 const CONTENT_DIR = path.join(process.cwd(), "src", "content", "docs");
 
@@ -49,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 // params are awaited inside the boundary so unlisted URLs still get the
-// prerendered shell; the six listed pages prerender in full.
+// prerendered shell; the listed pages prerender in full.
 export default function DocsPage({ params }: Props) {
   return (
     <Suspense fallback={<DocsFrame active={null} />}>
@@ -63,13 +54,13 @@ async function DocContent({ params }: Props) {
   if (!doc) notFound();
 
   const source = readFileSync(path.join(CONTENT_DIR, `${doc.slug}.md`), "utf8");
-  const art = DOC_ART[doc.slug];
 
   return (
     <DocsFrame active={doc.slug}>
       <h1 className="text-3xl font-bold tracking-tight text-hc-dark">{doc.title}</h1>
-      {art && <ArtSlot name={art.name} ratio="16/9" alt={art.alt} className="mt-6" />}
-      <Markdown className="mt-6 [&_h2]:mt-9 [&_h3]:mt-6 [&_table]:my-5">{source}</Markdown>
+      <Markdown size="doc" className="mt-6 max-w-[68ch] [&_h2]:mt-10 [&_h3]:mt-6 [&_table]:my-5">
+        {source}
+      </Markdown>
     </DocsFrame>
   );
 }
@@ -90,7 +81,7 @@ function DocsFrame({ active, children }: { active: Doc["slug"] | null; children?
                     className={cx(
                       "block border-b-2 py-2.5 text-sm transition-colors md:border-b-0 md:border-l-2 md:py-1.5 md:pl-3",
                       isActive
-                        ? "border-hc-blue font-bold text-hc-dark"
+                        ? "border-hc-red font-bold text-hc-dark"
                         : "border-transparent text-hc-muted hover:text-hc-dark",
                     )}
                   >
@@ -102,7 +93,10 @@ function DocsFrame({ active, children }: { active: Doc["slug"] | null; children?
           </ul>
         </nav>
       </aside>
-      <article className="min-w-0 max-w-2xl">{children ?? <ContentSkeleton />}</article>
+      {/* A white sheet keeps long text off the grid lines. */}
+      <article className="min-w-0 max-w-3xl rounded-lg border border-line bg-white p-6 sm:p-8">
+        {children ?? <ContentSkeleton />}
+      </article>
     </div>
   );
 }

@@ -16,14 +16,16 @@ type NativeButtonProps = Common &
 export type ButtonProps = LinkButtonProps | NativeButtonProps;
 
 const base =
-  "inline-flex items-center justify-center gap-1.5 rounded-lg border font-medium whitespace-nowrap transition-colors " +
+  "inline-flex items-center justify-center gap-1.5 rounded-lg border font-medium whitespace-nowrap " +
+  "transition-[color,background-color,border-color,transform] active:scale-[0.98] " +
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40 " +
   "disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
 
 const variants: Record<Variant, string> = {
   primary: "border-transparent bg-hc-red text-white hover:bg-hc-red/90",
   secondary: "border-line bg-white text-hc-dark hover:bg-mist",
-  ghost: "border-transparent bg-transparent text-hc-dark hover:bg-mist",
+  // No text colour, so it inherits and a className can recolour it.
+  ghost: "border-transparent bg-transparent hover:bg-mist",
 };
 
 const sizes: Record<Size, string> = {

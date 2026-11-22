@@ -25,7 +25,7 @@ export function Field({ label, htmlFor, hint, error, className, children }: Fiel
         </p>
       )}
       {error && (
-        <p id={`${htmlFor}-error`} className="text-sm text-hc-red">
+        <p id={`${htmlFor}-error`} className="text-sm text-cherry">
           {error}
         </p>
       )}

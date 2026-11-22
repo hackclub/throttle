@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { BIPLANE_H, BIPLANE_W, BiplaneFrames } from "@/components/Biplane";
 
 const BANNER_TEXT = "BUILD IT · FLY IT";
 
-// biplane.png is 1537×1085. The tow hook sits at the tip of the tail fin,
+// The biplane frames are 1537×1085. The tow hook sits at the tip of the tail fin,
 // about 9% in from the left and 69% down the image.
 const PLANE_W = 180;
-const PLANE_H = (PLANE_W * 1085) / 1537;
+const PLANE_H = (PLANE_W * BIPLANE_H) / BIPLANE_W;
 const HOOK_X = -PLANE_W / 2 + 0.09 * PLANE_W;
 const HOOK_Y = -PLANE_H / 2 + 0.69 * PLANE_H;
 
@@ -153,9 +154,9 @@ export default function SkyPlane() {
         </textPath>
       </text>
 
-      {/* biplane art (public/art/biplane.png), facing right, centred on the origin */}
+      {/* biplane art (two prop frames), facing right, centred on the origin */}
       <g ref={planeRef} transform="translate(-400 -400)">
-        <image href="/art/biplane.png" x={-PLANE_W / 2} y={-PLANE_H / 2} width={PLANE_W} height={PLANE_H} />
+        <BiplaneFrames x={-PLANE_W / 2} y={-PLANE_H / 2} width={PLANE_W} height={PLANE_H} />
       </g>
     </svg>
   );

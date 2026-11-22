@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, count, desc, eq, gt, ilike, inArray, not, or, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getDb } from "@/lib/db";
+import { displayNameSql } from "@/lib/db/names";
 import {
   auditLog,
   logEntries,
@@ -100,7 +101,7 @@ export async function listOldestPending(limit = 5): Promise<PendingRow[]> {
       id: submissions.id,
       kind: submissions.kind,
       title: projects.title,
-      makerName: owner.name,
+      makerName: displayNameSql<string>(owner),
       waitingSeconds: secondsSince(submissions.createdAt),
     })
     .from(submissions)
@@ -130,7 +131,10 @@ export type GrantRow = {
   reviewId: string;
   projectId: string;
   title: string;
+  /** Display name. */
   ownerName: string;
+  /** Staff only: needed to send the grant. */
+  ownerLegalName: string;
   ownerEmail: string;
   hoursSubmitted: number;
   hoursOverride: number | null;
@@ -149,7 +153,8 @@ export async function listGrants(filter: GrantFilter): Promise<GrantRow[]> {
       reviewId: reviews.id,
       projectId: projects.id,
       title: projects.title,
-      ownerName: owner.name,
+      ownerName: displayNameSql<string>(owner),
+      ownerLegalName: owner.name,
       ownerEmail: owner.email,
       hoursSubmitted: reviews.hoursSubmitted,
       hoursOverride: reviews.hoursOverride,
@@ -243,7 +248,12 @@ export async function listAllProjects(opts: {
   const where = and(
     opts.statuses ? inArray(projects.status, opts.statuses) : undefined,
     opts.q
-      ? or(ilike(projects.title, pattern), ilike(owner.name, pattern), ilike(owner.email, pattern))
+      ? or(
+          ilike(projects.title, pattern),
+          ilike(owner.name, pattern),
+          ilike(owner.displayName, pattern),
+          ilike(owner.email, pattern),
+        )
       : undefined,
   );
 
@@ -256,7 +266,7 @@ export async function listAllProjects(opts: {
         tier: projects.tier,
         status: projects.status,
         updatedAt: projects.updatedAt,
-        ownerName: owner.name,
+        ownerName: displayNameSql<string>(owner),
         ownerEmail: owner.email,
         designMinutes: phaseMinutes("design"),
         buildMinutes: phaseMinutes("build"),
@@ -281,21 +291,32 @@ export async function listAllProjects(opts: {
 
 export type AdminUserRow = Pick<
   User,
-  "id" | "name" | "email" | "slackId" | "role" | "fuel" | "createdAt"
-> & { aircraft: number };
+  "id" | "email" | "slackId" | "role" | "fuel" | "createdAt"
+> & {
+  displayName: string;
+  /** Staff only: needed to send grants. */
+  legalName: string;
+  aircraft: number;
+};
 
 export async function listUsers(opts: { q: string; page: number }): Promise<Paged<AdminUserRow>> {
   const db = await getDb();
   const pattern = contains(opts.q);
   const where = opts.q
-    ? or(ilike(users.name, pattern), ilike(users.email, pattern), ilike(users.slackId, pattern))
+    ? or(
+        ilike(users.name, pattern),
+        ilike(users.displayName, pattern),
+        ilike(users.email, pattern),
+        ilike(users.slackId, pattern),
+      )
     : undefined;
 
   const [rows, [totals]] = await Promise.all([
     db
       .select({
         id: users.id,
-        name: users.name,
+        displayName: displayNameSql<string>(users),
+        legalName: users.name,
         email: users.email,
         slackId: users.slackId,
         role: users.role,
@@ -357,10 +378,10 @@ export async function listActivity(opts: {
         targetType: auditLog.targetType,
         targetId: auditLog.targetId,
         meta: auditLog.meta,
-        actorName: actor.name,
+        actorName: displayNameSql<string | null>(actor),
         projectId: projects.id,
         projectTitle: projects.title,
-        targetUserName: targetUser.name,
+        targetUserName: displayNameSql<string | null>(targetUser),
         targetUserEmail: targetUser.email,
       })
       .from(auditLog)

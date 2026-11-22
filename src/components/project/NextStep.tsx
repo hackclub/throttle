@@ -9,6 +9,7 @@ import type { LogEntry, Project, Submission } from "@/lib/db/schema";
 import { formatDate } from "@/lib/format";
 import { parseRepoUrl } from "@/lib/github";
 import type { PublicReview } from "@/lib/projects";
+import { repoEditHref } from "@/lib/submissions";
 import { formatHoursExact, minutesToHours } from "@/lib/tiers";
 
 type Props = {
@@ -30,8 +31,10 @@ export async function NextStep({ project, entries, submissions, reviews, canAct 
     return (
       <Panel title="In review">
         <p className="text-sm text-hc-dark/80">
-          {status === "design_review" ? "Design Review" : "Flight Review"} is with a reviewer.
-          The log is locked until it comes back.
+          {status === "design_review"
+            ? "A reviewer is going over your design."
+            : "A reviewer is watching your flight video."}{" "}
+          Your journal is locked until they&apos;re done.
         </p>
         {pending && (
           <p className="mt-3 font-mono text-xs text-hc-muted">
@@ -47,7 +50,7 @@ export async function NextStep({ project, entries, submissions, reviews, canAct 
       <Panel title="Airborne">
         <div className="flex items-center gap-4">
           <ArtSlot name="stamp-airborne.svg" ratio="1/1" className="w-20 shrink-0" />
-          <p className="text-sm text-hc-dark/80">Shipped.</p>
+          <p className="text-sm text-hc-dark/80">It flew and it shipped. Nice work.</p>
         </div>
       </Panel>
     );
@@ -64,7 +67,7 @@ export async function NextStep({ project, entries, submissions, reviews, canAct 
       latestFeedback("flight", "rejected") ?? latestFeedback("design", "rejected");
     return (
       <Panel title="Rejected">
-        <p className="text-sm text-hc-dark/80">This aircraft won&apos;t move forward.</p>
+        <p className="text-sm text-hc-dark/80">This aircraft has been closed and won&apos;t go any further.</p>
         {feedback && <Feedback text={feedback} />}
       </Panel>
     );
@@ -87,13 +90,42 @@ export async function NextStep({ project, entries, submissions, reviews, canAct 
     </span>
   );
 
+  // Nothing design-related can happen without a repo, so that comes first.
+  if (project.repoUrl === null) {
+    return (
+      <Panel title="Next: Add your GitHub repo">
+        {feedback && <Feedback text={feedback} />}
+        <p className="mb-3 text-sm text-hc-dark/80">
+          {designPhase
+            ? "Your parts list (bom.csv) lives in it, and you'll need it before you submit for Design Review."
+            : "You'll need it before you submit your maiden flight."}
+        </p>
+        <Checklist
+          checks={[
+            { ok: false, label: "GitHub repo added" },
+            {
+              ok: phaseEntries.length > 0,
+              label: designPhase ? "At least one design entry" : "At least one build entry",
+              detail: logged,
+            },
+          ]}
+        />
+        {canAct && (
+          <Button href={repoEditHref(project.id)} className="mt-5 w-full">
+            Add your GitHub repo
+          </Button>
+        )}
+      </Panel>
+    );
+  }
+
   if (designPhase) {
     await connection();
     const bom = await fetchBom(project.repoUrl);
     const checks: Check[] = [
-      { ok: phaseEntries.length > 0, label: "At least 1 design entry", detail: logged },
-      { ok: parseRepoUrl(project.repoUrl) !== null, label: "Repo link set" },
-      { ok: !isBomError(bom), label: "bom.csv found in repo root" },
+      { ok: phaseEntries.length > 0, label: "At least one design entry", detail: logged },
+      { ok: parseRepoUrl(project.repoUrl) !== null, label: "Repo linked" },
+      { ok: !isBomError(bom), label: "bom.csv in the repo root" },
     ];
     const ready = checks.every((c) => c.ok);
     return (
@@ -114,7 +146,7 @@ export async function NextStep({ project, entries, submissions, reviews, canAct 
   }
 
   const checks: Check[] = [
-    { ok: phaseEntries.length > 0, label: "At least 1 build entry", detail: logged },
+    { ok: phaseEntries.length > 0, label: "At least one build entry", detail: logged },
   ];
   const ready = checks.every((c) => c.ok);
   return (
@@ -122,7 +154,7 @@ export async function NextStep({ project, entries, submissions, reviews, canAct 
       {feedback && <Feedback text={feedback} />}
       <Checklist checks={checks} />
       <p className="mt-3 text-sm text-hc-muted">
-        Fly it, film the maiden flight, then send it in.
+        Take it up, film the maiden flight, and send in the video.
       </p>
       {canAct && (
         <Button
@@ -162,9 +194,7 @@ function Checklist({ checks }: { checks: Check[] }) {
 function Feedback({ text }: { text: string }) {
   return (
     <div className="mb-4 rounded-lg border border-l-2 border-line border-l-hc-red px-3 py-2.5">
-      <p className="font-mono text-[11px] uppercase tracking-wide text-hc-muted">
-        Reviewer feedback
-      </p>
+      <p className="text-xs text-hc-muted">Reviewer feedback</p>
       <p className="mt-1 text-sm whitespace-pre-line text-hc-dark">{text}</p>
     </div>
   );

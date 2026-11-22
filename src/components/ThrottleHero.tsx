@@ -260,7 +260,7 @@ export default function ThrottleHero() {
         aria-hidden={!cleared}
         tabIndex={cleared ? 0 : -1}
       >
-        {cleared ? "Cleared. Now build yours →" : "Throttle up to take off"}
+        {cleared ? "You're airborne. Now go build a real one" : "Push the throttle up to take off"}
       </a>
     </div>
   );

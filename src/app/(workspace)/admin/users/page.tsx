@@ -14,6 +14,7 @@ import {
   theadRow,
 } from "@/components/admin/AdminUI";
 import { RoleSelect } from "@/components/admin/RoleSelect";
+import { Fuel } from "@/components/ui/Fuel";
 import { cx } from "@/components/ui/cx";
 import { listUsers, parsePage, parseQuery, type AdminUserRow } from "@/lib/admin";
 import { requireReviewer } from "@/lib/auth/session";
@@ -48,7 +49,7 @@ async function Users({ searchParams }: Props) {
       <SearchForm action={BASE} q={q} placeholder="Name, email or Slack ID" />
 
       {result.rows.length === 0 ? (
-        <EmptyPanel>No users match.</EmptyPanel>
+        <EmptyPanel>No users match</EmptyPanel>
       ) : (
         <UsersTable
           rows={result.rows}
@@ -108,13 +109,16 @@ function UsersTable({
         <tbody className="divide-y divide-line">
           {rows.map((u) => (
             <tr key={u.id}>
-              <td className={cx(td, "max-w-48 truncate font-medium")}>
-                {u.name}
-                {u.id === viewerId && <span className="font-normal text-hc-muted"> (you)</span>}
+              <td className={cx(td, "max-w-48")}>
+                <span className="block truncate font-medium">
+                  {u.displayName}
+                  {u.id === viewerId && <span className="font-normal text-hc-muted"> (you)</span>}
+                </span>
+                <span className="block truncate text-xs text-hc-muted">Legal name: {u.legalName}</span>
               </td>
               <td className={cx(td, "max-w-60 truncate font-mono text-xs")}>{u.email}</td>
               <td className={cx(td, "whitespace-nowrap font-mono text-xs text-hc-dark/80")}>
-                {u.slackId ?? <span className="text-hc-muted">—</span>}
+                {u.slackId ?? <span className="text-hc-muted">-</span>}
               </td>
               <td className={td}>
                 {canEditRoles ? (
@@ -129,8 +133,8 @@ function UsersTable({
                 )}
               </td>
               <td className={cx(td, "text-right font-mono tabular-nums")}>{u.aircraft}</td>
-              <td className={cx(td, "text-right font-mono tabular-nums")}>
-                {u.fuel.toLocaleString("en-US")}
+              <td className={cx(td, "text-right")}>
+                <Fuel amount={u.fuel} />
               </td>
               <td className={cx(td, "whitespace-nowrap font-mono text-xs text-hc-muted")}>
                 <time dateTime={u.createdAt.toISOString()}>{formatDate(u.createdAt)}</time>

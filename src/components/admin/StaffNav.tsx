@@ -23,13 +23,9 @@ export function StaffNav({ role }: { role: string }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Staff" className="overflow-x-auto md:sticky md:top-6 md:overflow-visible">
-      <p className="hidden pb-3 font-mono text-[11px] uppercase tracking-widest text-hc-muted md:block md:pl-3">
-        Staff · {role}
-      </p>
+      <p className="hidden pb-3 text-xs text-hc-muted md:block md:pl-3">Staff · {role}</p>
       <ul className="flex gap-4 whitespace-nowrap md:flex-col md:gap-0.5">
-        <li className="flex items-center font-mono text-[11px] uppercase tracking-widest text-hc-muted md:hidden">
-          Staff · {role}
-        </li>
+        <li className="flex items-center text-xs text-hc-muted md:hidden">Staff · {role}</li>
         {ITEMS.map((item) => {
           const active = isActive(pathname, item.href);
           return (
@@ -40,7 +36,7 @@ export function StaffNav({ role }: { role: string }) {
                 className={cx(
                   "block border-b-2 py-2.5 text-sm transition-colors md:border-b-0 md:border-l-2 md:py-1.5 md:pl-3",
                   active
-                    ? "border-hc-blue font-bold text-hc-dark"
+                    ? "border-hc-red font-bold text-hc-dark"
                     : "border-transparent text-hc-muted hover:text-hc-dark",
                 )}
               >

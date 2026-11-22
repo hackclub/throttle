@@ -8,10 +8,11 @@ import type { User } from "@/lib/db/schema";
 // Small building blocks shared by the staff pages.
 
 export const panel = "rounded-lg border border-line bg-white";
-export const monoLabel = "font-mono text-[11px] uppercase tracking-wide text-hc-muted";
-export const th = "px-3 py-2 text-left font-normal whitespace-nowrap first:pl-5 last:pr-5";
+/** Quiet sentence-case label for meta above a value. */
+export const monoLabel = "text-xs font-medium text-hc-muted";
+export const th = "px-3 py-2 text-left font-medium whitespace-nowrap first:pl-5 last:pr-5";
 export const td = "px-3 py-2.5 first:pl-5 last:pr-5";
-export const theadRow = "border-b border-line font-mono text-[11px] uppercase tracking-wide text-hc-muted";
+export const theadRow = "border-b border-line text-xs text-hc-muted";
 
 /** Builds an href, dropping empty values so URLs stay tidy. */
 export function hrefWith(
@@ -52,9 +53,9 @@ export function FilterTabs({
             scroll={false}
             aria-current={t.current ? "page" : undefined}
             className={cx(
-              "-mb-px border-b-2 pb-2.5 font-mono text-sm transition-colors",
+              "-mb-px border-b-2 pb-2.5 text-sm transition-colors",
               t.current
-                ? "border-hc-blue text-hc-dark"
+                ? "border-hc-red text-hc-dark"
                 : "border-transparent text-hc-muted hover:text-hc-dark",
             )}
           >
@@ -115,7 +116,7 @@ export function Pager({
   hrefFor: (page: number) => string;
 }) {
   const link =
-    "inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-sm text-hc-dark transition-colors hover:bg-mist";
+    "inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-3 text-sm text-hc-dark transition-colors hover:bg-mist";
   const off = "pointer-events-none opacity-40";
   return (
     <div className="flex items-center justify-between gap-3">
@@ -130,7 +131,7 @@ export function Pager({
             tabIndex={page <= 1 ? -1 : undefined}
             className={cx(link, page <= 1 && off)}
           >
-            <Icon name="chevron-left" size={14} />
+            <Icon name="chevron-left" size={16} />
             Prev
           </Link>
           <Link
@@ -140,7 +141,7 @@ export function Pager({
             className={cx(link, page >= pageCount && off)}
           >
             Next
-            <Icon name="chevron-right" size={14} />
+            <Icon name="chevron-right" size={16} />
           </Link>
         </div>
       )}
@@ -164,7 +165,7 @@ export function RolePill({ role }: { role: User["role"] }) {
   return (
     <span
       className={cx(
-        "inline-flex items-center rounded-md px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wide",
+        "inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium capitalize",
         roleTone[role],
       )}
     >

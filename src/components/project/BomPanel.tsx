@@ -6,8 +6,32 @@ import { parseRepoUrl, repoFileUrl } from "@/lib/github";
 import { formatUSD } from "@/lib/tiers";
 
 const panel = "rounded-lg border border-line bg-white";
+const link = "text-hc-blue-dark hover:underline";
 
-export async function BomPanel({ repoUrl }: { repoUrl: string }) {
+type Props = {
+  repoUrl: string | null;
+  /** Where the owner can add the repo. Without it, a missing repo shows "No repo". */
+  editRepoHref?: string | null;
+};
+
+export async function BomPanel({ repoUrl, editRepoHref }: Props) {
+  if (!repoUrl) {
+    return (
+      <div className={`${panel} px-5 py-10 text-center text-sm`}>
+        {editRepoHref ? (
+          <>
+            <p className="text-hc-dark/80">Add your GitHub repo to see your parts list here.</p>
+            <Link href={editRepoHref} className={`mt-2 inline-block ${link}`}>
+              Add your GitHub repo
+            </Link>
+          </>
+        ) : (
+          <p className="text-hc-muted">No repo</p>
+        )}
+      </div>
+    );
+  }
+
   await connection();
   const bom = await fetchBom(repoUrl);
   const ref = parseRepoUrl(repoUrl);
@@ -16,13 +40,14 @@ export async function BomPanel({ repoUrl }: { repoUrl: string }) {
     return (
       <div className={`${panel} px-5 py-10 text-center text-sm`}>
         {bom.error === "not_found" ? (
-          <p className="text-hc-dark/80">No bom.csv at the root of your repo yet.</p>
+          <p className="text-hc-dark/80">There&apos;s no bom.csv in the root of your repo yet.</p>
         ) : (
           <p className="text-hc-dark/80">
-            Couldn&apos;t read bom.csv. Check it&apos;s plain CSV with a header row.
+            We found your bom.csv but couldn&apos;t read it. Make sure it&apos;s plain CSV with a
+            header row.
           </p>
         )}
-        <Link href="/docs/bom" className="mt-2 inline-block text-hc-blue hover:underline">
+        <Link href="/docs/bom" className={`mt-2 inline-block ${link}`}>
           How to write a bom.csv
         </Link>
       </div>
@@ -43,8 +68,8 @@ export async function BomPanel({ repoUrl }: { repoUrl: string }) {
                 <code className="font-mono text-[13px]">{c}</code>
               </span>
             ))}
-            . Expected columns: <code className="font-mono text-[13px]">part, qty, unit_price, link</code>.{" "}
-            <Link href="/docs/bom" className="text-hc-blue hover:underline">
+            . It needs these columns: <code className="font-mono text-[13px]">part, qty, unit_price, link</code>.{" "}
+            <Link href="/docs/bom" className={link}>
               Format guide
             </Link>
           </p>
@@ -54,7 +79,7 @@ export async function BomPanel({ repoUrl }: { repoUrl: string }) {
       <div className={`${panel} overflow-x-auto`}>
         <table className="w-full min-w-[32rem] text-sm">
           <thead>
-            <tr className="border-b border-line font-mono text-[11px] uppercase tracking-wide text-hc-muted">
+            <tr className="border-b border-line text-xs text-hc-muted">
               <th scope="col" className="px-5 py-2.5 text-left font-normal">
                 Part
               </th>
@@ -76,7 +101,7 @@ export async function BomPanel({ repoUrl }: { repoUrl: string }) {
             {rows.length === 0 && (
               <tr>
                 <td colSpan={5} className="px-5 py-6 text-center text-hc-muted">
-                  bom.csv has a header but no parts yet.
+                  Your bom.csv has a header row but no parts yet.
                 </td>
               </tr>
             )}
@@ -96,7 +121,7 @@ export async function BomPanel({ repoUrl }: { repoUrl: string }) {
                       href={row.link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex max-w-48 items-center gap-1 text-hc-blue hover:underline"
+                      className={`inline-flex max-w-48 items-center gap-1 ${link}`}
                     >
                       <span className="truncate">{new URL(row.link).hostname.replace(/^www\./, "")}</span>
                       <Icon name="external" size={13} className="shrink-0" />
@@ -122,7 +147,7 @@ export async function BomPanel({ repoUrl }: { repoUrl: string }) {
                     href={repoFileUrl(ref, "bom.csv")}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-mono text-xs text-hc-blue hover:underline"
+                    className={`inline-flex items-center gap-1 font-mono text-xs ${link}`}
                   >
                     bom.csv
                     <Icon name="external" size={13} />

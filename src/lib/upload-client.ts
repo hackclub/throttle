@@ -11,7 +11,7 @@ export function checkFile(file: File, kind: UploadKind): string | null {
   if (!Object.hasOwn(rule.types, file.type)) return `${rule.label} must be ${rule.allowed}.`;
   if (file.size === 0) return `${file.name} is empty.`;
   if (file.size > rule.maxBytes) {
-    return `${file.name} is over ${rule.maxBytes / MB} MB. ${rule.label} can be up to ${rule.maxBytes / MB} MB.`;
+    return `${file.name} is too big. ${rule.label} can be up to ${rule.maxBytes / MB} MB.`;
   }
   return null;
 }

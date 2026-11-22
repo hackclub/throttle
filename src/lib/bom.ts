@@ -16,7 +16,8 @@ export type Bom = {
   missingColumns: string[];
 };
 
-export type BomError = { error: "not_found" | "unreadable" };
+/** `no_repo`: the project has no GitHub repo yet, so there's nowhere to look. */
+export type BomError = { error: "no_repo" | "not_found" | "unreadable" };
 
 export type BomResult = Bom | BomError;
 
@@ -133,7 +134,8 @@ const MAX_BYTES = 256 * 1024;
 const MAX_ROWS = 500;
 
 /** Reads bom.csv from the root of the repo's default branch. Deduplicated per request. */
-export const fetchBom = cache(async (repoUrl: string): Promise<BomResult> => {
+export const fetchBom = cache(async (repoUrl: string | null): Promise<BomResult> => {
+  if (!repoUrl) return { error: "no_repo" };
   const ref = parseRepoUrl(repoUrl);
   if (!ref) return { error: "not_found" };
 

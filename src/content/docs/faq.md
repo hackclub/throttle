@@ -1,39 +1,47 @@
 ## Who can join?
 
-Teens 13–18, anywhere in the world. You need to be under 19 when you submit. One Hack Club account per person.
+Teens 13 to 18, anywhere in the world. You need to be under 19 when you submit, and it's one Hack Club account per person.
 
 ## Do I need experience?
 
-No. Lots of people start with a foamboard glider. Pick Tier 1, log what you learn, and ask in #throttle when you get stuck.
+No. Plenty of people start with a foamboard glider and a hot glue gun. Pick Tier 1, write down what you learn, and ask in #throttle when you get stuck.
+
+## What should I build first?
+
+Something small enough to finish. A foamboard glider or a micro-flyer makes a good Tier 1. If you've flown before, try a custom plane or a sub-250 g quad. [Tier rates](/docs/tiers) has more ideas.
 
 ## How much can I get?
 
-There's no cap. Your grant is your approved design hours × your tier rate, so 12 h at Tier 2 is $60.00. See [Tier rates](/docs/tiers).
+There's no cap. The grant is your approved design hours × your tier rate, so 12 h at Tier 2 is $66.00. The full maths is on [Tier rates](/docs/tiers).
 
 ## Who picks my tier?
 
-You do, when you create your aircraft. Reviewers can move it up or down at Design Review if it doesn't match the build.
+You do, when you create the aircraft. At Design Review the reviewer can move it up or down if it doesn't match the build.
 
 ## What do I need to ship?
 
-A public repo, a `bom.csv` in the repo root, a journal of your hours, and a video of the maiden flight.
+A public repo with a `bom.csv` in the root, a journal of your hours, and a video of the maiden flight.
 
 ## What counts as an aircraft?
 
-If it flies, it counts: drones, RC planes, gliders, helicopters, low-power rockets, blimps, ornithopters, or something new. Out of scope: ready-to-fly kits you didn't design, weapons or payload drops, anything that carries a person, and high-power rockets.
+Anything that flies: drones, RC planes, gliders, helicopters, low-power rockets, blimps, ornithopters, or something nobody's tried yet. Ready-to-fly kits you didn't design are out, and so are weapons, payload drops, anything that carries a person, and high-power rockets.
 
 ## Can I use a kit?
 
-Off-the-shelf parts like motors, ESCs and flight controllers are fine. The design has to be yours. A ready-to-fly kit you just assembled doesn't count.
+You can buy off-the-shelf parts like motors, ESCs and flight controllers. The design has to be yours, so a ready-to-fly kit you only put together doesn't count.
+
+## Can I follow a tutorial or a plan?
+
+Yes, as a place to start. The design still has to be yours, so change something and write down what in your journal. [Submitting and review](/docs/submitting) has the details.
 
 ## What if it crashes?
 
-Rebuild it and log the repair. You need one good flight on video, not a perfect first try.
+Rebuild it and log the repair. You only need one good flight on video, and it doesn't have to be the first one.
 
 ## How do I get the money?
 
-Once your design is approved, the grant is sent as an HCB card for parts. You spend it like a normal card on the things in your BOM.
+When your design is approved, the grant arrives on an HCB card. Use it like any other card to buy the parts on your BOM.
 
 ## Can I submit to another program too?
 
-No. A project can only be funded once, so no double-dipping across Hack Club programs.
+No. A project can only be funded once, so there's no double-dipping across Hack Club programs.

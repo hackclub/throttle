@@ -11,7 +11,7 @@ export function Stat({
 }) {
   return (
     <div className={className}>
-      <p className="font-mono text-[11px] uppercase tracking-wide text-hc-muted">{label}</p>
+      <p className="text-xs text-hc-muted">{label}</p>
       <p className="mt-1 font-mono text-xl text-hc-dark tabular-nums">{value}</p>
     </div>
   );

@@ -5,12 +5,13 @@ import { createProject } from "@/app/(workspace)/projects/actions";
 import { MAX_PITCH_CHARS, type CreateProjectState } from "@/app/(workspace)/projects/form-state";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea, describedBy } from "@/components/ui/Field";
+import { TierPill } from "@/components/ui/Pill";
 import { cx } from "@/components/ui/cx";
 import { CATEGORY_LABEL, type AircraftCategory } from "@/lib/categories";
 import { TIERS, formatRate, type Tier } from "@/lib/tiers";
 
 const TIER_KEYS = [1, 2, 3] as const satisfies readonly Tier[];
-const TIER_HINT = "Pick what fits. A reviewer can move it up or down at Design Review.";
+const TIER_HINT = "Pick the one closest to your build. A reviewer can bump it up or down at Design Review.";
 
 const initial: CreateProjectState = {};
 
@@ -73,7 +74,7 @@ export function NewProjectForm() {
               <label
                 key={t}
                 className={cx(
-                  "flex cursor-pointer gap-3 rounded-lg border bg-white p-4 transition-colors",
+                  "flex cursor-pointer gap-3 rounded-lg border bg-white p-4 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-hc-blue/40",
                   selected ? "border-hc-blue" : "border-line hover:bg-mist",
                 )}
               >
@@ -87,10 +88,10 @@ export function NewProjectForm() {
                 />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="font-medium">{info.name}</span>
+                    <TierPill tier={t} />
                     <span className="font-mono text-sm tabular-nums">{formatRate(t)}</span>
                   </span>
-                  <span className="mt-0.5 block text-sm text-hc-dark/80">{info.blurb}</span>
+                  <span className="mt-1 block text-sm text-hc-dark/80">{info.blurb}</span>
                   <span className="mt-0.5 block text-sm text-hc-muted">
                     {info.examples.join(" · ")}
                   </span>
@@ -102,13 +103,13 @@ export function NewProjectForm() {
         <p id="tier-hint" className="text-sm text-hc-muted">
           {TIER_HINT}
         </p>
-        {fe.tier && <p className="text-sm text-hc-red">{fe.tier}</p>}
+        {fe.tier && <p className="text-sm text-cherry">{fe.tier}</p>}
       </fieldset>
 
       <Field
-        label="GitHub repo"
+        label="GitHub repo (optional)"
         htmlFor="repoUrl"
-        hint="Public repo. Put a bom.csv at the root when you have a parts list."
+        hint="You can add this later. You'll need it before you submit for review."
         error={fe.repoUrl}
       >
         <Input
@@ -116,7 +117,6 @@ export function NewProjectForm() {
           name="repoUrl"
           type="url"
           inputMode="url"
-          required
           placeholder="https://github.com/you/your-plane"
           className="font-mono"
           invalid={!!fe.repoUrl}
@@ -134,7 +134,7 @@ export function NewProjectForm() {
             <span
               className={cx(
                 "font-mono text-xs tabular-nums",
-                pitch.length >= MAX_PITCH_CHARS ? "text-hc-red" : "text-hc-muted",
+                pitch.length >= MAX_PITCH_CHARS ? "text-cherry" : "text-hc-muted",
               )}
             >
               {pitch.length} / {MAX_PITCH_CHARS}
@@ -142,7 +142,7 @@ export function NewProjectForm() {
           </span>
         }
         htmlFor="pitch"
-        hint="One or two lines. What is it and why do you want to fly it?"
+        hint="A line or two. What is it, and why do you want to fly it?"
         error={fe.pitch}
       >
         <Textarea
@@ -158,7 +158,7 @@ export function NewProjectForm() {
         />
       </Field>
 
-      {state.error && <p className="text-sm text-hc-red">{state.error}</p>}
+      {state.error && <p className="text-sm text-cherry">{state.error}</p>}
 
       <Button type="submit" disabled={pending}>
         {pending ? "Creating…" : "Create aircraft"}

@@ -35,7 +35,7 @@ export default function ReviewsPage({ searchParams }: Props) {
 function QueueSkeleton() {
   return (
     <div className="space-y-6" aria-hidden>
-      <div className="h-[74px] rounded-lg border border-line bg-white" />
+      <div className="h-[76px] rounded-lg border border-line bg-white" />
       <div className="h-8 w-56 rounded bg-line/60" />
       <div className="h-64 rounded-lg border border-line bg-white" />
     </div>
@@ -57,18 +57,18 @@ async function Queue({ searchParams }: Props) {
     { label: `Pending · ${KIND_LABEL[kind]}`, value: stats.pending[kind] },
     {
       label: "Oldest wait",
-      value: stats.oldestSeconds === null ? "—" : formatDuration(stats.oldestSeconds),
+      value: stats.oldestSeconds === null ? "-" : formatDuration(stats.oldestSeconds),
     },
     {
       label: "Avg turnaround · 30d",
       value:
-        stats.avgTurnaroundSeconds === null ? "—" : formatDuration(stats.avgTurnaroundSeconds),
+        stats.avgTurnaroundSeconds === null ? "-" : formatDuration(stats.avgTurnaroundSeconds),
     },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-3 divide-x divide-line rounded-lg border border-line bg-white">
+      <div className="grid grid-cols-1 divide-y divide-line rounded-lg border border-line bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         {statItems.map((s) => (
           <Stat key={s.label} label={s.label} value={s.value} className="px-5 py-4" />
         ))}
@@ -86,9 +86,9 @@ async function Queue({ searchParams }: Props) {
               scroll={false}
               aria-current={current ? "page" : undefined}
               className={cx(
-                "-mb-px border-b-2 pb-2.5 font-mono text-sm transition-colors",
+                "-mb-px border-b-2 pb-2.5 text-sm transition-colors",
                 current
-                  ? "border-hc-blue text-hc-dark"
+                  ? "border-hc-red text-hc-dark"
                   : "border-transparent text-hc-muted hover:text-hc-dark",
               )}
             >
@@ -100,7 +100,7 @@ async function Queue({ searchParams }: Props) {
 
       {rows.length === 0 ? (
         <div className="rounded-lg border border-line bg-white px-5 py-10 text-center text-sm text-hc-dark/70">
-          Queue&apos;s clear.
+          Queue&apos;s clear. Nobody&apos;s waiting on you.
         </div>
       ) : (
         <QueueTable rows={rows} viewerId={user.id} />
@@ -109,14 +109,14 @@ async function Queue({ searchParams }: Props) {
   );
 }
 
-const th = "px-3 py-2 text-left font-normal first:pl-5 last:pr-5";
+const th = "px-3 py-2 text-left font-medium first:pl-5 last:pr-5";
 
 function QueueTable({ rows, viewerId }: { rows: QueueRow[]; viewerId: string }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-line bg-white">
       <table className="w-full min-w-[44rem] text-sm">
         <thead>
-          <tr className="border-b border-line font-mono text-[11px] uppercase tracking-wide text-hc-muted">
+          <tr className="border-b border-line text-xs text-hc-muted">
             <th scope="col" className={th}>
               Waiting
             </th>
@@ -188,7 +188,7 @@ function QueueTable({ rows, viewerId }: { rows: QueueRow[]; viewerId: string }) 
                         {formatDuration(r.claim.ageSeconds)} ago
                       </span>
                     ) : (
-                      <span className="text-hc-muted">—</span>
+                      <span className="text-hc-muted">-</span>
                     ),
                   )}
                 </td>

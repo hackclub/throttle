@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { cx } from "@/components/ui/cx";
 import type { Tier } from "@/lib/tiers";
@@ -169,7 +169,7 @@ export function ReviewWorkspace(props: Props) {
       <header className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-line bg-white px-4 py-3">
         <Link
           href={props.queueHref}
-          className="font-mono text-xs text-hc-muted transition-colors hover:text-hc-dark"
+          className="text-sm text-hc-muted transition-colors hover:text-hc-dark"
         >
           ← Queue
         </Link>
@@ -178,11 +178,11 @@ export function ReviewWorkspace(props: Props) {
           <span className="truncate font-mono text-xs text-hc-muted">
             {props.makerName} · {props.makerEmail}
           </span>
-          <span className="rounded border border-line px-1.5 py-px font-mono text-[10px] tracking-wide text-hc-muted">
-            {kind === "design" ? "DESIGN" : "FLIGHT"}
+          <span className="rounded border border-line px-1.5 py-px text-xs text-hc-muted">
+            {kind === "design" ? "Design" : "Flight"}
           </span>
           <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-hc-dark/80">
-            <Icon name="clock" size={13} />
+            <Icon name="clock" size={14} />
             {props.waiting}
           </span>
         </div>
@@ -192,13 +192,13 @@ export function ReviewWorkspace(props: Props) {
               href={repoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-medium text-hc-dark transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40"
+              className={buttonClass({ variant: "secondary", size: "sm" })}
             >
               Repo
-              <Icon name="external" size={13} />
+              <Icon name="external" size={14} />
             </a>
           ) : (
-            <span className="font-mono text-xs text-hc-muted">no repo</span>
+            <span className="font-mono text-xs text-hc-muted">No repo</span>
           )}
           {repoUrl && (
             <Button variant="secondary" size="sm" onClick={copyRepo}>
@@ -207,7 +207,7 @@ export function ReviewWorkspace(props: Props) {
           )}
           <Button href={skipHref} variant="secondary" size="sm">
             Skip
-            <kbd className="rounded border border-line px-1 font-mono text-[10px] leading-4 text-hc-muted">
+            <kbd className="rounded border border-line px-1 font-mono text-[11px] leading-4 text-hc-muted">
               S
             </kbd>
           </Button>
@@ -227,7 +227,11 @@ export function ReviewWorkspace(props: Props) {
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-5 lg:col-span-2">
-          <div role="tablist" aria-label="Review sections" className="flex gap-6 border-b border-line">
+          <div
+            role="tablist"
+            aria-label="Review sections"
+            className="flex gap-6 overflow-x-auto border-b border-line"
+          >
             {TABS.map((t, i) => {
               const current = t.key === tab;
               return (
@@ -240,13 +244,13 @@ export function ReviewWorkspace(props: Props) {
                   aria-controls={`panel-${t.key}`}
                   onClick={() => setTab(t.key)}
                   className={cx(
-                    "-mb-px border-b-2 pb-2.5 font-mono text-sm transition-colors",
+                    "-mb-px shrink-0 border-b-2 pb-2.5 text-sm whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40",
                     current
-                      ? "border-hc-blue text-hc-dark"
+                      ? "border-hc-red text-hc-dark"
                       : "border-transparent text-hc-muted hover:text-hc-dark",
                   )}
                 >
-                  <span className="mr-1.5 text-[10px] text-hc-muted">{i + 1}</span>
+                  <span className="mr-1.5 font-mono text-[11px] text-hc-muted">{i + 1}</span>
                   {t.label}
                 </button>
               );
@@ -288,7 +292,7 @@ export function ReviewWorkspace(props: Props) {
             aria-modal="true"
             aria-label="Keyboard shortcuts"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xs rounded-lg border border-line bg-white px-5 py-4"
+            className="w-full max-w-xs rounded-lg border border-line bg-white px-5 py-4 shadow-[0_8px_24px_rgba(0,0,0,0.06)]"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-medium">Shortcuts</h2>
@@ -296,22 +300,22 @@ export function ReviewWorkspace(props: Props) {
                 type="button"
                 onClick={() => setSheetOpen(false)}
                 aria-label="Close"
-                className="rounded p-1 text-hc-muted hover:text-hc-dark"
+                className="rounded p-1 text-hc-muted transition-colors hover:text-hc-dark"
               >
-                <Icon name="x" size={14} />
+                <Icon name="x" size={16} />
               </button>
             </div>
             <dl className="mt-3 space-y-1.5 font-mono text-xs">
               {SHORTCUTS.map(([keys, what]) => (
                 <div key={keys} className="flex items-center justify-between gap-4">
                   <dt>
-                    <kbd className="rounded border border-line px-1.5 py-px text-hc-dark">{keys}</kbd>
+                    <kbd className="rounded border border-line bg-mist px-1.5 py-px text-hc-dark">{keys}</kbd>
                   </dt>
                   <dd className="text-hc-dark/80">{what}</dd>
                 </div>
               ))}
             </dl>
-            <p className="mt-3 text-xs text-hc-muted">Ignored while typing, except Esc.</p>
+            <p className="mt-3 text-xs text-hc-muted">Ignored while typing, except Esc</p>
           </div>
         </div>
       )}

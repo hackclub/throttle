@@ -14,8 +14,9 @@ type Props = {
 export function FlightLogFeed({ entries, deletable }: Props) {
   if (entries.length === 0) {
     return (
-      <div className="rounded-lg border border-line bg-white px-5 py-10 text-center text-sm text-hc-dark/70">
-        No entries yet. Log your first session: what you did, what broke, a photo.
+      <div className="rounded-lg border border-line bg-white px-5 py-10 text-center text-sm text-hc-dark/80">
+        Nothing logged yet. Your first entry can be as small as a sketch and a photo of the foamboard
+        you just cut.
       </div>
     );
   }
@@ -30,15 +31,15 @@ export function FlightLogFeed({ entries, deletable }: Props) {
             <span className="tabular-nums text-hc-dark">
               {formatHoursExact(minutesToHours(entry.minutes))}
             </span>
-            <span className="ml-1 rounded border border-line px-1.5 py-px text-[10px] tracking-wide">
-              {entry.phase === "design" ? "DESIGN" : "BUILD"}
+            <span className="ml-1 rounded-md border border-line px-1.5 py-px font-sans text-xs">
+              {entry.phase === "design" ? "Design" : "Build"}
             </span>
             {deletable.has(entry.id) && (
               <form action={deleteLogEntry} className="ml-auto">
                 <input type="hidden" name="entryId" value={entry.id} />
                 <button
                   type="submit"
-                  className="rounded px-1.5 py-0.5 font-sans text-xs text-hc-muted transition-colors hover:text-hc-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40"
+                  className="rounded-md px-1.5 py-0.5 font-sans text-xs text-hc-muted transition-colors hover:text-cherry focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40"
                 >
                   Delete
                 </button>
@@ -56,7 +57,7 @@ export function FlightLogFeed({ entries, deletable }: Props) {
                     href={src}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40 rounded-lg"
+                    className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40"
                   >
                     {/* Uploads live on R2 or /public, at arbitrary sizes. */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}

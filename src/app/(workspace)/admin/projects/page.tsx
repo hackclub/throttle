@@ -75,7 +75,7 @@ async function Projects({ searchParams }: Props) {
       />
 
       {result.rows.length === 0 ? (
-        <EmptyPanel>No projects match.</EmptyPanel>
+        <EmptyPanel>No projects match</EmptyPanel>
       ) : (
         <ProjectsTable rows={result.rows} />
       )}

@@ -3,7 +3,7 @@ import { TIERS, isTier } from "@/lib/tiers";
 import { cx } from "./cx";
 
 const pill =
-  "inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wide";
+  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium";
 
 // Text stays dark on every tint so the label is readable; the dot carries the colour.
 const tone: Record<ProjectStatus, { bg: string; dot: string }> = {
@@ -32,7 +32,7 @@ type SubmissionStatus = "pending" | "approved" | "returned" | "rejected";
 const submissionTone: Record<SubmissionStatus, { bg: string; dot: string; label: string }> = {
   pending: { bg: "bg-hc-yellow/20 text-hc-dark", dot: "bg-hc-yellow", label: "In review" },
   approved: { bg: "bg-hc-green/20 text-hc-dark", dot: "bg-hc-green", label: "Approved" },
-  returned: { bg: "bg-hc-red/15 text-hc-dark", dot: "bg-hc-red", label: "Returned" },
+  returned: { bg: "bg-hc-red/15 text-hc-dark", dot: "bg-hc-red", label: "Sent back" },
   rejected: { bg: "bg-hc-dark text-white", dot: "bg-white/70", label: "Rejected" },
 };
 

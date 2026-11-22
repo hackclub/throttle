@@ -69,9 +69,9 @@ export function ActivityTable({ rows }: { rows: ActivityRow[] }) {
                 <td className={cx(td, "whitespace-nowrap font-mono text-xs")}>{r.action}</td>
                 <td className={cx(td, "max-w-56")}>
                   <span className="flex min-w-0 items-baseline gap-1.5">
-                    <span className="shrink-0 font-mono text-[11px] text-hc-muted">{r.targetType}</span>
+                    <span className="shrink-0 font-mono text-xs text-hc-muted">{r.targetType}</span>
                     {t.href ? (
-                      <Link href={t.href} className="truncate text-hc-blue hover:underline">
+                      <Link href={t.href} className="truncate text-hc-blue-dark hover:underline">
                         {t.label}
                       </Link>
                     ) : (

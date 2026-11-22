@@ -18,8 +18,8 @@ type Props = {
 export function SubmissionsList({ submissions, reviews }: Props) {
   if (submissions.length === 0) {
     return (
-      <div className="rounded-lg border border-line bg-white px-5 py-10 text-center text-sm text-hc-dark/70">
-        Nothing submitted yet.
+      <div className="rounded-lg border border-line bg-white px-5 py-10 text-center text-sm text-hc-dark/80">
+        You haven&apos;t sent anything in for review yet.
       </div>
     );
   }

@@ -18,8 +18,12 @@ const RESERVED = new Set([
   "notifications",
 ]);
 
-/** "https://github.com/owner/repo[/anything]" -> { owner, repo }, otherwise null. */
-export function parseRepoUrl(input: string): RepoRef | null {
+/**
+ * "https://github.com/owner/repo[/anything]" -> { owner, repo }, otherwise
+ * null. Also null for a project that has no repo yet.
+ */
+export function parseRepoUrl(input: string | null | undefined): RepoRef | null {
+  if (!input) return null;
   let url: URL;
   try {
     url = new URL(input.trim());

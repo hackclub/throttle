@@ -51,7 +51,7 @@ export function FlightStepper({
                       "flex shrink-0 items-center justify-center rounded-full border font-mono",
                       compact ? "size-5 text-[10px]" : "size-7 text-xs",
                       s === "done" && "border-hc-dark bg-hc-dark text-white",
-                      s === "current" && "border-hc-blue bg-white text-hc-blue",
+                      s === "current" && "border-hc-blue bg-white text-hc-blue-dark",
                       s === "future" && "border-line bg-white text-hc-muted",
                     )}
                   >
@@ -71,19 +71,16 @@ export function FlightStepper({
                 </div>
                 <span
                   className={cx(
-                    "px-1 text-center leading-tight",
-                    compact ? "mt-1.5 text-[11px]" : "mt-2 text-xs",
+                    "mt-2 px-1 text-center text-xs leading-tight",
                     s === "done" && "text-hc-dark",
-                    s === "current" && "font-medium text-hc-blue",
+                    s === "current" && "font-medium text-hc-blue-dark",
                     s === "future" && "text-hc-muted",
                   )}
                 >
                   {label}
                 </span>
                 {s === "current" && returned && (
-                  <span className="mt-1 font-mono text-[10px] uppercase tracking-wide text-hc-red">
-                    Needs changes
-                  </span>
+                  <span className="mt-1 text-xs text-cherry">Needs changes</span>
                 )}
               </li>
             );
@@ -93,11 +90,11 @@ export function FlightStepper({
       {rejected && (
         <p
           className={cx(
-            "border-t border-line text-hc-red",
-            compact ? "mt-3 pt-2 text-xs" : "mt-4 pt-3 text-sm",
+            "border-t border-line text-sm text-cherry",
+            compact ? "mt-3 pt-2" : "mt-4 pt-3",
           )}
         >
-          This aircraft was rejected at review and won&apos;t move forward.
+          A reviewer rejected this aircraft, so it won&apos;t go any further.
         </p>
       )}
     </div>

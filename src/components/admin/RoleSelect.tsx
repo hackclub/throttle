@@ -19,7 +19,7 @@ export function RoleSelect({ userId, role, self }: { userId: string; role: Role;
         title={self ? "You can't change your own role" : undefined}
         aria-label="Role"
         onChange={(e) => e.currentTarget.form?.requestSubmit()}
-        className="rounded-md border border-line bg-white px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-wide text-hc-dark focus:border-hc-blue focus:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40 disabled:cursor-not-allowed disabled:text-hc-muted"
+        className="h-7 rounded-md border border-line bg-white px-2 text-xs capitalize text-hc-dark focus:border-hc-blue focus:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40 disabled:cursor-not-allowed disabled:bg-mist disabled:text-hc-muted"
       >
         {ROLES.map((r) => (
           <option key={r} value={r}>
@@ -28,7 +28,7 @@ export function RoleSelect({ userId, role, self }: { userId: string; role: Role;
         ))}
       </select>
       {state.error && (
-        <span role="alert" className="text-xs text-hc-red">
+        <span role="alert" className="text-xs text-cherry">
           {state.error}
         </span>
       )}

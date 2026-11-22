@@ -7,7 +7,13 @@ import { Checklist, type CheckItem } from "@/components/submit/Checklist";
 import { DesignSubmitForm } from "@/components/submit/DesignSubmitForm";
 import { requireUser } from "@/lib/auth/session";
 import { isBomError } from "@/lib/bom";
-import { SUBMIT_FROM, designChecks, loadOwnProject } from "@/lib/submissions";
+import {
+  NO_REPO_MESSAGE,
+  SUBMIT_FROM,
+  designChecks,
+  loadOwnProject,
+  repoEditHref,
+} from "@/lib/submissions";
 import {
   formatHoursExact,
   formatUSD,
@@ -23,7 +29,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 export default function DesignSubmitPage({ searchParams }: Props) {
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="logbook mx-auto max-w-2xl">
       <Suspense fallback={<SubmitSkeleton />}>
         <DesignSubmit searchParams={searchParams} />
       </Suspense>
@@ -59,24 +65,36 @@ async function DesignSubmit({ searchParams }: Props) {
   const tier = toTier(project.tier);
   const hours = minutesToHours(checks.minutes);
 
+  const editRepo = repoEditHref(project.id);
   const items: CheckItem[] = [
     {
+      ok: checks.hasRepo,
+      label: "GitHub repo added",
+      value: checks.hasRepo ? "added" : "not yet",
+    },
+    {
       ok: checks.repo !== null,
-      label: "Repo link valid",
-      value: checks.repo ? `${checks.repo.owner}/${checks.repo.repo}` : "not a GitHub repo",
+      label: "Repo link works",
+      value: checks.repo
+        ? `${checks.repo.owner}/${checks.repo.repo}`
+        : checks.hasRepo
+          ? "not a GitHub repo"
+          : "no repo yet",
     },
     {
       ok: !isBomError(checks.bom),
       label: "bom.csv found",
       value: isBomError(checks.bom)
-        ? checks.bom.error === "not_found"
-          ? "not found"
-          : "unreadable"
+        ? checks.bom.error === "no_repo"
+          ? "no repo yet"
+          : checks.bom.error === "not_found"
+            ? "not found"
+            : "unreadable"
         : `${checks.bom.rows.length} ${checks.bom.rows.length === 1 ? "part" : "parts"} · ${formatUSD(checks.bom.totalCents)}`,
     },
     {
       ok: checks.entryCount > 0,
-      label: "At least 1 design log entry",
+      label: "At least one design entry",
       value: `${checks.entryCount} logged`,
     },
     {
@@ -86,32 +104,40 @@ async function DesignSubmit({ searchParams }: Props) {
     },
   ];
 
-  const blockedReason = !checks.repo
-    ? "Fix the repo link on your project first."
-    : isBomError(checks.bom)
-      ? "Add a bom.csv to the root of your repo first."
-      : checks.entryCount === 0 || checks.minutes === 0
-        ? "Log at least one design entry first."
-        : null;
+  const blockedReason = !checks.hasRepo
+    ? NO_REPO_MESSAGE
+    : !checks.repo
+      ? "Fix the repo link on your project first."
+      : isBomError(checks.bom)
+        ? "Add a bom.csv to the root of your repo first."
+        : checks.entryCount === 0 || checks.minutes === 0
+          ? "Log at least one design entry first."
+          : null;
 
   return (
     <>
       <Link
         href={`/projects/${project.id}`}
-        className="font-mono text-xs text-hc-muted transition-colors hover:text-hc-dark"
+        className="text-sm text-hc-muted transition-colors hover:text-hc-dark"
       >
         ← {project.title}
       </Link>
       <h1 className="mt-3 text-2xl font-bold">Design Review</h1>
       <p className="mt-1 text-hc-dark/70">
-        Show us the plan. If it&apos;s approved you get a grant for parts: design hours × tier
-        rate.
+        Show a reviewer what you&apos;re planning to build. If they approve it, you get an HCB grant
+        for parts worth your design hours × your tier rate.
       </p>
 
-      <h2 className="mt-8 mb-2 font-mono text-[11px] uppercase tracking-wide text-hc-muted">
-        Checklist
-      </h2>
+      <h2 className="mt-8 mb-2 text-sm text-hc-muted">Checklist</h2>
       <Checklist items={items} />
+      {(!checks.hasRepo || !checks.repo) && (
+        <p className="mt-3 text-sm text-hc-dark/70">
+          <Link href={editRepo} className="text-cherry underline underline-offset-2 hover:text-hc-red">
+            {checks.hasRepo ? "Fix your GitHub repo link" : "Add your GitHub repo"}
+          </Link>{" "}
+          on the project page, then come back here.
+        </p>
+      )}
 
       <div className="mt-8">
         <DesignSubmitForm

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Fuel } from "@/components/ui/Fuel";
 import type { Project } from "@/lib/db/schema";
 import { reviewedHours, reviewedTier, type PublicReview } from "@/lib/projects";
 import {
@@ -68,7 +69,7 @@ export function GrantReadout({
         </Row>
         <Row label="Build hours" approved={build.approved} note="Fuel for the shop">
           {formatHoursExact(build.hours)} × {FUEL_PER_HOUR} × {formatMultiplier(build.tier)} ={" "}
-          <span className="font-bold">{build.fuel.toLocaleString("en-US")} fuel</span>
+          <Fuel amount={build.fuel} className="font-bold" />
         </Row>
       </div>
     </section>
@@ -89,15 +90,9 @@ function Row({
   return (
     <div className="px-5 py-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="font-mono text-[11px] uppercase tracking-wide text-hc-muted">{label}</p>
-        <span
-          className={
-            approved
-              ? "font-mono text-[11px] uppercase tracking-wide text-hc-dark"
-              : "font-mono text-[11px] uppercase tracking-wide text-hc-muted"
-          }
-        >
-          {approved ? "approved" : "estimate"}
+        <p className="text-xs text-hc-muted">{label}</p>
+        <span className={approved ? "text-xs text-hc-dark" : "text-xs text-hc-muted"}>
+          {approved ? "Approved" : "Estimate"}
         </span>
       </div>
       <p className="mt-1.5 font-mono text-sm tabular-nums text-hc-dark">{children}</p>

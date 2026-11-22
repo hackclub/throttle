@@ -10,12 +10,13 @@ import { GrantReadout } from "@/components/project/GrantReadout";
 import { NextStep, NextStepSkeleton } from "@/components/project/NextStep";
 import { ProjectTabs, parseTab } from "@/components/project/ProjectTabs";
 import { SubmissionsList } from "@/components/project/SubmissionsList";
+import { RepoLinkEditor } from "@/components/project/RepoLinkEditor";
+import { REPO_EDITABLE_STATUSES } from "@/app/(workspace)/projects/form-state";
 import { ArtSlot } from "@/components/ui/ArtSlot";
-import { Icon } from "@/components/ui/Icon";
 import { StatusPill, TierPill } from "@/components/ui/Pill";
 import { requireUser } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
-import { parseRepoUrl, repoWebUrl } from "@/lib/github";
+import { repoEditHref } from "@/lib/submissions";
 import {
   canDeleteEntry,
   canEdit,
@@ -40,10 +41,10 @@ type Props = {
 // params or searchParams streams in behind the boundary.
 export default function ProjectPage({ params, searchParams }: Props) {
   return (
-    <div>
+    <div className="logbook">
       <Link
         href="/hangar"
-        className="font-mono text-xs text-hc-muted transition-colors hover:text-hc-dark"
+        className="text-sm text-hc-muted transition-colors hover:text-hc-dark"
       >
         ← Hangar
       </Link>
@@ -57,7 +58,7 @@ export default function ProjectPage({ params, searchParams }: Props) {
 function WorkspaceSkeleton() {
   return (
     <div aria-hidden>
-      <div className="mt-3 h-9 w-72 rounded-lg bg-line" />
+      <div className="mt-3 h-9 w-72 max-w-full rounded-lg bg-line" />
       <div className="mt-3 h-5 w-96 max-w-full rounded-lg bg-line/60" />
       <div className="mt-6 h-[92px] rounded-lg border border-line bg-white" />
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
@@ -75,7 +76,9 @@ async function Workspace({ params, searchParams }: Props) {
   if (!detail || !canView(user, detail.project)) notFound();
 
   const { project, entries, submissions, reviews } = detail;
-  const tab = parseTab((await searchParams).tab);
+  const query = await searchParams;
+  const tab = parseTab(query.tab);
+  const editParam = Array.isArray(query.edit) ? query.edit[0] : query.edit;
 
   const [approvedDesign, approvedFlight] = await Promise.all([
     latestApprovedReview(project.id, "design"),
@@ -88,7 +91,10 @@ async function Workspace({ params, searchParams }: Props) {
   const deletable = new Set(
     entries.filter((e) => canDeleteEntry(user, project, e)).map((e) => e.id),
   );
-  const repo = parseRepoUrl(project.repoUrl);
+  const repoEditable =
+    editable && (REPO_EDITABLE_STATUSES as readonly ProjectStatus[]).includes(project.status);
+  const showRepo = project.repoUrl !== null || repoEditable;
+  const openRepoForm = repoEditable && editParam === "repo";
 
   return (
     <>
@@ -104,23 +110,20 @@ async function Workspace({ params, searchParams }: Props) {
             ·
           </span>
           <StatusPill status={project.status} />
-          <span aria-hidden className="text-hc-muted">
-            ·
-          </span>
-          {repo ? (
-            <a
-              href={repoWebUrl(repo)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-w-0 items-center gap-1 font-mono text-xs text-hc-blue hover:underline"
-            >
-              <span className="truncate">
-                {repo.owner}/{repo.repo}
+          {showRepo && (
+            <>
+              <span aria-hidden className="text-hc-muted">
+                ·
               </span>
-              <Icon name="external" size={13} className="shrink-0" />
-            </a>
-          ) : (
-            <span className="font-mono text-xs text-hc-muted">no repo</span>
+              {/* Remounts when a link adds ?edit=repo, so the form opens. */}
+              <RepoLinkEditor
+                key={openRepoForm ? "open" : "closed"}
+                projectId={project.id}
+                repoUrl={project.repoUrl}
+                canEdit={repoEditable}
+                defaultOpen={openRepoForm}
+              />
+            </>
           )}
         </div>
         {project.pitch && (
@@ -173,7 +176,10 @@ async function Workspace({ params, searchParams }: Props) {
 
           {tab === "bom" && (
             <Suspense fallback={<BomSkeleton />}>
-              <BomPanel repoUrl={project.repoUrl} />
+              <BomPanel
+                repoUrl={project.repoUrl}
+                editRepoHref={repoEditable ? repoEditHref(project.id, "bom") : null}
+              />
             </Suspense>
           )}
 

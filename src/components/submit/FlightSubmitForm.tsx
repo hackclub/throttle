@@ -77,14 +77,14 @@ export function FlightSubmitForm({ projectId, blockedReason }: Props) {
       if (source === "upload" && video) videoUrl = await ensureUploaded(video, "video", "video");
     } catch (err) {
       setProgress(null);
-      setLocalErrors({ video: err instanceof Error ? err.message : "Couldn't upload the video." });
+      setLocalErrors({ video: err instanceof Error ? err.message : "The video didn't upload. Try again, or paste a link instead." });
       return;
     }
     try {
       if (photo) photoUrl = await ensureUploaded(photo, "photo", "photo");
     } catch (err) {
       setProgress(null);
-      setLocalErrors({ finalPhoto: err instanceof Error ? err.message : "Couldn't upload the photo." });
+      setLocalErrors({ finalPhoto: err instanceof Error ? err.message : "The photo didn't upload. Give it another try." });
       return;
     }
     setProgress(null);
@@ -118,7 +118,7 @@ export function FlightSubmitForm({ projectId, blockedReason }: Props) {
                 setLocalErrors((prev) => ({ ...prev, video: undefined }));
               }}
               className={cx(
-                "rounded-md px-2.5 py-1 font-mono text-xs transition-colors",
+                "rounded-md px-2.5 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40",
                 source === s ? "bg-mist text-hc-dark" : "text-hc-muted hover:text-hc-dark",
               )}
             >
@@ -169,7 +169,7 @@ export function FlightSubmitForm({ projectId, blockedReason }: Props) {
           </p>
         </div>
         {fe.video && (
-          <p id="flight-video-error" className="text-sm text-hc-red">
+          <p id="flight-video-error" className="text-sm text-cherry">
             {fe.video}
           </p>
         )}
@@ -178,7 +178,7 @@ export function FlightSubmitForm({ projectId, blockedReason }: Props) {
       <Field
         label="Final build photo"
         htmlFor="final-photo"
-        hint="The finished aircraft, in one clear shot. Real photos only."
+        hint="One clear shot of the finished aircraft. It has to be a real photo."
         error={fe.finalPhoto}
       >
         <input
@@ -210,7 +210,7 @@ export function FlightSubmitForm({ projectId, blockedReason }: Props) {
           value={learned}
           maxLength={MAX_LEARNED_CHARS}
           onChange={(e) => setLearned(e.target.value)}
-          placeholder="What surprised you, what you'd build differently, what the first flight taught you."
+          placeholder="What surprised you on the first flight? What would you build differently next time?"
           className="min-h-36"
           invalid={!!fe.learned}
           aria-describedby={describedBy("learned", { hint: true, error: fe.learned })}
@@ -219,19 +219,19 @@ export function FlightSubmitForm({ projectId, blockedReason }: Props) {
           <span className={learnedLen >= MIN_LEARNED_CHARS ? "text-hc-dark" : undefined}>
             {learnedLen}
           </span>{" "}
-          / {MIN_LEARNED_CHARS} min chars
+          / {MIN_LEARNED_CHARS} characters minimum
         </p>
         {fe.learned && (
-          <p id="learned-error" className="text-sm text-hc-red">
+          <p id="learned-error" className="text-sm text-cherry">
             {fe.learned}
           </p>
         )}
       </div>
 
-      {state.error && <p className="text-sm text-hc-red">{state.error}</p>}
+      {state.error && <p className="text-sm text-cherry">{state.error}</p>}
 
       <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-5">
-        {blockedReason && <p className="mr-auto text-sm text-hc-red">{blockedReason}</p>}
+        {blockedReason && <p className="mr-auto text-sm text-cherry">{blockedReason}</p>}
         <Button type="submit" disabled={busy || !!blockedReason}>
           {progress
             ? `Uploading ${progress.label}… ${Math.round(progress.percentage)}%`

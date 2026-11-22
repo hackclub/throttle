@@ -80,7 +80,11 @@ export const users = pgTable(
     id: id(),
     // Callers lowercase before insert/lookup; the check catches any that forget.
     email: text("email").notNull().unique(),
+    // Legal name from Hack Club Auth. Only staff see it (to send grants).
     name: text("name").notNull(),
+    // What the person goes by. Picked on every sign-in; null on older rows
+    // until they sign in again. Show it with displayNameOf().
+    displayName: text("display_name"),
     slackId: text("slack_id"),
     hcaId: text("hca_id").unique(),
     avatarUrl: text("avatar_url"),
@@ -111,7 +115,8 @@ export const projects = pgTable(
     title: text("title").notNull(),
     category: aircraftCategory("category").notNull(),
     tier: integer("tier").notNull(),
-    repoUrl: text("repo_url").notNull(),
+    // Optional while drafting; required before submitting for review.
+    repoUrl: text("repo_url"),
     pitch: text("pitch").notNull(),
     status: projectStatus("status").default("drafting").notNull(),
     createdAt: createdAt(),

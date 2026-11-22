@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { markGrantSent } from "@/app/(workspace)/admin/reviews/actions";
 import { PLEDGES } from "@/app/(workspace)/submit/form-state";
 import { FlightLogFeed } from "@/components/project/FlightLogFeed";
+import { Fuel } from "@/components/ui/Fuel";
 import { Icon } from "@/components/ui/Icon";
 import { SubmissionPill } from "@/components/ui/Pill";
 import { cx } from "@/components/ui/cx";
@@ -28,7 +29,7 @@ import {
 import { isPlayableVideo } from "@/lib/upload-rules";
 
 const panel = "rounded-lg border border-line bg-white";
-const label = "font-mono text-[11px] uppercase tracking-wide text-hc-muted";
+const label = "text-xs font-medium text-hc-muted";
 
 function Empty({ children }: { children: ReactNode }) {
   return (
@@ -56,7 +57,7 @@ function entryFlags(entry: Pick<LogEntry, "minutes" | "body" | "photos">): strin
 
 /** Entries of the phase under review, newest first. */
 export function JournalPanel({ entries }: { entries: LogEntry[] }) {
-  if (entries.length === 0) return <Empty>No entries in this phase.</Empty>;
+  if (entries.length === 0) return <Empty>No entries in this phase</Empty>;
 
   const totalMinutes = entries.reduce((s, e) => s + e.minutes, 0);
   const flagged = entries.filter((e) => entryFlags(e).length > 0).length;
@@ -68,25 +69,25 @@ export function JournalPanel({ entries }: { entries: LogEntry[] }) {
           <h3 className="text-sm font-medium">Hours per entry</h3>
           <p className="font-mono text-xs tabular-nums text-hc-muted">
             {entries.length} entries · {formatHoursExact(minutesToHours(totalMinutes))}
-            {flagged > 0 && <span className="text-hc-red"> · {flagged} flagged</span>}
+            {flagged > 0 && <span className="text-cherry"> · {flagged} flagged</span>}
           </p>
         </div>
         <table className="w-full min-w-[30rem] text-sm">
           <thead>
-            <tr className="border-y border-line font-mono text-[11px] uppercase tracking-wide text-hc-muted">
-              <th scope="col" className="px-5 py-1.5 text-left font-normal">
+            <tr className="border-y border-line text-xs text-hc-muted">
+              <th scope="col" className="px-5 py-1.5 text-left font-medium">
                 Date
               </th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">
+              <th scope="col" className="px-3 py-1.5 text-right font-medium">
                 Min
               </th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">
+              <th scope="col" className="px-3 py-1.5 text-right font-medium">
                 Words
               </th>
-              <th scope="col" className="px-3 py-1.5 text-right font-normal">
+              <th scope="col" className="px-3 py-1.5 text-right font-medium">
                 Photos
               </th>
-              <th scope="col" className="px-5 py-1.5 text-left font-normal">
+              <th scope="col" className="px-5 py-1.5 text-left font-medium">
                 Flag
               </th>
             </tr>
@@ -95,7 +96,7 @@ export function JournalPanel({ entries }: { entries: LogEntry[] }) {
             {entries.map((e) => {
               const flags = entryFlags(e);
               return (
-                <tr key={e.id} className={flags.length > 0 ? "text-hc-red" : undefined}>
+                <tr key={e.id} className={flags.length > 0 ? "bg-hc-red/5 text-cherry" : undefined}>
                   <td className="px-5 py-1.5">
                     <time dateTime={e.createdAt.toISOString()}>{formatDate(e.createdAt)}</time>
                   </td>
@@ -148,10 +149,10 @@ export function SubmissionPanel({ submission }: { submission: Submission }) {
             href={d.bomUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex max-w-full items-center gap-1 font-mono text-xs text-hc-blue hover:underline"
+            className="inline-flex max-w-full items-center gap-1 font-mono text-xs text-hc-blue-dark hover:underline"
           >
             <span className="truncate">{d.bomUrl}</span>
-            <Icon name="external" size={13} className="shrink-0" />
+            <Icon name="external" size={14} className="shrink-0" />
           </a>
         </Spec>
         <Spec name="Safety pledge">
@@ -163,9 +164,9 @@ export function SubmissionPanel({ submission }: { submission: Submission }) {
                   <Icon
                     name={ok ? "check" : "x"}
                     label={ok ? "Ticked" : "Not ticked"}
-                    className={cx("mt-0.5 shrink-0", ok ? "text-hc-dark" : "text-hc-red")}
+                    className={cx("mt-0.5 shrink-0", ok ? "text-hc-dark" : "text-cherry")}
                   />
-                  <span className={ok ? undefined : "text-hc-red"}>{p.text}</span>
+                  <span className={ok ? undefined : "text-cherry"}>{p.text}</span>
                 </li>
               );
             })}
@@ -260,7 +261,7 @@ function Equation({ review }: { review: HistoryReview }) {
   return (
     <>
       {formatHoursExact(hours)} × {FUEL_PER_HOUR} × {formatMultiplier(tier)} ={" "}
-      <span className="font-bold">{review.fuel.toLocaleString("en-US")} fuel</span>
+      <Fuel amount={review.fuel} />
     </>
   );
 }
@@ -287,7 +288,7 @@ export function HistoryPanel({
       <section className="space-y-2">
         <h3 className={label}>Previous reviews</h3>
         {reviews.length === 0 ? (
-          <Empty>No reviews of this aircraft yet.</Empty>
+          <Empty>No reviews of this aircraft yet</Empty>
         ) : (
           <ol className={cx(panel, "divide-y divide-line")}>
             {reviews.map((r) => {
@@ -329,7 +330,7 @@ export function HistoryPanel({
                     <div className="col-span-2">
                       <dt className="text-hc-muted">{r.kind === "design" ? "Grant" : "Fuel"}</dt>
                       <dd>
-                        {r.result === "approved" ? <Equation review={r} /> : <span className="text-hc-muted">—</span>}
+                        {r.result === "approved" ? <Equation review={r} /> : <span className="text-hc-muted">-</span>}
                       </dd>
                     </div>
                   </dl>
@@ -341,15 +342,13 @@ export function HistoryPanel({
                         <span className="font-mono">{ownerEmail}</span>
                       </span>
                       {r.grantSent ? (
-                        <span className="font-mono text-[11px] uppercase tracking-wide text-hc-muted">
-                          marked sent
-                        </span>
+                        <span className="text-xs text-hc-muted">Marked sent</span>
                       ) : (
                         <form action={markGrantSent}>
                           <input type="hidden" name="reviewId" value={r.id} />
                           <button
                             type="submit"
-                            className="rounded-md border border-line px-2 py-0.5 text-xs transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40"
+                            className="h-7 rounded-md border border-line bg-white px-2.5 text-xs text-hc-dark transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40"
                           >
                             Mark sent
                           </button>
@@ -378,7 +377,7 @@ export function HistoryPanel({
       <section className="space-y-2">
         <h3 className={label}>Audit log</h3>
         {audit.length === 0 ? (
-          <Empty>Nothing logged yet.</Empty>
+          <Empty>Nothing logged yet</Empty>
         ) : (
           <div className={cx(panel, "overflow-x-auto")}>
             <table className="w-full min-w-[36rem] font-mono text-xs">

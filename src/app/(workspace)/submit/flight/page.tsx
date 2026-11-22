@@ -4,8 +4,15 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Checklist, type CheckItem } from "@/components/submit/Checklist";
 import { FlightSubmitForm } from "@/components/submit/FlightSubmitForm";
+import { Fuel, FuelIcon } from "@/components/ui/Fuel";
 import { requireUser } from "@/lib/auth/session";
-import { SUBMIT_FROM, flightChecks, loadOwnProject } from "@/lib/submissions";
+import {
+  NO_REPO_MESSAGE,
+  SUBMIT_FROM,
+  flightChecks,
+  loadOwnProject,
+  repoEditHref,
+} from "@/lib/submissions";
 import {
   FUEL_PER_HOUR,
   formatHoursExact,
@@ -15,13 +22,13 @@ import {
   toTier,
 } from "@/lib/tiers";
 
-export const metadata: Metadata = { title: "Maiden Flight · Throttle" };
+export const metadata: Metadata = { title: "Maiden flight · Throttle" };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export default function FlightSubmitPage({ searchParams }: Props) {
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="logbook mx-auto max-w-2xl">
       <Suspense fallback={<SubmitSkeleton />}>
         <FlightSubmit searchParams={searchParams} />
       </Suspense>
@@ -52,20 +59,30 @@ async function FlightSubmit({ searchParams }: Props) {
   }
   const { project, entries } = own;
 
-  const checks = flightChecks(entries);
+  const checks = flightChecks(project, entries);
   const tier = toTier(project.tier);
   const hours = minutesToHours(checks.minutes);
 
   const items: CheckItem[] = [
     {
+      ok: checks.hasRepo,
+      label: "GitHub repo added",
+      value: checks.hasRepo ? "added" : "not yet",
+    },
+    {
       ok: checks.entryCount > 0,
-      label: "At least 1 build entry",
+      label: "At least one build entry",
       value: `${checks.entryCount} logged`,
     },
     {
       ok: checks.minutes > 0,
       label: "Build hours",
-      value: `${formatHoursExact(hours)} × ${FUEL_PER_HOUR} × ${formatMultiplier(tier)} = ${fuelFor(hours, tier).toLocaleString("en-US")} fuel`,
+      value: (
+        <>
+          {formatHoursExact(hours)} × {FUEL_PER_HOUR} × {formatMultiplier(tier)} ={" "}
+          <Fuel amount={fuelFor(hours, tier)} />
+        </>
+      ),
     },
   ];
 
@@ -73,24 +90,40 @@ async function FlightSubmit({ searchParams }: Props) {
     <>
       <Link
         href={`/projects/${project.id}`}
-        className="font-mono text-xs text-hc-muted transition-colors hover:text-hc-dark"
+        className="text-sm text-hc-muted transition-colors hover:text-hc-dark"
       >
         ← {project.title}
       </Link>
-      <h1 className="mt-3 text-2xl font-bold">Maiden Flight</h1>
+      <h1 className="mt-3 text-2xl font-bold">Maiden flight</h1>
       <p className="mt-1 text-hc-dark/70">
-        Get it in the air, film it, ship it. Approved build hours earn fuel for the shop.
+        Time to fly it. Send in the video and tell us what you learned. Approved build hours earn{" "}
+        <FuelIcon className="mx-0.5" /> fuel for the shop.
       </p>
 
-      <h2 className="mt-8 mb-2 font-mono text-[11px] uppercase tracking-wide text-hc-muted">
-        Checklist
-      </h2>
+      <h2 className="mt-8 mb-2 text-sm text-hc-muted">Checklist</h2>
       <Checklist items={items} />
+      {!checks.hasRepo && (
+        <p className="mt-3 text-sm text-hc-dark/70">
+          <Link
+            href={repoEditHref(project.id)}
+            className="text-cherry underline underline-offset-2 hover:text-hc-red"
+          >
+            Add your GitHub repo
+          </Link>{" "}
+          on the project page, then come back here.
+        </p>
+      )}
 
       <div className="mt-8">
         <FlightSubmitForm
           projectId={project.id}
-          blockedReason={checks.ready ? null : "Log at least one build entry first."}
+          blockedReason={
+            !checks.hasRepo
+              ? NO_REPO_MESSAGE
+              : checks.ready
+                ? null
+                : "Log at least one build entry first."
+          }
         />
       </div>
     </>

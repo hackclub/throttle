@@ -8,6 +8,17 @@ export type CreateProjectState = {
   fieldErrors?: FieldErrors;
 };
 
+export type RepoUrlState = {
+  error?: string;
+  /** Set once a save goes through: the stored link, or null if it was cleared. */
+  saved?: { repoUrl: string | null };
+};
+
+/** Statuses where the maker can add, change or clear the repo link. */
+export const REPO_EDITABLE_STATUSES = ["drafting", "design_returned", "flight_returned"] as const;
+
+export const REPO_URL_ERROR = "Paste a GitHub repo link, like https://github.com/you/plane.";
+
 export type LogEntryState = {
   error?: string;
   fieldErrors?: FieldErrors;

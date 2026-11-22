@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
+import { displayNameSql } from "@/lib/db/names";
 import {
   logEntries,
   projects,
@@ -19,6 +20,7 @@ import { OPEN_STATUSES, isClosed, isInReview } from "@/lib/status";
 
 export type ProjectSummary = Project & { designMinutes: number; buildMinutes: number };
 
+/** `name` is the owner's display name, not their legal name. */
 export type ProjectOwner = Pick<User, "id" | "name" | "avatarUrl">;
 
 /** A review without the internal justification, safe to render to the maker. */
@@ -183,7 +185,8 @@ export const getProject = cache(async (id: string): Promise<ProjectDetail | null
   const [head] = await db
     .select({
       project: projects,
-      owner: { id: users.id, name: users.name, avatarUrl: users.avatarUrl },
+      // Display name only; project pages never show the legal name.
+      owner: { id: users.id, name: displayNameSql<string>(users), avatarUrl: users.avatarUrl },
     })
     .from(projects)
     .innerJoin(users, eq(projects.ownerId, users.id))

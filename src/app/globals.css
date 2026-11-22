@@ -32,19 +32,32 @@
 /* Hack Club brand palette */
 @theme {
   --color-hc-red: #ec3750;
+  /* hc-red darkened for small text and links: 5:1 on paper, 6.5:1 on white. */
+  --color-cherry: #b51f3a;
   --color-hc-orange: #ff8c37;
   --color-hc-yellow: #f1c40f;
   --color-hc-green: #33d6a6;
   --color-hc-cyan: #5bc0de;
   --color-hc-blue: #338eda;
+  /* hc-blue darkened for small link text: 5.3:1 on white. */
+  --color-hc-blue-dark: #1f6fb5;
   --color-hc-purple: #a633d6;
-  --color-hc-muted: #8492a6;
+  /* Darker than the brand #8492a6 so muted text reads at 4.5:1 on paper and white. */
+  --color-hc-muted: #546175;
   --color-hc-dark: #17171d;
   --color-mist: #f7fafc;
   --color-line: #e3e9f0;
   --color-paper: #cfe4f8;
 
   --font-sans: "Phantom Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* One easing curve and one short duration for every hover and press. */
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Consolas, monospace;
 }
 
 :root {
@@ -71,24 +84,73 @@ body {
     24px 24px;
 }
 
+/*
+ * Logbook theme for the maker pages: warm parchment, tan hairlines, square
+ * corners and mono headings, in the spirit of the other Hack Club hardware
+ * programs. It only redefines tokens, so every panel inside picks it up.
+ */
+.logbook {
+  --color-white: #f7f2e4;
+  --color-mist: #ece4ce;
+  --color-line: #cbbd9b;
+  --color-hc-muted: #6a5d44;
+  --color-hc-dark: #231d12;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 4px;
+}
+.blueprint:has(.logbook) {
+  background-color: #e6dcc3;
+  background-image: none;
+}
+.blueprint:has(.logbook) > header {
+  background-color: #f7f2e4;
+  border-color: #cbbd9b;
+}
+body:has(.logbook) {
+  background: #e6dcc3;
+}
+
+/* A thin airmail stripe down the left edge of the one aircraft you're working on. */
+.airmail-edge::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: repeating-linear-gradient(
+    135deg,
+    #ec3750 0 10px,
+    #f7f2e4 10px 16px,
+    #338eda 16px 26px,
+    #f7f2e4 26px 32px
+  );
+}
+
 .sky {
   background: linear-gradient(180deg, #338eda 0%, #5bc0de 60%, #bfe9f7 100%);
 }
 
-/* Clouds drift left → right */
-@keyframes drift {
-  from {
-    transform: translateX(-25vw);
+/*
+ * Biplane propeller: two frames stacked in one SVG, swapped every 70ms.
+ * Frame B runs half a cycle behind frame A, so exactly one is showing.
+ */
+@keyframes prop-frame {
+  0% {
+    opacity: 1;
   }
-  to {
-    transform: translateX(110vw);
+  50%,
+  100% {
+    opacity: 0;
   }
 }
-.cloud {
-  animation: drift linear infinite;
+.prop-frame {
+  animation: prop-frame 140ms steps(1, end) infinite;
+}
+.prop-frame-b {
+  animation-delay: -70ms;
 }
 
-/* Biplane propeller blur */
+/* Prop blur for the vector Plane drawing. */
 @keyframes prop {
   0%,
   100% {
@@ -105,8 +167,16 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cloud,
-  .plane-prop {
+  .plane-prop,
+  .prop-frame {
     animation: none;
   }
+  .prop-frame-b {
+    opacity: 0;
+  }
+}
+
+.logbook h1 {
+  font-family: var(--font-mono);
+  font-weight: 600;
 }

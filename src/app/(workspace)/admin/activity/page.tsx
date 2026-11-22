@@ -28,7 +28,7 @@ async function Activity({ searchParams }: Props) {
   return (
     <div className="space-y-5">
       {result.rows.length === 0 ? (
-        <EmptyPanel>Nothing logged{page > 1 ? " on this page" : " yet"}.</EmptyPanel>
+        <EmptyPanel>Nothing logged{page > 1 ? " on this page" : " yet"}</EmptyPanel>
       ) : (
         <ActivityTable rows={result.rows} />
       )}

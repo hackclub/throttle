@@ -3,19 +3,19 @@
 
 export const TIERS = {
   1: {
-    rate: 4.5,
+    rate: 5,
     name: "Tier 1",
     blurb: "Beginner builds",
     examples: ["Foamboard glider", "Simple micro-flyer"],
   },
   2: {
-    rate: 5,
+    rate: 5.5,
     name: "Tier 2",
     blurb: "Intermediate builds",
     examples: ["Custom RC plane", "Sub-250 g quad", "Indoor blimp"],
   },
   3: {
-    rate: 5.5,
+    rate: 6,
     name: "Tier 3",
     blurb: "Advanced builds",
     examples: [

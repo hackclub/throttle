@@ -1,13 +1,18 @@
-Your journal is how reviewers see your hours. A good one is quick to write and easy to trust. Write an entry at the end of every session, while you still remember what went wrong.
+Your journal is how a reviewer knows what you actually did, and that's how your hours get approved. Write an entry when you finish a session, while you still remember what went wrong.
 
-## What a good entry has
+## What goes in an entry
 
-- **What you did.** Specific is better than long. "Cut the wing ribs and glued the spar" beats "worked on the wing".
-- **What broke or surprised you.** Failed prints, wrong motor, CG way off. This is the useful part.
-- **What's next.** One line is enough.
-- **At least one real photo.** Your desk, your CAD screen, your half-glued fuselage. Messy is fine.
-- **Honest time.** Count the time you actually worked, not the time the printer ran while you were at dinner.
-- **Long sessions are fine.** Log the whole session in one entry, but say what you did across it. Reviewers look closely at long entries with little text.
+Say what you did, with specifics. "Cut the wing ribs and glued the spar" tells a reviewer much more than "worked on the wing."
+
+Say what broke or surprised you: a failed print, the wrong motor, a CG way off. Reviewers usually find this the most interesting part.
+
+Add one line on what's next.
+
+Add a real photo. Your desk, your CAD window, a half-glued fuselage. Messy is fine.
+
+Log the time you actually worked. The two hours the printer ran while you ate dinner don't count. If you had a long session, log it as one entry and say what you did across it, because long entries with almost no text get a closer look.
+
+If you flew something, write down the weather, how long it stayed up, what went wrong and what you changed. A crash makes good material, and a photo of the pieces counts as a good photo.
 
 ## Example
 
@@ -21,13 +26,13 @@ Your journal is how reviewers see your hours. A good one is quick to write and e
 >
 > *(photo: ribs laid out on the cutting mat next to the printed template)*
 
-That's it. Nobody needs an essay.
+That's under 100 words. Nobody needs an essay.
 
-## What gets flagged
+## What gets hours cut
 
-Reviewers look at every journal before approving hours. These get hours cut or the submission returned:
+Reviewers read every journal before approving hours. Any of these can cut your hours or send the submission back:
 
-- **Padded hours.** Five hours for "watched a video about props" won't fly.
-- **No photos.** If there's nothing to show, it's hard to believe.
-- **AI-written text or images.** Write it yourself, in your own words, with your own photos. Short and rough is fine. Generated entries can get your submission rejected.
-- **Copy-paste entries.** The same text logged three times isn't three sessions.
+- Padded time. Five hours for "watched a video about props" won't fly.
+- No photos. With nothing to show, it's hard to believe the work happened.
+- Entries or images made with AI. Write your own, with your own photos. Short and rough is fine, and generated entries can get a submission rejected.
+- Copy-pasted entries. The same text three times isn't three sessions.

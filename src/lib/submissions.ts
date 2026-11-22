@@ -38,7 +38,19 @@ export async function hasPendingSubmission(projectId: string): Promise<boolean> 
   return !!row;
 }
 
+/** Shown when someone tries to submit a project that has no GitHub repo. */
+export const NO_REPO_MESSAGE = "Add your GitHub repo to the project before you submit.";
+
+/** Where the maker adds or changes the repo link (the project page opens the form). */
+export function repoEditHref(projectId: string, tab?: string): string {
+  const tabParam = tab ? `tab=${tab}&` : "";
+  return `/projects/${projectId}?${tabParam}edit=repo#repo`;
+}
+
 export type DesignChecks = {
+  /** False when the project has no repo link at all. */
+  hasRepo: boolean;
+  /** The parsed repo, or null when there's no link or it isn't a GitHub repo. */
   repo: RepoRef | null;
   bom: BomResult;
   entryCount: number;
@@ -51,23 +63,44 @@ export async function designChecks(
   project: Pick<Project, "repoUrl">,
   entries: Pick<LogEntry, "phase" | "minutes">[],
 ): Promise<DesignChecks> {
+  const hasRepo = !!project.repoUrl;
   const repo = parseRepoUrl(project.repoUrl);
-  const bom: BomResult = repo ? await fetchBom(project.repoUrl) : { error: "not_found" };
+  const bom: BomResult = !hasRepo
+    ? { error: "no_repo" }
+    : repo
+      ? await fetchBom(project.repoUrl)
+      : { error: "not_found" };
   const design = entries.filter((e) => e.phase === "design");
   const minutes = design.reduce((sum, e) => sum + e.minutes, 0);
   return {
+    hasRepo,
     repo,
     bom,
     entryCount: design.length,
     minutes,
-    ready: repo !== null && !isBomError(bom) && design.length > 0 && minutes > 0,
+    ready: hasRepo && repo !== null && !isBomError(bom) && design.length > 0 && minutes > 0,
   };
 }
 
-export type FlightChecks = { entryCount: number; minutes: number; ready: boolean };
+export type FlightChecks = {
+  /** False when the project has no repo link at all. */
+  hasRepo: boolean;
+  entryCount: number;
+  minutes: number;
+  ready: boolean;
+};
 
-export function flightChecks(entries: Pick<LogEntry, "phase" | "minutes">[]): FlightChecks {
+export function flightChecks(
+  project: Pick<Project, "repoUrl">,
+  entries: Pick<LogEntry, "phase" | "minutes">[],
+): FlightChecks {
+  const hasRepo = !!project.repoUrl;
   const build = entries.filter((e) => e.phase === "build");
   const minutes = build.reduce((sum, e) => sum + e.minutes, 0);
-  return { entryCount: build.length, minutes, ready: build.length > 0 && minutes > 0 };
+  return {
+    hasRepo,
+    entryCount: build.length,
+    minutes,
+    ready: hasRepo && build.length > 0 && minutes > 0,
+  };
 }

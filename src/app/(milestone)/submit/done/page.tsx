@@ -33,10 +33,10 @@ async function Done({ searchParams }: Props) {
   return (
     <>
       <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-        {kind === "flight" ? "Maiden flight submitted." : "Design submitted."}
+        {kind === "flight" ? "Maiden flight submitted" : "Design submitted"}
       </h1>
       <p className="mt-4 max-w-md text-lg text-white/90">
-        A reviewer will take a look soon. You&apos;ll see their notes on your project page.
+        It&apos;s in the queue. When a reviewer gets to it, their notes show up on your project page.
       </p>
       <Button href={href} variant="secondary" className="mt-10 border-white">
         Back to your aircraft

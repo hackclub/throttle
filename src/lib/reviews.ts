@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, gt, ne, not, or, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getDb } from "@/lib/db";
+import { displayNameSql } from "@/lib/db/names";
 import {
   auditLog,
   logEntries,
@@ -85,11 +86,11 @@ export async function listQueue(kind: SubmissionKind): Promise<QueueRow[]> {
       projectId: projects.id,
       title: projects.title,
       tier: projects.tier,
-      makerName: owner.name,
+      makerName: displayNameSql<string>(owner),
       minutes: phaseMinutes,
       waitingSeconds: secondsSince(submissions.createdAt),
       claimedById: submissions.claimedById,
-      claimerName: claimer.name,
+      claimerName: displayNameSql<string | null>(claimer),
       claimAgeSeconds: secondsSince(submissions.claimedAt),
     })
     .from(submissions)
@@ -163,7 +164,10 @@ export type GrantToSend = {
   reviewId: string;
   projectId: string;
   title: string;
+  /** Display name. */
   ownerName: string;
+  /** Staff only: needed to send the grant. */
+  ownerLegalName: string;
   ownerEmail: string;
   grantCents: number;
   createdAt: Date;
@@ -177,7 +181,8 @@ export async function listGrantsToSend(): Promise<GrantToSend[]> {
       reviewId: reviews.id,
       projectId: projects.id,
       title: projects.title,
-      ownerName: owner.name,
+      ownerName: displayNameSql<string>(owner),
+      ownerLegalName: owner.name,
       ownerEmail: owner.email,
       grantCents: reviews.grantCents,
       createdAt: reviews.createdAt,
@@ -233,9 +238,10 @@ export async function getReviewDetail(submissionId: string): Promise<ReviewDetai
     .select({
       submission: submissions,
       project: projects,
-      owner: { id: owner.id, name: owner.name, email: owner.email },
+      // Display name only; the review page never shows the legal name.
+      owner: { id: owner.id, name: displayNameSql<string>(owner), email: owner.email },
       waitingSeconds: secondsSince(submissions.createdAt),
-      claimerName: claimer.name,
+      claimerName: displayNameSql<string | null>(claimer),
       claimAgeSeconds: secondsSince(submissions.claimedAt),
     })
     .from(submissions)
@@ -257,7 +263,7 @@ export async function getReviewDetail(submissionId: string): Promise<ReviewDetai
       .select({
         review: reviews,
         kind: submissions.kind,
-        reviewerName: reviewer.name,
+        reviewerName: displayNameSql<string | null>(reviewer),
         grantSent,
       })
       .from(reviews)
@@ -270,7 +276,7 @@ export async function getReviewDetail(submissionId: string): Promise<ReviewDetai
         id: auditLog.id,
         action: auditLog.action,
         targetType: auditLog.targetType,
-        actorName: actor.name,
+        actorName: displayNameSql<string | null>(actor),
         meta: auditLog.meta,
         createdAt: auditLog.createdAt,
       })

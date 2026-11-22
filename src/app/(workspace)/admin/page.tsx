@@ -29,9 +29,9 @@ export default function StaffOverviewPage() {
 function OverviewSkeleton() {
   return (
     <div className="space-y-6" aria-hidden>
-      <div className="h-[74px] rounded-lg border border-line bg-white" />
-      <div className="h-48 rounded-lg border border-line bg-white" />
-      <div className="h-72 rounded-lg border border-line bg-white" />
+      <div className={cx(panel, "h-[76px]")} />
+      <div className={cx(panel, "h-48")} />
+      <div className={cx(panel, "h-72")} />
     </div>
   );
 }
@@ -51,7 +51,7 @@ async function Overview() {
     { label: "Pending flight", value: stats.pendingFlight },
     {
       label: "Oldest wait",
-      value: stats.oldestSeconds === null ? "—" : formatDuration(stats.oldestSeconds),
+      value: stats.oldestSeconds === null ? "-" : formatDuration(stats.oldestSeconds),
     },
     {
       label: "Grants to send",
@@ -77,16 +77,16 @@ async function Overview() {
       <section className="space-y-3">
         <h2 className="text-sm font-medium">Needs attention</h2>
         {pending.length === 0 ? (
-          <EmptyPanel>Queue&apos;s clear.</EmptyPanel>
+          <EmptyPanel>Queue&apos;s clear</EmptyPanel>
         ) : (
-          <ul className={cx(panel, "divide-y divide-line")}>
+          <ul className={cx(panel, "divide-y divide-line overflow-hidden")}>
             {pending.map((p) => (
               <li key={p.id}>
                 <Link
                   href={`/admin/reviews/${p.id}`}
                   className="flex items-center gap-4 px-5 py-3 text-sm transition-colors hover:bg-mist focus-visible:bg-mist focus-visible:outline-none"
                 >
-                  <span className={cx(monoLabel, "w-14 shrink-0")}>{p.kind}</span>
+                  <span className={cx(monoLabel, "w-14 shrink-0 capitalize")}>{p.kind}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{p.title}</span>
                     <span className="block truncate text-hc-muted">{p.makerName}</span>
@@ -106,12 +106,12 @@ async function Overview() {
       <section className="space-y-3">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-sm font-medium">Recent activity</h2>
-          <Link href="/admin/activity" className="font-mono text-xs text-hc-blue hover:underline">
-            Full log →
+          <Link href="/admin/activity" className="text-sm text-hc-blue-dark hover:underline">
+            See the full log
           </Link>
         </div>
         {activity.rows.length === 0 ? (
-          <EmptyPanel>Nothing logged yet.</EmptyPanel>
+          <EmptyPanel>Nothing logged yet</EmptyPanel>
         ) : (
           <ActivityTable rows={activity.rows} />
         )}

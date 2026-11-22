@@ -10,7 +10,7 @@ const subscribe = () => () => {};
  * Today's date in the browser's time zone. The server snapshot is null, so
  * nothing reads the clock while the server renders.
  */
-export function DateLabel() {
+export function DateLabel({ className = "text-hc-muted" }: { className?: string }) {
   const label = useSyncExternalStore(
     subscribe,
     () => fmt.format(new Date()),
@@ -18,7 +18,7 @@ export function DateLabel() {
   );
   // A non-breaking space holds the line height until the date is known.
   return (
-    <p className="font-mono text-xs uppercase tracking-widest text-hc-muted">
+    <p className={`text-sm ${className}`}>
       {label ?? " "}
     </p>
   );

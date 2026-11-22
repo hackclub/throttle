@@ -61,7 +61,7 @@ export function DesignSubmitForm({ projectId, defaultTier, designMinutes, blocke
         htmlFor="tier"
         hint={
           <>
-            A reviewer can still adjust it.{" "}
+            A reviewer can still bump it up or down.{" "}
             <span className="font-mono tabular-nums text-hc-dark/80">
               {formatHoursExact(hours)} × {formatUSD(rateCents(tier))} ={" "}
               {formatUSD(grantCents(hours, tier))}
@@ -89,7 +89,7 @@ export function DesignSubmitForm({ projectId, defaultTier, designMinutes, blocke
       <Field
         label="Estimated all-up weight"
         htmlFor="weightGrams"
-        hint="Everything that flies: airframe, battery, electronics."
+        hint="Everything that leaves the ground, battery included"
         error={fe.weightGrams}
       >
         <div className="flex items-center gap-2">
@@ -148,7 +148,7 @@ export function DesignSubmitForm({ projectId, defaultTier, designMinutes, blocke
           id="notes"
           name="notes"
           maxLength={MAX_NOTES_CHARS}
-          placeholder="Anything that helps: where the CAD lives, parts you already own, open questions."
+          placeholder="Where your CAD lives, or anything you're stuck on"
           invalid={!!fe.notes}
           aria-describedby={describedBy("notes", { error: fe.notes })}
         />
@@ -171,16 +171,16 @@ export function DesignSubmitForm({ projectId, defaultTier, designMinutes, blocke
                 />
                 <span className="text-hc-dark">{p.text}</span>
               </label>
-              {error && <p className="mt-1 text-sm text-hc-red">{error}</p>}
+              {error && <p className="mt-1 text-sm text-cherry">{error}</p>}
             </div>
           );
         })}
       </fieldset>
 
-      {state.error && <p className="text-sm text-hc-red">{state.error}</p>}
+      {state.error && <p className="text-sm text-cherry">{state.error}</p>}
 
       <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-5">
-        {blockedReason && <p className="mr-auto text-sm text-hc-red">{blockedReason}</p>}
+        {blockedReason && <p className="mr-auto text-sm text-cherry">{blockedReason}</p>}
         <Button type="submit" disabled={pending || !!blockedReason}>
           {pending ? "Submitting…" : "Submit for Design Review"}
         </Button>

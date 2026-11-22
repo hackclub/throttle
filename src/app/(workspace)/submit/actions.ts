@@ -16,6 +16,7 @@ import {
 import { rawFileUrl } from "@/lib/github";
 import type { ProjectStatus } from "@/lib/status";
 import {
+  NO_REPO_MESSAGE,
   SUBMIT_FROM,
   designChecks,
   flightChecks,
@@ -49,7 +50,7 @@ function fieldErrorsFrom(error: z.ZodError): FieldErrors {
   return out;
 }
 
-const pledge = z.literal("on", { error: "Tick this to submit." });
+const pledge = z.literal("on", { error: "Tick this box before you submit." });
 
 const designInput = z.object({
   tier: z.enum(["1", "2", "3"], { error: "Pick a tier." }).transform(Number),
@@ -61,18 +62,18 @@ const designInput = z.object({
     .pipe(
       z
         .number({ error: "Enter a weight in grams." })
-        .min(MIN_WEIGHT_GRAMS, `Between ${MIN_WEIGHT_GRAMS} and ${MAX_WEIGHT_GRAMS.toLocaleString("en-US")} g.`)
-        .max(MAX_WEIGHT_GRAMS, `Between ${MIN_WEIGHT_GRAMS} and ${MAX_WEIGHT_GRAMS.toLocaleString("en-US")} g.`),
+        .min(MIN_WEIGHT_GRAMS, `It has to be between ${MIN_WEIGHT_GRAMS} and ${MAX_WEIGHT_GRAMS.toLocaleString("en-US")} g.`)
+        .max(MAX_WEIGHT_GRAMS, `It has to be between ${MIN_WEIGHT_GRAMS} and ${MAX_WEIGHT_GRAMS.toLocaleString("en-US")} g.`),
     ),
   battery: z
     .string()
     .trim()
-    .min(1, "Say what battery it runs on.")
+    .min(1, "Tell us what battery it runs on.")
     .max(MAX_SPEC_CHARS, `Keep it under ${MAX_SPEC_CHARS} characters.`),
   propulsion: z
     .string()
     .trim()
-    .min(1, "Say what motors or propulsion it uses.")
+    .min(1, "Tell us what motors or propulsion it uses.")
     .max(MAX_SPEC_CHARS, `Keep it under ${MAX_SPEC_CHARS} characters.`),
   notes: z
     .string()
@@ -131,9 +132,10 @@ export async function submitDesign(_prev: SubmitState, formData: FormData): Prom
   const { project, entries } = own;
 
   const checks = await designChecks(project, entries);
-  if (!checks.repo) return { error: "Your repo link isn't a valid GitHub repo. Fix it first." };
+  if (!checks.hasRepo) return { error: NO_REPO_MESSAGE };
+  if (!checks.repo) return { error: "Your repo link doesn't point to a GitHub repo. Fix that first." };
   if (!checks.ready) {
-    return { error: "The checklist isn't complete yet: you need bom.csv and at least one design entry." };
+    return { error: "The checklist isn't done yet. You need a bom.csv and at least one design entry." };
   }
   if (await hasPendingSubmission(project.id)) {
     return { error: "There's already a submission waiting for a reviewer." };
@@ -167,7 +169,7 @@ export async function submitDesign(_prev: SubmitState, formData: FormData): Prom
       .update(projects)
       .set({ status: project.status, tier: project.tier })
       .where(eq(projects.id, project.id));
-    return { error: "Couldn't submit. Try again in a moment." };
+    return { error: "Something went wrong sending that. Wait a minute and try again." };
   }
 
   await logAudit(user.id, "submission.create", "submission", submissionId, {
@@ -232,7 +234,8 @@ export async function submitFlight(_prev: SubmitState, formData: FormData): Prom
   }
   const { project, entries } = own;
 
-  const checks = flightChecks(entries);
+  const checks = flightChecks(project, entries);
+  if (!checks.hasRepo) return { error: NO_REPO_MESSAGE };
   if (!checks.ready) return { error: "Log at least one build entry first." };
   if (await hasPendingSubmission(project.id)) {
     return { error: "There's already a submission waiting for a reviewer." };
@@ -254,7 +257,7 @@ export async function submitFlight(_prev: SubmitState, formData: FormData): Prom
     submissionId = created.id;
   } catch {
     await db.update(projects).set({ status: project.status }).where(eq(projects.id, project.id));
-    return { error: "Couldn't submit. Try again in a moment." };
+    return { error: "Something went wrong sending that. Wait a minute and try again." };
   }
 
   await logAudit(user.id, "submission.create", "submission", submissionId, {

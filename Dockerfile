@@ -12,10 +12,7 @@ FROM node:24-alpine AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# NEXT_PUBLIC_* values are baked in at build time; pass them as build args.
-ARG NEXT_PUBLIC_LAUNCHED
-ENV NEXT_PUBLIC_LAUNCHED=$NEXT_PUBLIC_LAUNCHED \
-    BUILD_STANDALONE=true \
+ENV BUILD_STANDALONE=true \
     NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 

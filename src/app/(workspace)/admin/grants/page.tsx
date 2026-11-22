@@ -55,7 +55,7 @@ async function Grants({ searchParams }: Props) {
 
       {rows.length === 0 ? (
         <EmptyPanel>
-          {filter === "to_send" ? "Every approved grant has been sent." : "No grants here yet."}
+          {filter === "to_send" ? "Every approved grant has been sent" : "No grants here yet"}
         </EmptyPanel>
       ) : (
         <GrantsTable rows={rows} total={total} />
@@ -64,10 +64,13 @@ async function Grants({ searchParams }: Props) {
   );
 }
 
+const statusPill =
+  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium text-hc-dark";
+
 function GrantStatus({ row }: { row: GrantRow }) {
   if (row.sent) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-md bg-hc-green/20 px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wide text-hc-dark">
+      <span className={cx(statusPill, "bg-hc-green/20")}>
         <span aria-hidden className="size-1.5 rounded-full bg-hc-green" />
         Sent
       </span>
@@ -75,7 +78,7 @@ function GrantStatus({ row }: { row: GrantRow }) {
   }
   if (row.grantCents === 0) return <span className={monoLabel}>No grant</span>;
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-md bg-hc-red/15 px-2 py-0.5 font-mono text-[11px] font-medium uppercase tracking-wide text-hc-dark">
+    <span className={cx(statusPill, "bg-hc-red/15")}>
       <span aria-hidden className="size-1.5 rounded-full bg-hc-red" />
       To send
     </span>
@@ -119,6 +122,7 @@ function GrantsTable({ rows, total }: { rows: GrantRow[]; total: number }) {
             <tr key={r.reviewId}>
               <td className={cx(td, "max-w-56")}>
                 <span className="block truncate font-medium">{r.ownerName}</span>
+                <span className="block truncate text-xs text-hc-muted">Legal name: {r.ownerLegalName}</span>
                 <span className="block truncate font-mono text-xs text-hc-muted">{r.ownerEmail}</span>
               </td>
               <td className={cx(td, "max-w-56")}>
@@ -147,7 +151,7 @@ function GrantsTable({ rows, total }: { rows: GrantRow[]; total: number }) {
                     <input type="hidden" name="reviewId" value={r.reviewId} />
                     <button
                       type="submit"
-                      className="rounded-md border border-line px-2 py-0.5 text-xs whitespace-nowrap text-hc-dark transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40"
+                      className="h-7 rounded-md border border-line bg-white px-2.5 text-xs whitespace-nowrap text-hc-dark transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40"
                     >
                       Mark sent
                     </button>
@@ -158,7 +162,7 @@ function GrantsTable({ rows, total }: { rows: GrantRow[]; total: number }) {
           ))}
         </tbody>
         <tfoot>
-          <tr className="border-t border-line">
+          <tr className="border-t border-line bg-mist">
             <td colSpan={4} className={cx(td, monoLabel)}>
               Total · {rows.length} {rows.length === 1 ? "grant" : "grants"}
             </td>

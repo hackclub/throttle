@@ -99,7 +99,10 @@ const claimsSchema = z.object({
   sub: z.string().min(1),
   email: z.email(),
   email_verified: z.boolean().optional(),
+  // `name` is the legal name. These two are what the person goes by.
   name: z.string().nullish(),
+  nickname: z.string().nullish(),
+  given_name: z.string().nullish(),
   picture: z.string().nullish(),
   slack_id: z.string().nullish(),
 });
@@ -159,6 +162,8 @@ export async function exchangeCode(
   return {
     email: claims.email,
     name: claims.name,
+    nickname: claims.nickname,
+    givenName: claims.given_name,
     hcaId: claims.sub,
     avatarUrl: claims.picture,
     slackId: claims.slack_id,

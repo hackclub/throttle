@@ -4,18 +4,23 @@ import { cx } from "@/components/ui/cx";
 
 // Hand-rolled prose style. Raw HTML is dropped (skipHtml) and react-markdown's
 // default urlTransform strips javascript: and friends.
+// Body size per context: journal entries and notes stay compact, docs read larger.
+const SIZE = {
+  base: "text-[15px] leading-relaxed [&>*+*]:mt-3 [&_h1]:text-xl [&_h2]:text-lg",
+  doc: "text-[17px] leading-[1.65] [&>*+*]:mt-4 [&_h1]:text-2xl [&_h2]:text-xl [&_h3]:text-lg",
+} as const;
+
 const prose = [
-  "text-[15px] leading-relaxed text-hc-dark break-words",
-  "[&>*+*]:mt-3",
-  "[&_h1]:text-xl [&_h1]:font-bold [&_h1]:leading-snug",
-  "[&_h2]:text-lg [&_h2]:font-bold [&_h2]:leading-snug",
-  "[&_h3]:font-bold [&_h4]:font-bold",
+  "text-hc-dark break-words",
+  "[&_h1]:font-bold [&_h1]:leading-snug",
+  "[&_h2]:font-bold [&_h2]:leading-snug",
+  "[&_h3]:font-bold [&_h3]:leading-snug [&_h4]:font-bold",
   "[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li+li]:mt-1 [&_li>ul]:mt-1 [&_li>ol]:mt-1",
-  "[&_a]:text-hc-blue [&_a]:underline [&_a]:underline-offset-2 [&_a:hover]:text-hc-blue/80",
+  "[&_a]:text-cherry [&_a]:underline [&_a]:underline-offset-2 [&_a]:transition-colors [&_a:hover]:text-hc-red",
   "[&_strong]:font-bold",
-  "[&_code]:rounded [&_code]:border [&_code]:border-line [&_code]:bg-mist [&_code]:px-1 [&_code]:py-px [&_code]:font-mono [&_code]:text-[13px]",
-  "[&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-line [&_pre]:bg-mist [&_pre]:p-3",
-  "[&_pre_code]:border-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0",
+  "[&_code]:rounded [&_code]:border [&_code]:border-line [&_code]:bg-mist [&_code]:px-1 [&_code]:py-px [&_code]:font-mono [&_code]:text-[0.9em]",
+  "[&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-line [&_pre]:bg-mist [&_pre]:p-3 [&_pre]:text-sm",
+  "[&_pre_code]:border-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-[1em]",
   "[&_blockquote]:border-l-2 [&_blockquote]:border-line [&_blockquote]:pl-3 [&_blockquote]:text-hc-dark/70",
   "[&_hr]:border-line",
   "[&_img]:max-w-full [&_img]:rounded-lg",
@@ -43,9 +48,17 @@ const components: Components = {
 };
 
 /** Renders user markdown (GFM). Works in server and client components. */
-export function Markdown({ children, className }: { children: string; className?: string }) {
+export function Markdown({
+  children,
+  className,
+  size = "base",
+}: {
+  children: string;
+  className?: string;
+  size?: keyof typeof SIZE;
+}) {
   return (
-    <div className={cx(prose, className)}>
+    <div className={cx(prose, SIZE[size], className)}>
       <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={components}>
         {children}
       </ReactMarkdown>
