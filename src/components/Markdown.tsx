@@ -1,6 +1,7 @@
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cx } from "@/components/ui/cx";
+import { isUploadUrl } from "@/lib/upload-rules";
 
 // Hand-rolled prose style. Raw HTML is dropped (skipHtml) and react-markdown's
 // default urlTransform strips javascript: and friends.
@@ -37,6 +38,16 @@ function isInternal(href: string | undefined): boolean {
 }
 
 const components: Components = {
+  // Images only from our own uploads. An image from anywhere else would let its
+  // owner see the IP address and browser of everyone who opens the page, such as
+  // a reviewer opening a journal entry.
+  img: ({ src, alt }) =>
+    typeof src === "string" && isUploadUrl(src, "photo") ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={src} alt={alt ?? ""} loading="lazy" referrerPolicy="no-referrer" />
+    ) : (
+      <span className="text-hc-muted">[image not shown: add photos with the photo field]</span>
+    ),
   a: ({ href, children }) =>
     isInternal(href) ? (
       <a href={href}>{children}</a>

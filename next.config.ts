@@ -6,6 +6,33 @@ const nextConfig: NextConfig = {
   output: process.env.BUILD_STANDALONE === "true" ? "standalone" : undefined,
   cacheComponents: true,
   partialPrefetching: true,
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          // No one may embed Throttle in a frame (clickjacking of the review buttons).
+          { key: "X-Frame-Options", value: "DENY" },
+          // Directives that don't depend on which scripts the page loads. The
+          // sign-in form submits to us and we redirect to Hack Club Auth; browsers
+          // check that redirect against form-action too, so it has to be listed.
+          {
+            key: "Content-Security-Policy",
+            value:
+              "frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://auth.hackclub.com; object-src 'none'",
+          },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          // Journal links shouldn't tell other sites which project page you came from.
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+          },
+        ],
+      },
+    ];
+  },
   // PGlite loads its wasm/data files from its own package dir at runtime.
   serverExternalPackages: ["@electric-sql/pglite"],
   // Docs pages read their markdown from disk at runtime.

@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { FlightStepper } from "@/components/project/FlightStepper";
 import { ActivityGrid } from "@/components/hangar/ActivityGrid";
 import { DateLabel } from "@/components/hangar/DateLabel";
-import { ArtSlot } from "@/components/ui/ArtSlot";
 import { Button } from "@/components/ui/Button";
 import { Fuel } from "@/components/ui/Fuel";
 import { Icon } from "@/components/ui/Icon";
@@ -128,8 +127,7 @@ async function HangarContent() {
       </div>
 
       {list.length === 0 ? (
-        <div className={`flex flex-col items-center gap-5 px-6 py-12 text-center ${card}`}>
-          <ArtSlot name="hangar-empty.svg" ratio="16/9" className="max-w-md" />
+        <div className={`flex flex-col items-center gap-4 px-6 py-10 text-center ${card}`}>
           <p className="text-hc-dark/80">
             Your hangar&apos;s empty. Got a foamboard glider or a quad in your head? Start there.
           </p>

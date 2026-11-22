@@ -78,6 +78,11 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
     .limit(1);
   if (!row) return { error: "That submission doesn't exist." };
   const { submission, project } = row;
+  // Reviewers can build too, but never approve their own aircraft: that would
+  // let a staff member pay themselves a grant.
+  if (project.ownerId === user.id) {
+    return { error: "You can't review your own aircraft. Ask another reviewer." };
+  }
   if (submission.status !== "pending") return { error: "This submission was already decided." };
 
   const fieldErrors: NonNullable<DecideState["fieldErrors"]> = {};

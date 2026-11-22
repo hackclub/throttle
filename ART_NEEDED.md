@@ -18,7 +18,6 @@ These use art from stickers.hackclub.com so the pages aren't empty. They work as
 | `step-design` | Journpheus (explorer with goggles and a notebook) | Orpheus at a desk with a wing sketch and a pencil. 4:3 |
 | `step-funded` | Mo Parts Mo Problems (raccoon with a pile of parts) | An open parts box with a motor, props and a LiPo, an HCB card in the lid. 4:3 |
 | `step-fly` | Raccoon in a party hat floating on balloons | A small homemade plane just leaving a teen's hands in a hand-launch, with motion lines. 4:3, transparent |
-| `hangar-empty` | "We Can Build It!" poster | An empty open hangar door with a painted floor marking. 16:9 |
 | `signin-orpheus` | Pathfinder Orpheus (explorer hat), one of the random stickers on /signin | Orpheus in a leather flight cap and goggles, thumbs up. 3:2, transparent |
 | `stamp-airborne` | Hack Club "Ship" badge | A round red stamp: "AIRBORNE · SHIPPED" with a tiny biplane. 1:1, transparent |
 | `lost` (404 page) | "Where are we?!" (raccoon with a map) | Orpheus lost in a cockpit with a map. 1:1, transparent |
