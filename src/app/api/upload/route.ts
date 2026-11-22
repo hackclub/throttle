@@ -2,21 +2,21 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { presignUpload, r2Configured } from "@/lib/r2";
 import { MB, UPLOAD_RULES, isUploadKind } from "@/lib/upload-rules";
-import { saveUpload } from "@/lib/uploads";
+import { saveUpload, uploadDir } from "@/lib/uploads";
 
 // Two ways in:
 // - JSON { kind, contentType, size, name? }: we check the file details and,
-//   when R2 is set up, hand back a short-lived presigned PUT URL. The browser
-//   sends the file straight to R2, so it never hits the ~4.5 MB function body
-//   limit. Without R2 we answer { mode: "local" } and the browser falls back to:
-// - multipart/form-data with `file` and `kind` (local dev only). The file is
-//   written to public/uploads via saveUpload() and we return { url }.
+//   when R2 is set up, hand back a short-lived presigned PUT URL so the browser
+//   sends the file straight to R2. Otherwise we answer { mode: "local" } and
+//   the browser falls back to:
+// - multipart/form-data with `file` and `kind`. saveUpload() writes it to the
+//   server volume (UPLOAD_DIR, on Orchard/Coolify) or to public/uploads in dev.
 export async function POST(request: Request): Promise<Response> {
   const type = request.headers.get("content-type") ?? "";
-  // Local disk only exists in dev: on Vercel it's read-only, and in a container
-  // (Coolify/Orchard) files would vanish on redeploy and never be served.
-  if (process.env.NODE_ENV === "production" && !r2Configured()) {
-    console.error("[upload] R2_* variables are not set; uploads are disabled");
+  // In production files need somewhere durable: R2, or a mounted volume. The
+  // container's own disk is wiped on every redeploy.
+  if (process.env.NODE_ENV === "production" && !r2Configured() && !uploadDir()) {
+    console.error("[upload] neither R2_* nor UPLOAD_DIR is set; uploads are disabled");
     return fail("Uploads aren't set up on this server yet. Let the Throttle team know.", 503);
   }
   if (type.startsWith("multipart/form-data")) return multipart(request);

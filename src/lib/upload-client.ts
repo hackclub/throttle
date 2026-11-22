@@ -96,23 +96,48 @@ function putFile(file: File, uploadUrl: string, opts: Options): Promise<void> {
   });
 }
 
-/** Local dev: multipart POST to /api/upload, which writes to public/uploads. */
-async function uploadLocal(file: File, kind: UploadKind, opts: Options): Promise<string> {
+/**
+ * Multipart POST to /api/upload, which saves the file on the server: to the
+ * volume (UPLOAD_DIR) in production, or public/uploads in dev. XHR so big
+ * videos show upload progress.
+ */
+function uploadLocal(file: File, kind: UploadKind, opts: Options): Promise<string> {
+  const { signal, onProgress } = opts;
+  if (signal?.aborted) return Promise.reject(aborted(signal));
+
   const body = new FormData();
   body.set("kind", kind);
   body.set("file", file);
 
-  let res: Response;
-  try {
-    res = await fetch("/api/upload", { method: "POST", body, signal: opts.signal });
-  } catch (err) {
-    if (opts.signal?.aborted) throw err;
-    throw new Error(`Couldn't upload ${file.name}. Check your connection and try again.`);
-  }
-  const json = (await res.json().catch(() => null)) as { url?: string; error?: string } | null;
-  if (!res.ok || !json?.url) {
-    throw new Error(json?.error ?? `Couldn't upload ${file.name}.`);
-  }
-  opts.onProgress?.(100);
-  return json.url;
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const onAbort = () => xhr.abort();
+    signal?.addEventListener("abort", onAbort, { once: true });
+
+    xhr.open("POST", "/api/upload");
+    xhr.responseType = "json";
+    if (onProgress) {
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable && e.total > 0) onProgress((e.loaded / e.total) * 100);
+      };
+    }
+    xhr.onload = () => {
+      const json = xhr.response as { url?: string; error?: string } | null;
+      if (xhr.status >= 200 && xhr.status < 300 && json?.url) {
+        onProgress?.(100);
+        resolve(json.url);
+      } else if (xhr.status === 413) {
+        reject(new Error(`${file.name} is too big for the server. Try a smaller file.`));
+      } else {
+        reject(new Error(json?.error ?? `Couldn't upload ${file.name}.`));
+      }
+    };
+    xhr.onerror = () =>
+      reject(new Error(`Couldn't upload ${file.name}. Check your connection and try again.`));
+    xhr.ontimeout = xhr.onerror;
+    xhr.onabort = () => reject(aborted(signal));
+    xhr.onloadend = () => signal?.removeEventListener("abort", onAbort);
+
+    xhr.send(body);
+  });
 }

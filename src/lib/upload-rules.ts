@@ -45,6 +45,8 @@ export function isUploadKind(value: unknown): value is UploadKind {
 
 const UUID = "[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}";
 const LOCAL_PATH = new RegExp(`^/uploads/${UUID}\\.([a-z0-9]+)$`);
+// Files on a server volume (UPLOAD_DIR), served by /files/[...path].
+const DISK_PATH = new RegExp(`^/files/(photos|videos)/${UUID}\\.([a-z0-9]+)$`);
 const R2_PATH = new RegExp(`^/(photos|videos)/${UUID}\\.([a-z0-9]+)$`);
 
 function extOk(kinds: UploadKind[], ext: string): boolean {
@@ -63,8 +65,9 @@ function r2Hostname(): string | null {
 
 /**
  * True for URLs our own upload paths produce: "/uploads/<uuid>.<ext>" from the
- * local fallback, or "https://<R2_PUBLIC_URL host>/<kind>s/<uuid>.<ext>" from
- * R2. Pass a kind to also check it's a photo or a video.
+ * local dev fallback, "/files/<kind>s/<uuid>.<ext>" from a server volume, or
+ * "https://<R2_PUBLIC_URL host>/<kind>s/<uuid>.<ext>" from R2. Pass a kind to
+ * also check it's a photo or a video.
  *
  * Reads R2_PUBLIC_URL, so only call it on the server (actions and server
  * components). In the browser the variable is unset and only local URLs pass.
@@ -74,6 +77,12 @@ export function isUploadUrl(value: string, kind?: UploadKind): boolean {
 
   const local = LOCAL_PATH.exec(value);
   if (local) return extOk(kinds, local[1]);
+
+  const disk = DISK_PATH.exec(value);
+  if (disk) {
+    const folderKind: UploadKind = disk[1] === "photos" ? "photo" : "video";
+    return kinds.includes(folderKind) && extOk([folderKind], disk[2]);
+  }
 
   const host = r2Hostname();
   if (!host) return false;

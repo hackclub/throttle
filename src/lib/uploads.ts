@@ -1,13 +1,25 @@
 import "server-only";
-import { mkdir, writeFile } from "node:fs/promises";
+import { createWriteStream } from "node:fs";
+import { mkdir, rename, rm } from "node:fs/promises";
 import path from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { MB, UPLOAD_RULES, type UploadKind } from "@/lib/upload-rules";
 
 export type { UploadKind };
 
 /**
- * Local dev only (R2 not configured): writes the file to public/uploads and
- * returns its URL. Throws a user-facing Error if the file is rejected.
+ * Where uploads live on disk in production (an Orchard/Coolify volume, e.g.
+ * /data/uploads). Unset means: R2 if configured, else public/uploads in dev.
+ */
+export function uploadDir(): string | null {
+  return process.env.UPLOAD_DIR?.trim() || null;
+}
+
+/**
+ * Writes an uploaded file to disk and returns its URL. With UPLOAD_DIR set it
+ * goes to <UPLOAD_DIR>/<kind>s/ and is served by /files/...; otherwise (local
+ * dev) to public/uploads. Throws a user-facing Error if the file is rejected.
  */
 export async function saveUpload(file: File, kind: UploadKind): Promise<string> {
   const rule = UPLOAD_RULES[kind];
@@ -20,10 +32,26 @@ export async function saveUpload(file: File, kind: UploadKind): Promise<string> 
   }
 
   const name = `${crypto.randomUUID()}.${ext}`;
-
-  // Next serves anything under public/.
-  const dir = path.join(process.cwd(), "public", "uploads");
+  const root = uploadDir();
+  // Runtime-only paths: tell the bundler not to trace them into the build.
+  const dir = root
+    ? path.join(/*turbopackIgnore: true*/ root, `${kind}s`)
+    : path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "uploads");
   await mkdir(dir, { recursive: true });
-  await writeFile(path.join(dir, name), Buffer.from(await file.arrayBuffer()));
-  return `/uploads/${name}`;
+
+  // Write to a temp name first so a half-written file is never served.
+  const final = path.join(/*turbopackIgnore: true*/ dir, name);
+  const partial = `${final}.part`;
+  try {
+    await pipeline(
+      Readable.fromWeb(file.stream() as import("node:stream/web").ReadableStream),
+      createWriteStream(partial),
+    );
+    await rename(partial, final);
+  } catch (err) {
+    await rm(partial, { force: true });
+    throw err;
+  }
+
+  return root ? `/files/${kind}s/${name}` : `/uploads/${name}`;
 }

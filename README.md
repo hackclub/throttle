@@ -53,8 +53,9 @@ Every host needs the same variables (see `.env.example`): `DATABASE_URL`, `APP_U
 ### Orchard
 
 1. Connect the repo and deploy it with the Dockerfile. The app listens on port `3000`.
-2. Add a managed Postgres to the project and use its connection string as `DATABASE_URL`.
-3. Set the other variables and deploy. Migrations run on boot.
+2. Add a managed Postgres to the project. On the app's **Variables** tab, add `DATABASE_URL` with **Use a resource** → the database.
+3. Under **Settings → Storage**, add a volume mounted at `/data` and set `UPLOAD_DIR=/data/uploads`. Photos and videos are saved there and served from `/files/...`. Orchard doesn't back up app volumes.
+4. Set the other variables and deploy. Migrations run on boot.
 
 ### Any Docker host
 
@@ -67,9 +68,17 @@ docker run -p 3000:3000 --env-file .env.production throttle
 
 RSVPs go to Airtable when `AIRTABLE_API_KEY` and `AIRTABLE_BASE_ID` are set (the table needs an `Email` field), otherwise to `.data/waitlist.json` locally.
 
-## File uploads (R2)
+## File uploads
 
-Journal photos and flight videos go straight from the browser to a Cloudflare R2 bucket, using a presigned URL the server hands out for five minutes. Our server never sees the file, so request size limits don't matter. If the `R2_*` variables are empty, files are saved to `public/uploads` in development; in production uploads are turned off until R2 is set up.
+Journal photos and flight videos are stored in one of three places:
+
+- **A server volume** (Orchard, Coolify): set `UPLOAD_DIR` to a folder on a mounted volume. Uploads go through the server and are served from `/files/photos/...` and `/files/videos/...`, with range requests so videos can seek.
+- **Cloudflare R2**: set the five `R2_*` variables. The browser uploads straight to the bucket with a five-minute presigned URL.
+- **Local dev**: neither set, so files go to `public/uploads`.
+
+In production with neither `UPLOAD_DIR` nor R2 configured, uploads are turned off.
+
+### Using R2 instead
 
 To set it up:
 
