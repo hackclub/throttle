@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { RandomSticker } from "@/components/RandomSticker";
 import { buttonClass } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -16,7 +15,7 @@ type Props = {
 // are request-time, so each sits behind its own <Suspense>.
 export default function SignInPage({ searchParams }: Props) {
   return (
-    <main className="sky relative flex min-h-svh flex-col items-center justify-center overflow-x-hidden px-4 pb-16 pt-28 sm:pt-36">
+    <main className="blueprint relative flex min-h-svh flex-col items-center justify-center overflow-x-hidden px-4 pb-16 pt-28 sm:pt-36">
       <Suspense fallback={null}>
         <RedirectIfSignedIn />
       </Suspense>
@@ -28,7 +27,7 @@ export default function SignInPage({ searchParams }: Props) {
       </a>
 
       <div className="w-full max-w-sm">
-        <RandomSticker />
+        <p className="text-center text-4xl font-bold tracking-tight text-hc-dark">Throttle</p>
 
         <div className="mt-4 rounded-lg border border-line bg-white p-6">
           <h1 className="text-xl font-bold text-hc-dark">Sign in to Throttle</h1>

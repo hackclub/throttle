@@ -1,6 +1,5 @@
 import { connection } from "next/server";
 import type { ReactNode } from "react";
-import { ArtSlot } from "@/components/ui/ArtSlot";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { cx } from "@/components/ui/cx";
@@ -48,10 +47,7 @@ export async function NextStep({ project, entries, submissions, reviews, canAct 
   if (status === "airborne") {
     return (
       <Panel title="Airborne">
-        <div className="flex items-center gap-4">
-          <ArtSlot name="stamp-airborne.svg" ratio="1/1" className="w-20 shrink-0" />
-          <p className="text-sm text-hc-dark/80">It flew and it shipped. Nice work.</p>
-        </div>
+        <p className="text-sm text-hc-dark/80">It flew and it shipped. Nice work.</p>
       </Panel>
     );
   }

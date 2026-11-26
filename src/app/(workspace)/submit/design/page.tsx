@@ -132,7 +132,7 @@ async function DesignSubmit({ searchParams }: Props) {
       <Checklist items={items} />
       {(!checks.hasRepo || !checks.repo) && (
         <p className="mt-3 text-sm text-hc-dark/70">
-          <Link href={editRepo} className="text-cherry underline underline-offset-2 hover:text-hc-red">
+          <Link href={editRepo} className="text-hc-blue-dark underline underline-offset-2 hover:text-hc-dark">
             {checks.hasRepo ? "Fix your GitHub repo link" : "Add your GitHub repo"}
           </Link>{" "}
           on the project page, then come back here.

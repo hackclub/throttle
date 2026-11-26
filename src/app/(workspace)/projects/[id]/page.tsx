@@ -12,7 +12,6 @@ import { ProjectTabs, parseTab } from "@/components/project/ProjectTabs";
 import { SubmissionsList } from "@/components/project/SubmissionsList";
 import { RepoLinkEditor } from "@/components/project/RepoLinkEditor";
 import { REPO_EDITABLE_STATUSES } from "@/app/(workspace)/projects/form-state";
-import { ArtSlot } from "@/components/ui/ArtSlot";
 import { StatusPill, TierPill } from "@/components/ui/Pill";
 import { requireUser } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
@@ -28,9 +27,6 @@ import {
 import { isInReview, logPhaseFor, type ProjectStatus } from "@/lib/status";
 
 export const metadata: Metadata = { title: "Aircraft · Throttle" };
-
-// Funded but not yet airborne. Airborne gets its own stamp in NextStep.
-const CLEARED: ProjectStatus[] = ["parts_funded", "flight_review", "flight_returned"];
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -144,13 +140,6 @@ async function Workspace({ params, searchParams }: Props) {
             approvedDesign={approvedDesign}
             approvedFlight={approvedFlight}
           />
-          {CLEARED.includes(project.status) && (
-            <div className="flex justify-center">
-              <div className="w-28">
-                <ArtSlot name="stamp-cleared.svg" ratio="1/1" alt="Cleared: parts funded" />
-              </div>
-            </div>
-          )}
           <Suspense fallback={<NextStepSkeleton />}>
             <NextStep
               project={project}

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { BiplaneMark } from "@/components/Biplane";
 import { NavLink } from "@/components/NavLink";
 import { Button } from "@/components/ui/Button";
 import { Fuel } from "@/components/ui/Fuel";
@@ -11,7 +10,7 @@ const navBase =
   "rounded-md px-2 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40";
 const navIdle = "text-hc-dark/70 hover:text-hc-dark";
 const navLink = `${navBase} ${navIdle}`;
-const navActive = "text-cherry";
+const navActive = "font-bold text-hc-dark";
 
 // The frame is static and prerenders into the shell; only the parts that read
 // the session cookie stream in behind <Suspense>. Docs are public, so the
@@ -68,10 +67,9 @@ function NavLinks({ signedIn, reviewer }: { signedIn: boolean; reviewer: boolean
     <nav className="flex min-w-0 items-center gap-2 sm:gap-4">
       <Link
         href={signedIn ? "/hangar" : "/"}
-        className="mr-2 inline-flex shrink-0 items-center gap-2 font-bold tracking-tight"
+        className="mr-2 shrink-0 font-bold tracking-tight"
       >
-        <BiplaneMark className="h-6" />
-        <span className="hidden min-[400px]:inline">Throttle</span>
+        Throttle
       </Link>
       {signedIn && (
         <SectionLink href="/hangar" match={["/hangar", "/projects", "/submit"]}>

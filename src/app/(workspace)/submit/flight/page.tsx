@@ -106,7 +106,7 @@ async function FlightSubmit({ searchParams }: Props) {
         <p className="mt-3 text-sm text-hc-dark/70">
           <Link
             href={repoEditHref(project.id)}
-            className="text-cherry underline underline-offset-2 hover:text-hc-red"
+            className="text-hc-blue-dark underline underline-offset-2 hover:text-hc-dark"
           >
             Add your GitHub repo
           </Link>{" "}

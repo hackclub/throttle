@@ -126,12 +126,27 @@ body:has(.logbook) {
   );
 }
 
+/* Flat sky blue behind the home page hero. */
 .sky {
-  background: linear-gradient(180deg, #338eda 0%, #5bc0de 60%, #bfe9f7 100%);
+  background: #5aaee8;
+}
+
+/* The white "Throttle" title gets a red offset shadow so the letters keep an edge on the sky. */
+.red-shadow-lg {
+  text-shadow:
+    0 5px 0 #b51f3a,
+    0 10px 18px rgba(181, 31, 58, 0.25);
+}
+
+/* Below the hero the sky thins out over the grid instead of stopping hard. */
+.sky-fade {
+  background: #5aaee8;
+  mask-image: linear-gradient(to bottom, #000, transparent);
 }
 
 /*
- * Biplane propeller: two frames stacked in one SVG, swapped every 70ms.
+ * Biplane propeller: two frames stacked in one SVG, swapped every 30ms
+ * (about every other screen refresh) so it reads as a spinning prop.
  * Frame B runs half a cycle behind frame A, so exactly one is showing.
  */
 @keyframes prop-frame {
@@ -144,30 +159,13 @@ body:has(.logbook) {
   }
 }
 .prop-frame {
-  animation: prop-frame 140ms steps(1, end) infinite;
+  animation: prop-frame 60ms steps(1, end) infinite;
 }
 .prop-frame-b {
-  animation-delay: -70ms;
-}
-
-/* Prop blur for the vector Plane drawing. */
-@keyframes prop {
-  0%,
-  100% {
-    transform: scaleY(1);
-  }
-  50% {
-    transform: scaleY(0.15);
-  }
-}
-.plane-prop {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: prop 0.12s linear infinite;
+  animation-delay: -30ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .plane-prop,
   .prop-frame {
     animation: none;
   }

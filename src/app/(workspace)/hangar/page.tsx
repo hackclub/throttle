@@ -28,8 +28,8 @@ import { formatHours, formatUSD } from "@/lib/tiers";
 export const metadata: Metadata = { title: "Hangar · Throttle" };
 
 const label = "text-xs text-hc-muted";
-// Panel titles are small mono caps in dark red, like the section heads on a logbook page.
-const panelTitle = "font-mono text-xs font-semibold uppercase tracking-wider text-cherry";
+// Panel titles are small mono caps in ink, like the section heads on a logbook page.
+const panelTitle = "font-mono text-xs font-semibold uppercase tracking-wider text-hc-dark";
 // The .logbook theme (globals.css) turns these into tan-bordered paper panels.
 const card = "rounded-lg border border-line bg-white";
 

@@ -17,7 +17,7 @@ const prose = [
   "[&_h2]:font-bold [&_h2]:leading-snug",
   "[&_h3]:font-bold [&_h3]:leading-snug [&_h4]:font-bold",
   "[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li+li]:mt-1 [&_li>ul]:mt-1 [&_li>ol]:mt-1",
-  "[&_a]:text-cherry [&_a]:underline [&_a]:underline-offset-2 [&_a]:transition-colors [&_a:hover]:text-hc-red",
+  "[&_a]:text-hc-blue-dark [&_a]:underline [&_a]:underline-offset-2 [&_a]:transition-colors [&_a:hover]:text-hc-dark",
   "[&_strong]:font-bold",
   "[&_code]:rounded [&_code]:border [&_code]:border-line [&_code]:bg-mist [&_code]:px-1 [&_code]:py-px [&_code]:font-mono [&_code]:text-[0.9em]",
   "[&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-line [&_pre]:bg-mist [&_pre]:p-3 [&_pre]:text-sm",

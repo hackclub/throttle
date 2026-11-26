@@ -3,12 +3,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import SkyPlane from "@/components/SkyPlane";
 import { ShowcaseVideo } from "@/components/ShowcaseVideo";
-import { ArtSlot } from "@/components/ui/ArtSlot";
 import { buttonClass } from "@/components/ui/Button";
 import { FuelIcon } from "@/components/ui/Fuel";
 import { Icon } from "@/components/ui/Icon";
 import { TierPill } from "@/components/ui/Pill";
-import { Squiggle } from "@/components/ui/Squiggle";
 import { cx } from "@/components/ui/cx";
 import { SHOWCASE, creditLine, type ShowcaseItem } from "@/lib/showcase";
 import { TIERS, formatRate, type Tier } from "@/lib/tiers";
@@ -17,28 +15,26 @@ import { TIERS, formatRate, type Tier } from "@/lib/tiers";
 const clouds = [
   { top: "5%", left: "8%", size: 180 },
   { top: "18%", left: "72%", size: 90 },
-  { top: "66%", left: "4%", size: 220 },
+  // Sits behind the docs link on phones, so it only shows from sm up.
+  { top: "66%", left: "4%", size: 220, wide: true },
   { top: "80%", left: "78%", size: 140 },
   { top: "88%", left: "40%", size: 110 },
 ];
 
-// Alternating slight tilt for the step art and showcase media.
-const tilt = (i: number) => (i % 2 === 0 ? "-rotate-[1.5deg]" : "rotate-[1.5deg]");
+// Two-digit numbers, like entries in a flight log.
+const pad = (n: number) => String(n).padStart(2, "0");
 
-const steps: { art: string; title: string; body: ReactNode }[] = [
+const steps: { title: string; body: ReactNode }[] = [
   {
-    art: "step-design.svg",
-    title: "1. Design and log",
+    title: "Design and log",
     body: "Sketch it, CAD it, pick the parts. After every session, write down what you did and what went wrong, with a photo.",
   },
   {
-    art: "step-funded.svg",
-    title: "2. Get funded",
+    title: "Get funded",
     body: "Submit the design. If the reviewer likes your hours, they turn into an HCB grant and you go shopping for motors and props.",
   },
   {
-    art: "step-fly.svg",
-    title: "3. Build it and fly it",
+    title: "Build it and fly it",
     body: (
       <>
         Build it, crash it, fix it, then film one good flight. Your build hours turn into <FuelIcon className="mx-0.5" />{" "}
@@ -89,14 +85,13 @@ const faqs: { q: string; a: string }[] = [
 ];
 
 const navLink =
-  "font-bold text-white [text-shadow:0_1px_4px_rgba(23,23,29,0.35)] transition-opacity hover:opacity-80";
+  "font-bold text-hc-dark underline-offset-4 hover:underline";
 
-const textLink = "text-cherry underline underline-offset-2 transition-colors hover:text-hc-red";
+const textLink = "text-hc-blue-dark underline underline-offset-2 transition-colors hover:text-hc-dark";
 
 export default function Home() {
   return (
     <>
-      {/* The sky and its fade are opaque, so the grid only shows under the sections. */}
       <main className="blueprint overflow-x-clip">
         <div className="sky relative flex min-h-svh flex-col overflow-hidden">
           {/* Official Hack Club flag banner (hackclub.com/brand) */}
@@ -120,7 +115,7 @@ export default function Home() {
               <svg
                 key={i}
                 viewBox="0 0 120 50"
-                className="absolute opacity-90"
+                className={cx("absolute opacity-90", "wide" in c && "hidden sm:block")}
                 style={{ top: c.top, left: c.left, width: c.size }}
               >
                 <path d="M20 45h80a15 15 0 0 0 0-30 22 22 0 0 0-40-6 16 16 0 0 0-28 8A14 14 0 0 0 20 45Z" fill="#fff" />
@@ -133,26 +128,26 @@ export default function Home() {
 
           {/* Centre */}
           <section className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center px-4 pb-16 pt-40 text-center sm:pt-44">
-            <h1 className="text-7xl font-bold leading-[0.9] tracking-[-0.03em] text-white [text-shadow:0_4px_0_rgba(236,55,80,0.55)] sm:text-[9rem]">
+            <h1 className="text-7xl font-bold leading-[0.9] tracking-[-0.03em] red-shadow-lg text-white sm:text-[9rem]">
               Throttle
             </h1>
-            <p className="mt-5 text-2xl font-bold leading-tight text-white [text-shadow:0_2px_6px_rgba(23,23,29,0.35)] sm:text-3xl">
-              Build anything that can fly. <span className="text-hc-yellow">We fund it.</span>
+            <p className="mt-5 text-2xl font-bold leading-tight text-hc-dark sm:text-3xl">
+              Build anything that can fly. <span className="text-cherry">We fund it.</span>
             </p>
-            <p className="mt-2 text-lg text-white/90 [text-shadow:0_1px_4px_rgba(23,23,29,0.35)]">
+            <p className="mt-2 text-lg text-hc-dark/85">
               A Hack Club You Ship, We Ship program for teens aged 13 to 18
             </p>
 
             <div className="mt-10 flex flex-col items-center gap-3">
               <Link
                 href="/signin"
-                className="rounded-xl bg-hc-red px-7 py-3.5 text-lg font-bold text-white shadow-md transition-[background-color,transform] hover:bg-hc-red/90 active:scale-[0.98]"
+                className="rounded-lg bg-hc-red px-7 py-3.5 text-lg font-bold text-white transition-[background-color,transform] hover:bg-cherry active:scale-[0.98]"
               >
-                Get started
+                Start your aircraft
               </Link>
               <Link
                 href="/docs"
-                className="text-white/80 underline underline-offset-4 transition-colors [text-shadow:0_1px_4px_rgba(23,23,29,0.35)] hover:text-white"
+                className="text-hc-dark underline underline-offset-4 transition-colors hover:text-cherry"
               >
                 or read the docs
               </Link>
@@ -168,23 +163,21 @@ export default function Home() {
           </p>
         </div>
 
-        {/* The sky's last colour fades into the page */}
-        <div className="h-24 bg-linear-to-b from-[#bfe9f7] to-paper" aria-hidden="true" />
+        <div className="sky-fade h-28" aria-hidden="true" />
 
         <div className="mx-auto max-w-4xl divide-y divide-line px-4 text-[17px] leading-[1.65] sm:px-6">
           <Section
             id="how-it-works"
-            eyebrow="How it works"
             title={
               <>
-                From sketch to first <Squiggle>flight</Squiggle>
+                From sketch to first flight
               </>
             }
           >
-            <ol className="grid gap-10 md:grid-cols-3 md:gap-8">
+            <ol className="grid gap-8 md:grid-cols-3">
               {steps.map((s, i) => (
-                <li key={s.art}>
-                  <ArtSlot name={s.art} ratio="4/3" className={tilt(i)} />
+                <li key={s.title} className="border-t-2 border-hc-dark pt-4">
+                  <span className="font-mono text-4xl leading-none text-hc-muted tabular-nums">{pad(i + 1)}</span>
                   <h3 className="mt-4 text-lg font-bold text-hc-dark">{s.title}</h3>
                   <p className="mt-1 text-hc-dark/80">{s.body}</p>
                 </li>
@@ -194,10 +187,9 @@ export default function Home() {
 
           <Section
             id="built"
-            eyebrow="Real builds"
             title={
               <>
-                Built by teens, and it <Squiggle>flies</Squiggle>
+                Built by teens, and it flies
               </>
             }
           >
@@ -205,8 +197,8 @@ export default function Home() {
               All three are teen builds, and all three flew.
             </p>
             <ul className="grid gap-6 md:grid-cols-3">
-              {SHOWCASE.map((item, i) => (
-                <ShowcaseCard key={item.title} item={item} tilt={tilt(i)} />
+              {SHOWCASE.map((item) => (
+                <ShowcaseCard key={item.title} item={item} />
               ))}
             </ul>
             <p className="mt-8 text-hc-dark/80">
@@ -220,10 +212,9 @@ export default function Home() {
 
           <Section
             id="what-counts"
-            eyebrow="What counts"
             title={
               <>
-                If it flies, it <Squiggle>counts</Squiggle>
+                If it flies, it counts
               </>
             }
           >
@@ -246,10 +237,9 @@ export default function Home() {
 
           <Section
             id="funding"
-            eyebrow="Funding"
             title={
               <>
-                Funded by the hour, with no <Squiggle>cap</Squiggle>
+                Funded by the hour, with no cap
               </>
             }
           >
@@ -282,17 +272,16 @@ export default function Home() {
 
           <Section
             id="safety"
-            eyebrow="Safety"
             title={
               <>
-                Who can join, and how to <Squiggle>fly</Squiggle>
+                Who can join, and how to fly
               </>
             }
           >
             <div className="grid gap-10 md:grid-cols-2">
               <div>
                 <h3 className="text-lg font-bold text-hc-dark">Who can join</h3>
-                <ul className="mt-3 list-disc space-y-2 pl-5 text-hc-dark/80 marker:text-hc-red">
+                <ul className="mt-3 list-disc space-y-2 pl-5 text-hc-dark/80 marker:text-hc-dark/50">
                   <li>Teens aged 13 to 18, anywhere in the world. You need to be under 19 when you submit.</li>
                   <li>One Hack Club account per person.</li>
                   <li>Your own work only: no AI-generated journal entries or images.</li>
@@ -300,7 +289,7 @@ export default function Home() {
               </div>
               <div>
                 <h3 className="text-lg font-bold text-hc-dark">Flying rules</h3>
-                <ul className="mt-3 list-disc space-y-2 pl-5 text-hc-dark/80 marker:text-hc-red">
+                <ul className="mt-3 list-disc space-y-2 pl-5 text-hc-dark/80 marker:text-hc-dark/50">
                   <li>Keep LiPos in a LiPo bag and never charge them unattended.</li>
                   <li>Take the props off whenever you work on it with the battery plugged in.</li>
                   <li>Follow your local airspace rules and register if you need to.</li>
@@ -310,19 +299,20 @@ export default function Home() {
             </div>
           </Section>
 
-          <Section id="faq" eyebrow="FAQ" title={<Squiggle>Questions</Squiggle>}>
+          <Section id="faq" title="Questions">
             <div className="divide-y divide-line border-y border-line">
-              {faqs.map((f) => (
+              {faqs.map((f, i) => (
                 <details key={f.q} className="group py-4">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold text-hc-dark [&::-webkit-details-marker]:hidden">
-                    {f.q}
+                  <summary className="flex cursor-pointer list-none items-baseline gap-4 font-bold text-hc-dark [&::-webkit-details-marker]:hidden">
+                    <span className="w-6 shrink-0 font-mono text-sm font-normal text-hc-muted tabular-nums">{pad(i + 1)}</span>
+                    <span className="flex-1">{f.q}</span>
                     <Icon
                       name="plus"
                       size={18}
-                      className="shrink-0 text-hc-muted transition-transform group-open:rotate-45"
+                      className="shrink-0 self-center text-hc-muted transition-transform group-open:rotate-45"
                     />
                   </summary>
-                  <p className="mt-2 max-w-[68ch] text-hc-dark/80">{f.a}</p>
+                  <p className="mt-2 max-w-[68ch] pl-10 text-hc-dark/80">{f.a}</p>
                 </details>
               ))}
             </div>
@@ -373,21 +363,10 @@ export default function Home() {
   );
 }
 
-function Section({
-  id,
-  eyebrow,
-  title,
-  children,
-}: {
-  id: string;
-  eyebrow: string;
-  title: ReactNode;
-  children: ReactNode;
-}) {
+function Section({ id, title, children }: { id: string; title: ReactNode; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="py-16 sm:py-20">
-      <p className="text-sm font-bold text-cherry">{eyebrow}</p>
-      <h2 id={`${id}-title`} className="mt-2 text-3xl font-bold tracking-tight text-hc-dark">
+      <h2 id={`${id}-title`} className="text-3xl font-bold tracking-tight text-hc-dark">
         {title}
       </h2>
       <div className="mt-8">{children}</div>
@@ -396,11 +375,11 @@ function Section({
 }
 
 /** One build in the "Built by teens" grid. The builder credit is always visible. */
-function ShowcaseCard({ item, tilt }: { item: ShowcaseItem; tilt: string }) {
+function ShowcaseCard({ item }: { item: ShowcaseItem }) {
   const credit = creditLine(item);
   return (
     <li className="flex flex-col rounded-lg border border-line bg-white p-4">
-      <div className={cx("relative aspect-video overflow-hidden rounded-md bg-mist", tilt)}>
+      <div className="relative aspect-video overflow-hidden rounded-sm bg-mist">
         {item.media.kind === "video" ? (
           <ShowcaseVideo
             src={item.media.src}
@@ -421,7 +400,7 @@ function ShowcaseCard({ item, tilt }: { item: ShowcaseItem; tilt: string }) {
 
       <h3 className="mt-4 text-lg font-bold text-hc-dark">{item.title}</h3>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <p className="text-[15px] font-bold text-cherry">{credit}</p>
+        <p className="text-[15px] font-bold text-hc-dark">{credit}</p>
         {item.link && (
           <a href={item.link.href} className={buttonClass({ variant: "secondary", size: "sm" })}>
             {item.link.label}
@@ -451,5 +430,3 @@ function ShowcaseCard({ item, tilt }: { item: ShowcaseItem; tilt: string }) {
     </li>
   );
 }
-
-/** Hand-drawn underline under the highlighted word of a landing-page section heading. */
