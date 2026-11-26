@@ -7,18 +7,18 @@ import { buttonClass } from "@/components/ui/Button";
 import { FuelIcon } from "@/components/ui/Fuel";
 import { Icon } from "@/components/ui/Icon";
 import { TierPill } from "@/components/ui/Pill";
-import { cx } from "@/components/ui/cx";
 import { SHOWCASE, creditLine, type ShowcaseItem } from "@/lib/showcase";
 import { TIERS, formatRate, type Tier } from "@/lib/tiers";
 
 // Static clouds; only the biplane moves across the sky.
+// Clouds drift left to right, each at its own pace. The negative delay spreads
+// them across the sky on first paint instead of all starting off-screen.
 const clouds = [
-  { top: "5%", left: "8%", size: 180 },
-  { top: "18%", left: "72%", size: 90 },
-  // Sits behind the docs link on phones, so it only shows from sm up.
-  { top: "66%", left: "4%", size: 220, wide: true },
-  { top: "80%", left: "78%", size: 140 },
-  { top: "88%", left: "40%", size: 110 },
+  { src: "/art/cloud-a.webp", top: "6%", size: 200, dur: 75, delay: -10 },
+  { src: "/art/cloud-b.webp", top: "20%", size: 110, dur: 60, delay: -45 },
+  { src: "/art/cloud-b.webp", top: "62%", size: 240, dur: 95, delay: -70 },
+  { src: "/art/cloud-a.webp", top: "78%", size: 150, dur: 80, delay: -20 },
+  { src: "/art/cloud-a.webp", top: "88%", size: 120, dur: 55, delay: -30 },
 ];
 
 // Two-digit numbers, like entries in a flight log.
@@ -112,14 +112,14 @@ export default function Home() {
           {/* Clouds */}
           <div className="pointer-events-none absolute inset-0" aria-hidden="true">
             {clouds.map((c, i) => (
-              <svg
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
                 key={i}
-                viewBox="0 0 120 50"
-                className={cx("absolute opacity-90", "wide" in c && "hidden sm:block")}
-                style={{ top: c.top, left: c.left, width: c.size }}
-              >
-                <path d="M20 45h80a15 15 0 0 0 0-30 22 22 0 0 0-40-6 16 16 0 0 0-28 8A14 14 0 0 0 20 45Z" fill="#fff" />
-              </svg>
+                src={c.src}
+                alt=""
+                className="cloud absolute left-0"
+                style={{ top: c.top, width: c.size, animationDuration: `${c.dur}s`, animationDelay: `${c.delay}s` }}
+              />
             ))}
           </div>
 

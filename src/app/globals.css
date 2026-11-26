@@ -134,8 +134,27 @@ body:has(.logbook) {
 /* The white "Throttle" title gets a red offset shadow so the letters keep an edge on the sky. */
 .red-shadow-lg {
   text-shadow:
-    0 5px 0 #b51f3a,
-    0 10px 18px rgba(181, 31, 58, 0.25);
+    0 4px 0 rgba(236, 55, 80, 0.5),
+    0 8px 16px rgba(236, 55, 80, 0.12);
+}
+
+/* Clouds drift left to right across the hero and loop. */
+@keyframes drift {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100vw);
+  }
+}
+.cloud {
+  animation: drift linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Freeze each cloud where its delay put it, so they stay spread out. */
+  .cloud {
+    animation-play-state: paused;
+  }
 }
 
 /* Below the hero the sky thins out over the grid instead of stopping hard. */
