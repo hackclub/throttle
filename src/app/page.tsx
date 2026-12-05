@@ -26,18 +26,18 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 const steps: { title: string; body: ReactNode }[] = [
   {
-    title: "Design and log",
-    body: "Sketch it, CAD it, pick the parts. After every session, write down what you did and what went wrong, with a photo.",
+    title: "Journal the Design",
+    body: "Start designing your project, after every session log the work you did!",
   },
   {
-    title: "Get funded",
-    body: "Submit the design. If the reviewer likes your hours, they turn into an HCB grant and you go shopping for motors and props.",
+    title: "Get parts",
+    body: "Submit the design. After your project is approved you will get funds to buy the parts for your projects. It's completely free!!!",
   },
   {
     title: "Build it and fly it",
     body: (
       <>
-        Build it, crash it, fix it, then film one good flight. Your build hours turn into <FuelIcon className="mx-0.5" />{" "}
+        After you get the parts, you journal the actual building of your project, record a video of your project flying and your build hours will turn into <FuelIcon className="mx-0.5" />{" "}
         fuel for the shop.
       </>
     ),
@@ -60,11 +60,11 @@ const tiers: Tier[] = [1, 2, 3];
 const faqs: { q: string; a: string }[] = [
   {
     q: "Do I need experience?",
-    a: "Nope. Plenty of people start with a foamboard glider and a hot glue gun. Pick Tier 1, log what you learn, and ask in #throttle when you get stuck.",
+    a: "Nope. We will have guides soon and you can follow them to make your first aviation project!! also you can ask in #throttle whenever you get stuck on something.",
   },
   {
-    q: "How much can I get?",
-    a: "There's no cap. It comes down to your approved design hours and your tier: 20 hours at Tier 2 is $110.",
+    q: "How much funds can I get for my project?",
+    a: "There's no limit!  It comes down to your approved design hours and your tier, for exapmple 20 hours at Tier 2 is $110.",
   },
   {
     q: "Who picks my tier?",
@@ -72,12 +72,9 @@ const faqs: { q: string; a: string }[] = [
   },
   {
     q: "What do I need to ship?",
-    a: "A public repo with a bom.csv in the root, a journal of your hours, and a video of the maiden flight.",
+    a: "You need to ship an open source aviation project, this means that anyone should be able to recreate your project by the help of your readme and github repo! Make sure to have all the necessary files such as .step for your CAD, A BOM.csv, etc.",
   },
-  {
-    q: "What if it crashes?",
-    a: "You'll break props. Everyone does. Fix it and log the repair. You only need one good flight on video.",
-  },
+  
   {
     q: "Can I submit to another program too?",
     a: "No. A project can only get funded once, so no double-dipping across Hack Club programs.",
@@ -189,12 +186,12 @@ export default function Home() {
             id="built"
             title={
               <>
-                Built by teens, and it flies
+                Projects built by teens like you!
               </>
             }
           >
             <p className="mb-8 max-w-[68ch] text-hc-dark/80">
-              All three are teen builds, and all three flew.
+              These are some projects which hackclubbers built and flew in the sky :3
             </p>
             <ul className="grid gap-6 md:grid-cols-3">
               {SHOWCASE.map((item) => (
@@ -202,7 +199,7 @@ export default function Home() {
               ))}
             </ul>
             <p className="mt-8 text-hc-dark/80">
-              Got something in the air? Post it in{" "}
+              Built something that could fly? Post it in{" "}
               <a href="https://hackclub.com/slack" className={textLink}>
                 #throttle
               </a>{" "}
@@ -214,7 +211,7 @@ export default function Home() {
             id="what-counts"
             title={
               <>
-                If it flies, it counts
+                What can you make? 
               </>
             }
           >
@@ -229,9 +226,10 @@ export default function Home() {
               ))}
             </ul>
             <p className="mt-6 max-w-[68ch] text-[15px] text-hc-muted">
-              <span className="font-bold text-hc-dark/80">What doesn&apos;t count:</span> ready-to-fly
-              kits you didn&apos;t design, weapons or payload drops, anything that carries a person, and
-              high-power rockets.
+              <span className="font-bold text-hc-dark/80"
+              >What doesn&apos;t count:</span> ready-to-fly
+              kits you didn&apos;t design, weapons or payload drops, anything illegal! 
+              ( You can assemble the parts, but it must show your efforts, thinking and work towards the project ) 
             </p>
           </Section>
 
@@ -239,7 +237,7 @@ export default function Home() {
             id="funding"
             title={
               <>
-                Funded by the hour, with no cap
+                Tiers and What does it mean for you? 
               </>
             }
           >
@@ -264,8 +262,9 @@ export default function Home() {
               })}
             </ul>
             <p className="mt-6 max-w-[68ch] text-hc-dark/80">
+              You get funds based on the number of hours you sepnt on the project and the project tier! Complex project gets paid more than a beginner one
               Your grant is your approved design hours times your tier rate. It comes as an HCB card
-              you spend on parts. Build hours earn <FuelIcon className="mx-0.5" /> fuel for the shop
+              which you can spend on parts. Build hours earn <FuelIcon className="mx-0.5" /> fuel for the shop
               instead.
             </p>
           </Section>
@@ -283,17 +282,16 @@ export default function Home() {
                 <h3 className="text-lg font-bold text-hc-dark">Who can join</h3>
                 <ul className="mt-3 list-disc space-y-2 pl-5 text-hc-dark/80 marker:text-hc-dark/50">
                   <li>Teens aged 13 to 18, anywhere in the world. You need to be under 19 when you submit.</li>
-                  <li>One Hack Club account per person.</li>
                   <li>Your own work only: no AI-generated journal entries or images.</li>
                 </ul>
               </div>
               <div>
-                <h3 className="text-lg font-bold text-hc-dark">Flying rules</h3>
+                <h3 className="text-lg font-bold text-hc-dark">Safety Tips </h3>
                 <ul className="mt-3 list-disc space-y-2 pl-5 text-hc-dark/80 marker:text-hc-dark/50">
                   <li>Keep LiPos in a LiPo bag and never charge them unattended.</li>
                   <li>Take the props off whenever you work on it with the battery plugged in.</li>
                   <li>Follow your local airspace rules and register if you need to.</li>
-                  <li>Never fly over people, roads or airports.</li>
+                 
                 </ul>
               </div>
             </div>

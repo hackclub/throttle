@@ -11,9 +11,9 @@ const DOCS = [
   { slug: "how-it-works", title: "How it works" },
   { slug: "tiers", title: "Tier rates" },
   { slug: "journaling", title: "Good journaling" },
-  { slug: "bom", title: "bom.csv and funding" },
+  { slug: "bom", title: "Funding" },
   { slug: "submitting", title: "Submitting and review" },
-  { slug: "safety", title: "Aviation safety" },
+  { slug: "safety", title: "Safety Tips" },
   { slug: "faq", title: "FAQ" },
 ] as const;
 
