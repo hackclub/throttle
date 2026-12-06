@@ -24,17 +24,20 @@ const clouds = [
 // Two-digit numbers, like entries in a flight log.
 const pad = (n: number) => String(n).padStart(2, "0");
 
-const steps: { title: string; body: ReactNode }[] = [
+const steps: { title: string; art: string; body: ReactNode }[] = [
   {
     title: "Journal the Design",
+    art: "/art/journal-the-design.png",
     body: "Start designing your project, after every session log the work you did!",
   },
   {
     title: "Get parts",
+    art: "/art/get-parts.png",
     body: "Submit the design. After your project is approved you will get funds to buy the parts for your projects. It's completely free!!!",
   },
   {
     title: "Build it and fly it",
+    art: "/art/build-and-fly.png",
     body: (
       <>
         After you get the parts, you journal the actual building of your project, record a video of your project flying and your build hours will turn into <FuelIcon className="mx-0.5" />{" "}
@@ -173,10 +176,21 @@ export default function Home() {
           >
             <ol className="grid gap-8 md:grid-cols-3">
               {steps.map((s, i) => (
-                <li key={s.title} className="border-t-2 border-hc-dark pt-4">
-                  <span className="font-mono text-4xl leading-none text-hc-muted tabular-nums">{pad(i + 1)}</span>
-                  <h3 className="mt-4 text-lg font-bold text-hc-dark">{s.title}</h3>
-                  <p className="mt-1 text-hc-dark/80">{s.body}</p>
+                <li key={s.title}>
+                  <div className="relative mb-4 h-40 rounded-lg bg-hc-blue-dark/30 sm:h-44">
+                    <Image
+                      src={s.art}
+                      alt=""
+                      fill
+                      sizes="(min-width: 896px) 262px, (min-width: 768px) 30vw, 100vw"
+                      className="object-contain p-2"
+                    />
+                  </div>
+                  <div className="border-t-2 border-hc-dark pt-4">
+                    <span className="font-mono text-4xl leading-none text-hc-muted tabular-nums">{pad(i + 1)}</span>
+                    <h3 className="mt-4 text-lg font-bold text-hc-dark">{s.title}</h3>
+                    <p className="mt-1 text-hc-dark/80">{s.body}</p>
+                  </div>
                 </li>
               ))}
             </ol>
