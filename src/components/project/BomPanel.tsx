@@ -47,9 +47,6 @@ export async function BomPanel({ repoUrl, editRepoHref }: Props) {
             header row.
           </p>
         )}
-        <Link href="/docs/bom" className={`mt-2 inline-block ${link}`}>
-          How to write a bom.csv
-        </Link>
       </div>
     );
   }
@@ -68,10 +65,7 @@ export async function BomPanel({ repoUrl, editRepoHref }: Props) {
                 <code className="font-mono text-[13px]">{c}</code>
               </span>
             ))}
-            . It needs these columns: <code className="font-mono text-[13px]">part, qty, unit_price, link</code>.{" "}
-            <Link href="/docs/bom" className={link}>
-              Format guide
-            </Link>
+            . It needs these columns: <code className="font-mono text-[13px]">part, qty, unit_price, link</code>.
           </p>
         </div>
       )}

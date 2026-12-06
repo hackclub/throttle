@@ -76,7 +76,6 @@ function NavLinks({ signedIn, reviewer }: { signedIn: boolean; reviewer: boolean
           Hangar
         </SectionLink>
       )}
-      <SectionLink href="/docs">Docs</SectionLink>
       {reviewer && (
         <SectionLink href="/admin">
           <span className="inline-flex items-center gap-1.5">

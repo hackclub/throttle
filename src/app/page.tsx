@@ -66,21 +66,56 @@ const faqs: { q: string; a: string }[] = [
     a: "Nope. We will have guides soon and you can follow them to make your first aviation project!! also you can ask in #throttle whenever you get stuck on something.",
   },
   {
+    q: "Who can participate?",
+    a: "Any teenagers aged 13-18 anywhere can participate in Throttle. You need to be under 19 when you submit.",
+  },
+  {
+    q: "Is this really free?",
+    a: "Yes! The program is 100% free. We'll fund your projects.",
+  },
+  {
+    q: "What kind of projects can I build?",
+    a: "Anything that can fly! As long as you're learning and building, it counts.",
+  },
+  {
     q: "How much funds can I get for my project?",
     a: "There's no limit!  It comes down to your approved design hours and your tier, for exapmple 20 hours at Tier 2 is $110.",
+  },
+  {
+    q: "How do I get funding for my project?",
+    a: "Create a BOM (bill of materials) with the parts you need, log your design hours, and submit your project. If approved, you'll get a grant card to buy them, no need to pay upfront!",
   },
   {
     q: "Who picks my tier?",
     a: "You do, when you create your aircraft. If it doesn't match the build, a reviewer can move it up or down at Design Review.",
   },
   {
+    q: "Can I use my own parts I already own for a project?",
+    a: "Yes! You can use parts you already have. Include it in your BOM at its actual price and leave a note. Your grant covers what you still need to buy.",
+  },
+  {
+    q: "Can I make a project based on an open-source design?",
+    a: "You can use open-source designs as inspiration, but your project must be unique. Add your own twist, change parts, add features, or improve the design.",
+  },
+  {
+    q: "Can I use AI in my project? Are there limits?",
+    a: "You can use AI, but you're expected to build most of it yourself, AI helps with ideas or editing, not doing the whole project. AI-generated content (graphics, images, writing) is not allowed in the project itself, and that includes your journal.",
+  },
+  {
     q: "What do I need to ship?",
     a: "You need to ship an open source aviation project, this means that anyone should be able to recreate your project by the help of your readme and github repo! Make sure to have all the necessary files such as .step for your CAD, A BOM.csv, etc.",
   },
-  
+  {
+    q: "How long do reviews take?",
+    a: "We aim for under a week, but our reviewers are volunteers, so there's no guarantee. If you've been waiting longer than 2 weeks, let us know in #throttle in case there's a bug.",
+  },
   {
     q: "Can I submit to another program too?",
     a: "No. A project can only get funded once, so no double-dipping across Hack Club programs.",
+  },
+  {
+    q: "I have more questions!",
+    a: "Ask us in #throttle on the Hack Club Slack!",
   },
 ];
 
@@ -101,9 +136,6 @@ export default function Home() {
           </a>
 
           <nav aria-label="Main" className="absolute right-4 top-4 z-20 flex items-center gap-5 sm:right-6 sm:top-5 sm:gap-6">
-            <Link href="/docs" className={navLink}>
-              Docs
-            </Link>
             <Link href="/signin" className={navLink}>
               Sign in
             </Link>
@@ -138,20 +170,12 @@ export default function Home() {
               A Hack Club You Ship, We Ship program for teens aged 13 to 18
             </p>
 
-            <div className="mt-10 flex flex-col items-center gap-3">
-              <Link
-                href="/signin"
-                className="rounded-lg bg-hc-red px-7 py-3.5 text-lg font-bold text-white transition-[background-color,transform] hover:bg-cherry active:scale-[0.98]"
-              >
-                Start your aircraft
-              </Link>
-              <Link
-                href="/docs"
-                className="text-hc-dark underline underline-offset-4 transition-colors hover:text-cherry"
-              >
-                or read the docs
-              </Link>
-            </div>
+            <Link
+              href="/signin"
+              className="mt-10 rounded-lg bg-hc-red px-7 py-3.5 text-lg font-bold text-white transition-[background-color,transform] hover:bg-cherry active:scale-[0.98]"
+            >
+              Start your aircraft
+            </Link>
           </section>
 
           <p className="relative z-10 px-4 pb-5 text-center text-sm text-hc-dark/70">
@@ -328,13 +352,6 @@ export default function Home() {
                 </details>
               ))}
             </div>
-            <p className="mt-6 text-[15px] text-hc-muted">
-              More in the{" "}
-              <Link href="/docs/faq" className={textLink}>
-                full FAQ
-              </Link>
-              .
-            </p>
           </Section>
         </div>
       </main>
@@ -342,14 +359,11 @@ export default function Home() {
       <footer className="bg-hc-dark text-white/70">
         <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
           <p>
-            <span className="font-bold text-white">Throttle</span> is run by Hack Club.
+            Program run by <span className="font-bold text-white">Shadow</span>.
+            <br />
+            Program sponsored by <span className="font-bold text-white">Johnny</span>.
           </p>
           <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <li>
-              <Link href="/docs" className="transition-colors hover:text-white">
-                Docs
-              </Link>
-            </li>
             <li>
               <a href="https://hackclub.com/slack" className="transition-colors hover:text-white">
                 #throttle on Slack
@@ -363,6 +377,11 @@ export default function Home() {
             <li>
               <a href="https://hackclub.com" className="transition-colors hover:text-white">
                 Hack Club
+              </a>
+            </li>
+            <li>
+              <a href="https://forms.hackclub.com/bounty" className="transition-colors hover:text-white">
+                Fulfillment bounty
               </a>
             </li>
           </ul>

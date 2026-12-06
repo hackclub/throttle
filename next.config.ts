@@ -35,9 +35,11 @@ const nextConfig: NextConfig = {
   },
   // PGlite loads its wasm/data files from its own package dir at runtime.
   serverExternalPackages: ["@electric-sql/pglite"],
-  // Docs pages read their markdown from disk at runtime.
-  outputFileTracingIncludes: {
-    "/docs/[[...slug]]": ["./src/content/docs/**/*"],
+  async redirects() {
+    return [
+      { source: "/docs", destination: "/#faq", permanent: false },
+      { source: "/docs/:path*", destination: "/#faq", permanent: false },
+    ];
   },
   experimental: {
     serverActions: {

@@ -31,7 +31,7 @@ const prose = [
   "[&_input[type=checkbox]]:mr-1.5 [&_input[type=checkbox]]:align-middle",
 ].join(" ");
 
-// Same-site paths ("/docs/tiers", "#safety") stay in the tab; anything else opens a new one.
+// Same-site paths ("/hangar", "#safety") stay in the tab; anything else opens a new one.
 function isInternal(href: string | undefined): boolean {
   if (!href) return false;
   return href.startsWith("#") || (href.startsWith("/") && !href.startsWith("//"));
