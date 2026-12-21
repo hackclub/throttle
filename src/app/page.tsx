@@ -169,6 +169,9 @@ export default function Home() {
             <p className="mt-2 text-lg text-hc-dark/85">
               A Hack Club You Ship, We Ship program for teens aged 13 to 18
             </p>
+            <p className="mt-1 text-base text-hc-dark/85">
+              Sponsored by <span className="font-bold text-hc-dark">Johnny</span>
+            </p>
 
             <Link
               href="/signin"
@@ -382,6 +385,16 @@ export default function Home() {
             <li>
               <a href="https://forms.hackclub.com/bounty" className="transition-colors hover:text-white">
                 Fulfillment bounty
+              </a>
+            </li>
+            <li>
+              <a href="https://hackclub.com/privacy-and-terms" className="transition-colors hover:text-white">
+                Terms &amp; Privacy
+              </a>
+            </li>
+            <li>
+              <a href="https://security.hackclub.com" className="transition-colors hover:text-white">
+                Security
               </a>
             </li>
           </ul>
