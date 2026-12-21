@@ -20,6 +20,7 @@ import { Markdown } from "@/components/Markdown";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea, describedBy } from "@/components/ui/Field";
 import { cx } from "@/components/ui/cx";
+import type { LogEntry } from "@/lib/db/schema";
 import type { LogPhase } from "@/lib/status";
 import { checkFile, uploadFile } from "@/lib/upload-client";
 import { formatHoursExact } from "@/lib/tiers";
@@ -53,21 +54,31 @@ export function FlightLogComposer({ projectId, phase }: Props) {
   );
 }
 
-function ComposerForm({
+function sameFile(a: File, b: File) {
+  return a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+}
+
+export function ComposerForm({
+  entry,
+  onCancel,
   projectId,
   phase,
   state,
   formAction,
   pending,
 }: Props & {
+  entry?: Pick<LogEntry, "id" | "minutes" | "body" | "photos">;
+  onCancel?: () => void;
   state: LogEntryState;
   formAction: (data: FormData) => void;
   pending: boolean;
 }) {
-  const [hours, setHours] = useState("1");
-  const [minutes, setMinutes] = useState("0");
-  const [body, setBody] = useState("");
+  const [hours, setHours] = useState(entry ? String(Math.floor(entry.minutes / 60)) : "1");
+  const [minutes, setMinutes] = useState(String((entry?.minutes ?? 0) % 60));
+  const [body, setBody] = useState(entry?.body ?? "");
   const [mode, setMode] = useState<"write" | "preview">("write");
+  const [existing, setExisting] = useState(entry?.photos ?? []);
+  const prefix = entry ? `log-${entry.id}` : "log";
   const [files, setFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -78,7 +89,8 @@ function ComposerForm({
   const total = (Number(hours) || 0) * 60 + Number(minutes);
   const timeOk = total >= MIN_ENTRY_MINUTES;
   const bodyLen = body.trim().length;
-  const tooManyFiles = files.length > MAX_PHOTOS;
+  const photoCount = existing.length + files.length;
+  const tooManyFiles = photoCount > MAX_PHOTOS;
   const busy = pending || uploading !== null;
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -88,7 +100,7 @@ function ComposerForm({
     const data = new FormData(e.currentTarget);
     setUploadError(null);
 
-    const urls: string[] = [];
+    const urls = [...existing];
     const todo = files.filter((f) => !uploaded.current.has(f));
     setUploading({ done: 0, total: todo.length });
     try {
@@ -127,8 +139,10 @@ function ComposerForm({
     >
       <input type="hidden" name="projectId" value={projectId} />
 
+      {entry && <input type="hidden" name="entryId" value={entry.id} />}
+
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-medium">Log a session</h2>
+        <h2 className="text-sm font-medium">{entry ? "Edit journal entry" : "Log a session"}</h2>
         <span className="rounded-md border border-line px-2 py-0.5 text-xs text-hc-muted">
           {phase === "design" ? "Design" : "Build"}
         </span>
@@ -136,7 +150,7 @@ function ComposerForm({
 
       <Field
         label="Time spent"
-        htmlFor="log-hours"
+        htmlFor={`${prefix}-hours`}
         hint={
           <span className="font-mono tabular-nums">
             = {formatHoursExact(total / 60)}
@@ -147,7 +161,7 @@ function ComposerForm({
       >
         <div className="flex items-center gap-2">
           <Input
-            id="log-hours"
+            id={`${prefix}-hours`}
             name="hours"
             type="number"
             inputMode="numeric"
@@ -157,7 +171,7 @@ function ComposerForm({
             onChange={(e) => setHours(e.target.value)}
             className="w-20 font-mono tabular-nums"
             invalid={!!timeError}
-            aria-describedby={describedBy("log-hours", { hint: true, error: timeError })}
+            aria-describedby={describedBy(`${prefix}-hours`, { hint: true, error: timeError })}
           />
           <span className="font-mono text-sm text-hc-muted">h</span>
           <div className="w-24">
@@ -181,7 +195,7 @@ function ComposerForm({
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-3">
-          <label htmlFor="log-body" className="text-sm font-medium">
+          <label htmlFor={`${prefix}-body`} className="text-sm font-medium">
             Notes
           </label>
           <div className="flex gap-1" role="tablist" aria-label="Notes mode">
@@ -205,14 +219,14 @@ function ComposerForm({
         {/* Stays mounted in preview so it's still part of the form data. */}
         <div hidden={mode === "preview"}>
           <Textarea
-            id="log-body"
+            id={`${prefix}-body`}
             name="body"
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder={"What did you work on, and what broke?\n\nMarkdown works: **bold**, lists, `code`, links."}
             className="min-h-40"
             invalid={!!fe.body}
-            aria-describedby={describedBy("log-body", { hint: true, error: fe.body })}
+            aria-describedby={describedBy(`${prefix}-body`, { hint: true, error: fe.body })}
           />
         </div>
         {mode === "preview" && (
@@ -224,12 +238,12 @@ function ComposerForm({
             )}
           </div>
         )}
-        <p id="log-body-hint" className="font-mono text-xs tabular-nums text-hc-muted">
+        <p id={`${prefix}-body-hint`} className="font-mono text-xs tabular-nums text-hc-muted">
           <span className={bodyLen >= MIN_BODY_CHARS ? "text-hc-dark" : undefined}>{bodyLen}</span>{" "}
           / {MIN_BODY_CHARS} characters minimum
         </p>
         {fe.body && (
-          <p id="log-body-error" className="text-sm text-cherry">
+          <p id={`${prefix}-body-error`} className="text-sm text-cherry">
             {fe.body}
           </p>
         )}
@@ -237,51 +251,89 @@ function ComposerForm({
 
       <Field
         label="Photos"
-        htmlFor="log-photos"
+        htmlFor={`${prefix}-photos`}
         hint="Photos you took of your own build. No AI-generated images."
         error={photosError}
       >
         <input
-          id="log-photos"
+          id={`${prefix}-photos`}
           type="file"
           multiple
           accept="image/*"
           disabled={busy}
           onChange={(e) => {
+            // Each pick adds to the list, so photos can be chosen one at a time.
             const picked = Array.from(e.target.files ?? []);
-            setFiles(picked);
-            setUploadError(picked.map((f) => checkFile(f, "photo")).find(Boolean) ?? null);
+            const next = [
+              ...files,
+              ...picked.filter((f) => !files.some((x) => sameFile(x, f))),
+            ];
+            // Cleared so picking the same photo again after removing it still fires.
+            e.target.value = "";
+            setFiles(next);
+            setUploadError(next.map((f) => checkFile(f, "photo")).find(Boolean) ?? null);
           }}
           aria-invalid={photosError ? true : undefined}
-          aria-describedby={describedBy("log-photos", { hint: true, error: photosError })}
+          aria-describedby={describedBy(`${prefix}-photos`, { hint: true, error: photosError })}
           className={cx(
-            "block w-full text-sm text-hc-muted",
+            // The list below shows what's picked; the input's own "No file chosen" would be wrong.
+            "block w-full text-sm text-transparent",
             "file:mr-3 file:cursor-pointer file:rounded-lg file:border file:border-line file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-hc-dark hover:file:bg-mist",
           )}
         />
+        {existing.length > 0 && (
+          <ul className="space-y-1 text-xs">
+            {existing.map((url, i) => (
+              <li key={url} className="flex items-center gap-2">
+                <a href={url} target="_blank" rel="noopener noreferrer" className="text-hc-blue-dark hover:underline">
+                  View photo {i + 1}
+                </a>
+                <button type="button" disabled={busy} aria-label={`Remove photo ${i + 1}`}
+                  onClick={() => setExisting(existing.filter((photo) => photo !== url))}
+                  className="text-hc-muted underline hover:text-cherry">
+                  remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         {files.length > 0 && (
           <ul className="space-y-0.5 font-mono text-xs text-hc-dark/80">
             {files.map((file, i) => (
-              <li key={`${i}-${file.name}`} className="truncate">
-                {file.name}
+              <li key={`${i}-${file.name}`} className="flex items-center gap-2">
+                <span className="truncate">{file.name}</span>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    const next = files.filter((f) => f !== file);
+                    setFiles(next);
+                    setUploadError(next.map((f) => checkFile(f, "photo")).find(Boolean) ?? null);
+                  }}
+                  aria-label={`Remove ${file.name}`}
+                  className="shrink-0 rounded text-hc-muted underline hover:text-cherry focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40 disabled:opacity-50"
+                >
+                  remove
+                </button>
               </li>
             ))}
           </ul>
         )}
         <p className="font-mono text-xs text-hc-muted">
-          {files.length} / {MAX_PHOTOS} · you need at least 1
+          {photoCount} / {MAX_PHOTOS} · you need at least 1
         </p>
       </Field>
 
       {state.error && <p className="text-sm text-cherry">{state.error}</p>}
 
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        {onCancel && <Button variant="ghost" onClick={onCancel} disabled={busy}>Cancel</Button>}
         <Button type="submit" disabled={busy || tooManyFiles}>
           {uploading && uploading.total > 0
             ? `Uploading ${Math.min(uploading.done + 1, uploading.total)}/${uploading.total}…`
             : busy
               ? "Saving…"
-              : "Add entry"}
+              : entry ? "Save" : "Add entry"}
         </Button>
       </div>
     </form>

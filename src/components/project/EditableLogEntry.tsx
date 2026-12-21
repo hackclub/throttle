@@ -1,0 +1,46 @@
+"use client";
+
+import { useActionState, useState, type ReactNode } from "react";
+import { deleteLogEntry, updateLogEntry } from "@/app/(workspace)/projects/actions";
+import type { LogEntryState } from "@/app/(workspace)/projects/form-state";
+import { Button } from "@/components/ui/Button";
+import type { LogEntry } from "@/lib/db/schema";
+import { ComposerForm } from "./FlightLogComposer";
+
+export function EditableLogEntry({ entry, children }: { entry: LogEntry; children: ReactNode }) {
+  const [mode, setMode] = useState<"read" | "edit" | "delete">("read");
+  if (mode === "edit") return <EditForm entry={entry} onDone={() => setMode("read")} />;
+
+  return (
+    <>
+      {children}
+      <div className="mt-2 flex justify-end gap-1">
+        {mode === "delete" ? (
+          <form action={deleteLogEntry} className="flex flex-wrap items-center gap-1 text-sm">
+            <input type="hidden" name="entryId" value={entry.id} />
+            Delete this entry?
+            <Button type="submit" variant="ghost" size="sm" className="text-cherry">Delete</Button>
+            <Button variant="ghost" size="sm" onClick={() => setMode("read")}>Cancel</Button>
+          </form>
+        ) : (
+          <>
+            <Button variant="ghost" size="sm" onClick={() => setMode("edit")}>Edit</Button>
+            <Button variant="ghost" size="sm" onClick={() => setMode("delete")}>Delete</Button>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+function EditForm({ entry, onDone }: { entry: LogEntry; onDone: () => void }) {
+  const [state, formAction, pending] = useActionState(async (prev: LogEntryState, data: FormData) => {
+    const result = await updateLogEntry(prev, data);
+    if (result.savedId) onDone();
+    return result;
+  }, {});
+  return (
+    <ComposerForm projectId={entry.projectId} phase={entry.phase} entry={entry}
+      state={state} formAction={formAction} pending={pending} onCancel={onDone} />
+  );
+}

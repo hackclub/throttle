@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BomPanel, BomSkeleton } from "@/components/project/BomPanel";
+import { DeleteProjectControl } from "@/components/project/DeleteProjectControl";
+import { NewProjectForm } from "@/components/project/NewProjectForm";
 import { FlightLogComposer } from "@/components/project/FlightLogComposer";
 import { FlightLogFeed } from "@/components/project/FlightLogFeed";
 import { FlightStepper } from "@/components/project/FlightStepper";
@@ -18,6 +20,8 @@ import { CATEGORY_LABEL } from "@/lib/categories";
 import { repoEditHref } from "@/lib/submissions";
 import {
   canDeleteEntry,
+  canDeleteProject,
+  canEditDetails,
   canEdit,
   canView,
   getProject,
@@ -83,6 +87,8 @@ async function Workspace({ params, searchParams }: Props) {
 
   const minutes = minutesByPhase(entries);
   const editable = canEdit(user, project);
+  const detailsEditable = canEditDetails(user, project);
+  const editingDetails = detailsEditable && editParam === "details";
   const showComposer = editable && !isInReview(project.status);
   const deletable = new Set(
     entries.filter((e) => canDeleteEntry(user, project, e)).map((e) => e.id),
@@ -106,6 +112,19 @@ async function Workspace({ params, searchParams }: Props) {
             ·
           </span>
           <StatusPill status={project.status} />
+          {detailsEditable && !editingDetails && (
+            <>
+              <span aria-hidden className="text-hc-muted">
+                ·
+              </span>
+              <Link
+                href={`/projects/${project.id}?edit=details`}
+                className="text-hc-blue-dark hover:underline"
+              >
+                Edit details
+              </Link>
+            </>
+          )}
           {showRepo && (
             <>
               <span aria-hidden className="text-hc-muted">
@@ -126,6 +145,19 @@ async function Workspace({ params, searchParams }: Props) {
           <p className="mt-3 max-w-2xl text-hc-dark/80">{project.pitch}</p>
         )}
       </header>
+
+      {editingDetails && (
+        <section className="mt-4 max-w-2xl rounded-lg border border-line bg-white p-5">
+          <h2 className="mb-4 font-medium">Edit aircraft details</h2>
+          <NewProjectForm project={{
+            id: project.id, title: project.title, category: project.category, tier: project.tier, pitch: project.pitch,
+          }} />
+          {canDeleteProject(user, project, submissions.length) && (
+            <DeleteProjectControl projectId={project.id} title={project.title} entries={entries.length}
+              minutes={minutes.design + minutes.build} />
+          )}
+        </section>
+      )}
 
       <div className="mt-6">
         <FlightStepper status={project.status} />

@@ -1,24 +1,34 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useState, type FormEvent } from "react";
-import { createProject } from "@/app/(workspace)/projects/actions";
+import { createProject, updateProject } from "@/app/(workspace)/projects/actions";
 import { MAX_PITCH_CHARS, type CreateProjectState } from "@/app/(workspace)/projects/form-state";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea, describedBy } from "@/components/ui/Field";
 import { TierPill } from "@/components/ui/Pill";
 import { cx } from "@/components/ui/cx";
 import { CATEGORY_LABEL, type AircraftCategory } from "@/lib/categories";
-import { TIERS, formatRate, type Tier } from "@/lib/tiers";
+import type { Project } from "@/lib/db/schema";
+import { TIERS, toTier, formatRate, type Tier } from "@/lib/tiers";
 
 const TIER_KEYS = [1, 2, 3] as const satisfies readonly Tier[];
 const TIER_HINT = "Pick the one closest to your build. A reviewer can bump it up or down at Design Review.";
 
 const initial: CreateProjectState = {};
 
-export function NewProjectForm() {
-  const [state, formAction, pending] = useActionState(createProject, initial);
-  const [tier, setTier] = useState<Tier | null>(null);
-  const [pitch, setPitch] = useState("");
+type Props = { project?: Pick<Project, "id" | "title" | "category" | "tier" | "pitch"> };
+
+export function NewProjectForm({ project }: Props) {
+  const router = useRouter();
+  const [state, formAction, pending] = useActionState(async (prev: CreateProjectState, data: FormData) => {
+    if (!project) return createProject(prev, data);
+    const next = await updateProject(project.id, prev, data);
+    if (next.saved) router.replace(`/projects/${project.id}`);
+    return next;
+  }, initial);
+  const [tier, setTier] = useState<Tier | null>(project ? toTier(project.tier) : null);
+  const [pitch, setPitch] = useState(project?.pitch ?? "");
   const fe = state.fieldErrors ?? {};
 
   // Submitting by hand (instead of <form action>) skips React's automatic
@@ -35,6 +45,7 @@ export function NewProjectForm() {
         <Input
           id="title"
           name="title"
+          defaultValue={project?.title}
           required
           minLength={3}
           maxLength={80}
@@ -48,7 +59,7 @@ export function NewProjectForm() {
         <Select
           id="category"
           name="category"
-          defaultValue=""
+          defaultValue={project?.category ?? ""}
           required
           invalid={!!fe.category}
           aria-describedby={describedBy("category", { error: fe.category })}
@@ -106,26 +117,28 @@ export function NewProjectForm() {
         {fe.tier && <p className="text-sm text-cherry">{fe.tier}</p>}
       </fieldset>
 
-      <Field
-        label="GitHub repo (optional)"
-        htmlFor="repoUrl"
-        hint="You can add this later. You'll need it before you submit for review."
-        error={fe.repoUrl}
-      >
-        <Input
-          id="repoUrl"
-          name="repoUrl"
-          type="url"
-          inputMode="url"
-          placeholder="https://github.com/you/your-plane"
-          className="font-mono"
-          invalid={!!fe.repoUrl}
-          aria-describedby={describedBy("repoUrl", {
-            hint: true,
-            error: fe.repoUrl,
-          })}
-        />
-      </Field>
+      {!project && (
+        <Field
+          label="GitHub repo (optional)"
+          htmlFor="repoUrl"
+          hint="You can add this later. You'll need it before you submit for review."
+          error={fe.repoUrl}
+        >
+          <Input
+            id="repoUrl"
+            name="repoUrl"
+            type="url"
+            inputMode="url"
+            placeholder="https://github.com/you/your-plane"
+            className="font-mono"
+            invalid={!!fe.repoUrl}
+            aria-describedby={describedBy("repoUrl", {
+              hint: true,
+              error: fe.repoUrl,
+            })}
+          />
+        </Field>
+      )}
 
       <Field
         label={
@@ -160,9 +173,12 @@ export function NewProjectForm() {
 
       {state.error && <p className="text-sm text-cherry">{state.error}</p>}
 
-      <Button type="submit" disabled={pending}>
-        {pending ? "Creating…" : "Create aircraft"}
-      </Button>
+      <div className="flex items-center gap-2">
+        <Button type="submit" disabled={pending}>
+          {project ? (pending ? "Saving…" : "Save") : (pending ? "Creating…" : "Create aircraft")}
+        </Button>
+        {project && <Button href={`/projects/${project.id}`} variant="ghost" disabled={pending}>Cancel</Button>}
+      </div>
     </form>
   );
 }

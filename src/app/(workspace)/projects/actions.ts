@@ -2,17 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq, exists, inArray } from "drizzle-orm";
+import { and, eq, exists, inArray, notExists } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { aircraftCategory, logEntries, projects } from "@/lib/db/schema";
+import { aircraftCategory, logEntries, projects, submissions } from "@/lib/db/schema";
 import { requireUser } from "@/lib/auth/session";
 import { logAudit } from "@/lib/audit";
 import { parseRepoUrl, repoWebUrl } from "@/lib/github";
-import { canDeleteEntry, canEdit } from "@/lib/projects";
+import { canDeleteEntry, canEdit, canEditEntry } from "@/lib/projects";
 import { OPEN_STATUSES, isInReview, logPhaseFor } from "@/lib/status";
 import { isUploadUrl } from "@/lib/upload-rules";
 import {
+  DETAILS_EDITABLE_STATUSES,
   MAX_BODY_CHARS,
   MAX_PHOTOS,
   MAX_PITCH_CHARS,
@@ -73,6 +74,17 @@ const projectInput = z.object({
     .max(MAX_PITCH_CHARS, `Keep the pitch under ${MAX_PITCH_CHARS} characters.`),
 });
 
+const detailsInput = projectInput.omit({ repoUrl: true });
+
+function projectDetails(formData: FormData) {
+  return {
+    title: str(formData, "title"),
+    category: str(formData, "category"),
+    tier: str(formData, "tier"),
+    pitch: str(formData, "pitch"),
+  };
+}
+
 export async function createProject(
   _prev: CreateProjectState,
   formData: FormData,
@@ -80,11 +92,8 @@ export async function createProject(
   const user = await requireUser();
 
   const parsed = projectInput.safeParse({
-    title: str(formData, "title"),
-    category: str(formData, "category"),
-    tier: str(formData, "tier"),
+    ...projectDetails(formData),
     repoUrl: str(formData, "repoUrl"),
-    pitch: str(formData, "pitch"),
   });
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error) };
 
@@ -104,6 +113,76 @@ export async function createProject(
   });
   revalidatePath("/hangar");
   redirect(`/projects/${created.id}`);
+}
+
+export async function updateProject(
+  projectId: string,
+  _prev: CreateProjectState,
+  formData: FormData,
+): Promise<CreateProjectState> {
+  const user = await requireUser();
+  const parsed = detailsInput.safeParse(projectDetails(formData));
+  if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error) };
+
+  const db = await getDb();
+  const allowed = and(
+    eq(projects.id, projectId),
+    eq(projects.ownerId, user.id),
+    inArray(projects.status, [...DETAILS_EDITABLE_STATUSES]),
+  );
+  const saved = await db.transaction(async (tx) => {
+    const [before] = await tx.select().from(projects).where(allowed).for("update");
+    if (!before) return false;
+    const changes: Record<string, { from: string | number; to: string | number }> = {};
+    for (const field of ["title", "category", "tier", "pitch"] as const) {
+      const to = parsed.data[field];
+      if (before[field] !== to) changes[field] = { from: before[field], to };
+    }
+    if (Object.keys(changes).length) {
+      await tx.update(projects).set(parsed.data).where(allowed);
+      await logAudit(user.id, "project.update", "project", projectId, changes, tx);
+    }
+    return true;
+  });
+  if (!saved) return { error: "You can't edit the details of this aircraft right now." };
+  revalidatePath(`/projects/${projectId}`);
+  revalidatePath("/hangar");
+  return { saved: true };
+}
+
+export async function deleteProject(
+  projectId: string,
+  _prev: { error?: string },
+  formData: FormData,
+): Promise<{ error?: string }> {
+  // The bound project id is the only input to deletion.
+  void formData;
+  const user = await requireUser();
+  const db = await getDb();
+  const owned = and(eq(projects.id, projectId), eq(projects.ownerId, user.id));
+  const error = await db.transaction(async (tx) => {
+    const [project] = await tx.select().from(projects).where(owned).for("update");
+    if (!project) return "You can't delete this aircraft.";
+    const entries = await tx.select({ minutes: logEntries.minutes }).from(logEntries)
+      .where(eq(logEntries.projectId, projectId)).for("update");
+    const [deleted] = await tx.delete(projects).where(and(
+      owned,
+      eq(projects.status, "drafting"),
+      notExists(tx.select({ id: submissions.id }).from(submissions)
+        .where(eq(submissions.projectId, projectId))),
+    )).returning({ id: projects.id });
+    if (!deleted) return "This aircraft has already been submitted, so it can't be deleted.";
+    await logAudit(user.id, "project.delete", "project", projectId, {
+      title: project.title,
+      category: project.category,
+      tier: project.tier,
+      entries: entries.length,
+      minutes: entries.reduce((sum, entry) => sum + entry.minutes, 0),
+    }, tx);
+  });
+  if (error) return { error };
+  revalidatePath("/hangar");
+  redirect("/hangar");
 }
 
 /**
@@ -158,21 +237,7 @@ export async function updateRepoUrl(
   return { saved: { repoUrl } };
 }
 
-export async function addLogEntry(
-  prev: LogEntryState,
-  formData: FormData,
-): Promise<LogEntryState> {
-  const user = await requireUser();
-  // Keep the composer mounted (and its inputs filled) when we bounce it.
-  const fail = (s: Omit<LogEntryState, "savedId">): LogEntryState => ({ ...s, savedId: prev.savedId });
-
-  const projectId = str(formData, "projectId");
-  const db = await getDb();
-  const [project] = await db.select().from(projects).where(eq(projects.id, projectId)).limit(1);
-  if (!project || !canEdit(user, project) || isInReview(project.status)) {
-    return fail({ error: "This journal is locked right now, so you can't add to it." });
-  }
-
+function validateLogEntry(formData: FormData) {
   const fieldErrors: FieldErrors = {};
 
   const hours = Number(str(formData, "hours") || "0");
@@ -216,12 +281,31 @@ export async function addLogEntry(
     fieldErrors.photos = "One of the photos didn't upload properly. Remove it and add it again.";
   }
 
-  if (Object.keys(fieldErrors).length > 0) return fail({ fieldErrors });
+  return { fieldErrors, minutes, body, photos: urls };
+}
+
+export async function addLogEntry(
+  prev: LogEntryState,
+  formData: FormData,
+): Promise<LogEntryState> {
+  const user = await requireUser();
+  // Keep the composer mounted (and its inputs filled) when we bounce it.
+  const fail = (s: Omit<LogEntryState, "savedId">): LogEntryState => ({ ...s, savedId: prev.savedId });
+
+  const projectId = str(formData, "projectId");
+  const db = await getDb();
+  const [project] = await db.select().from(projects).where(eq(projects.id, projectId)).limit(1);
+  if (!project || !canEdit(user, project) || isInReview(project.status)) {
+    return fail({ error: "This journal is locked right now, so you can't add to it." });
+  }
+
+  const { fieldErrors, minutes, body, photos } = validateLogEntry(formData);
+  if (Object.keys(fieldErrors).length) return fail({ fieldErrors });
 
   const phase = logPhaseFor(project.status);
   const [entry] = await db
     .insert(logEntries)
-    .values({ projectId, authorId: user.id, minutes, body, photos: urls, phase })
+    .values({ projectId, authorId: user.id, minutes, body, photos, phase })
     .returning({ id: logEntries.id });
   // Bumps updatedAt so the hangar sorts recently worked-on aircraft first.
   await db.update(projects).set({ updatedAt: new Date() }).where(eq(projects.id, projectId));
@@ -230,11 +314,49 @@ export async function addLogEntry(
     projectId,
     minutes,
     phase,
-    photos: urls.length,
+    photos: photos.length,
   });
   revalidatePath(`/projects/${projectId}`);
   revalidatePath("/hangar");
   return { savedId: entry.id };
+}
+
+export async function updateLogEntry(
+  _prev: LogEntryState,
+  formData: FormData,
+): Promise<LogEntryState> {
+  const user = await requireUser();
+  const entryId = str(formData, "entryId");
+  const { fieldErrors, minutes, body, photos } = validateLogEntry(formData);
+  if (Object.keys(fieldErrors).length) return { fieldErrors };
+
+  const db = await getDb();
+  const projectId = await db.transaction(async (tx) => {
+    const [row] = await tx.select({ entry: logEntries, project: projects }).from(projects)
+      .innerJoin(logEntries, eq(logEntries.projectId, projects.id))
+      .where(and(eq(logEntries.id, entryId), eq(projects.ownerId, user.id)))
+      .for("update");
+    if (!row || !canEditEntry(user, row.project, row.entry)) return;
+    const { projectId, phase } = row.entry;
+    const [updated] = await tx.update(logEntries).set({ minutes, body, photos })
+      .where(and(
+        eq(logEntries.id, entryId),
+        exists(tx.select({ id: projects.id }).from(projects).where(and(
+          eq(projects.id, projectId),
+          eq(projects.ownerId, user.id),
+          inArray(projects.status, [...OPEN_STATUSES[phase]]),
+        ))),
+      )).returning({ id: logEntries.id });
+    if (!updated) return;
+    await logAudit(user.id, "log.update", "log_entry", entryId, {
+      projectId, phase, fromMinutes: row.entry.minutes, toMinutes: minutes, photos: photos.length,
+    }, tx);
+    return projectId;
+  });
+  if (!projectId) return { error: "This journal entry is locked right now." };
+  revalidatePath(`/projects/${projectId}`);
+  revalidatePath("/hangar");
+  return { savedId: entryId };
 }
 
 export async function deleteLogEntry(formData: FormData): Promise<void> {

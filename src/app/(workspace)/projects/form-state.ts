@@ -4,6 +4,7 @@
 export type FieldErrors = Partial<Record<string, string>>;
 
 export type CreateProjectState = {
+  saved?: boolean;
   error?: string;
   fieldErrors?: FieldErrors;
 };
@@ -13,6 +14,8 @@ export type RepoUrlState = {
   /** Set once a save goes through: the stored link, or null if it was cleared. */
   saved?: { repoUrl: string | null };
 };
+
+export const DETAILS_EDITABLE_STATUSES = ["drafting", "design_returned"] as const;
 
 /** Statuses where the maker can add, change or clear the repo link. */
 export const REPO_EDITABLE_STATUSES = ["drafting", "design_returned", "flight_returned"] as const;

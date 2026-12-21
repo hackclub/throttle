@@ -1,4 +1,5 @@
 import "server-only";
+import { DETAILS_EDITABLE_STATUSES } from "@/app/(workspace)/projects/form-state";
 import { cache } from "react";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
@@ -263,6 +264,20 @@ export function canDeleteEntry(
     !isInReview(project.status) &&
     OPEN_STATUSES[entry.phase].includes(project.status)
   );
+}
+
+export const canEditEntry = canDeleteEntry;
+
+export function canEditDetails(user: Viewer, project: Pick<Project, "ownerId" | "status">): boolean {
+  return user.id === project.ownerId && DETAILS_EDITABLE_STATUSES.some((s) => s === project.status);
+}
+
+export function canDeleteProject(
+  user: Viewer,
+  project: Pick<Project, "ownerId" | "status">,
+  submissionCount: number,
+): boolean {
+  return user.id === project.ownerId && project.status === "drafting" && submissionCount === 0;
 }
 
 export function minutesByPhase(entries: Pick<LogEntry, "phase" | "minutes">[]): {
