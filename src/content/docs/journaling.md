@@ -10,6 +10,8 @@ Add one line on what's next.
 
 Add a real photo. Your desk, your CAD window, a half-glued fuselage. Messy is fine.
 
+If you recorded the session with [Lapse](https://lapse.hackclub.com), attach the timelapse to the entry. Its time is added for you, so only type in the time you didn't record. You still need to write what you did and add a photo.
+
 Log the time you actually worked. The two hours the printer ran while you ate dinner don't count. If you had a long session, log it as one entry and say what you did across it, because long entries with almost no text get a closer look.
 
 If you flew something, write down the weather, how long it stayed up, what went wrong and what you changed. A crash makes good material, and a photo of the pieces counts as a good photo.

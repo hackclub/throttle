@@ -11,11 +11,12 @@ import {
   submissions,
   users,
   type IdvStatus,
-  type LogEntry,
   type Project,
   type Review,
   type Submission,
 } from "@/lib/db/schema";
+import type { EntryWithLapses } from "@/lib/lapse-time";
+import { listEntries } from "@/lib/projects";
 
 export type SubmissionKind = Submission["kind"];
 
@@ -226,7 +227,7 @@ export type ReviewDetail = {
   /** Fresh claim by anyone (including the viewer), else null. */
   claim: Claim | null;
   /** All of the project's entries, newest first. */
-  entries: LogEntry[];
+  entries: EntryWithLapses[];
   /** Every review of this project, newest first. */
   history: HistoryReview[];
   /** Newest first. */
@@ -255,11 +256,7 @@ export async function getReviewDetail(submissionId: string, includeAudit: boolea
 
   const projectId = head.project.id;
   const [entries, historyRows, audit] = await Promise.all([
-    db
-      .select()
-      .from(logEntries)
-      .where(eq(logEntries.projectId, projectId))
-      .orderBy(desc(logEntries.createdAt)),
+    listEntries(projectId),
     db
       .select({
         review: reviews,

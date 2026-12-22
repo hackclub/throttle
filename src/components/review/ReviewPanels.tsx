@@ -13,6 +13,7 @@ import type {
   Submission,
 } from "@/lib/db/schema";
 import { formatDate } from "@/lib/format";
+import { lapseMinutes, type EntryWithLapses } from "@/lib/lapse-time";
 import { reviewedHours, reviewedTier } from "@/lib/projects";
 import type { AuditRow, HistoryReview } from "@/lib/reviews";
 import {
@@ -56,10 +57,11 @@ function entryFlags(entry: Pick<LogEntry, "minutes" | "body" | "photos">): strin
 }
 
 /** Entries of the phase under review, newest first. */
-export function JournalPanel({ entries }: { entries: LogEntry[] }) {
+export function JournalPanel({ entries }: { entries: EntryWithLapses[] }) {
   if (entries.length === 0) return <Empty>No entries in this phase</Empty>;
 
   const totalMinutes = entries.reduce((s, e) => s + e.minutes, 0);
+  const trackedMinutes = entries.reduce((s, e) => s + lapseMinutes(e.lapses), 0);
   const flagged = entries.filter((e) => entryFlags(e).length > 0).length;
 
   return (
@@ -69,6 +71,7 @@ export function JournalPanel({ entries }: { entries: LogEntry[] }) {
           <h3 className="text-sm font-medium">Hours per entry</h3>
           <p className="font-mono text-xs tabular-nums text-hc-muted">
             {entries.length} entries · {formatHoursExact(minutesToHours(totalMinutes))}
+            {trackedMinutes > 0 && ` · ${formatHoursExact(minutesToHours(trackedMinutes))} on Lapse`}
             {flagged > 0 && <span className="text-cherry"> · {flagged} flagged</span>}
           </p>
         </div>
@@ -80,6 +83,9 @@ export function JournalPanel({ entries }: { entries: LogEntry[] }) {
               </th>
               <th scope="col" className="px-3 py-1.5 text-right font-medium">
                 Min
+              </th>
+              <th scope="col" className="px-3 py-1.5 text-right font-medium">
+                On Lapse
               </th>
               <th scope="col" className="px-3 py-1.5 text-right font-medium">
                 Words
@@ -101,6 +107,7 @@ export function JournalPanel({ entries }: { entries: LogEntry[] }) {
                     <time dateTime={e.createdAt.toISOString()}>{formatDate(e.createdAt)}</time>
                   </td>
                   <td className="px-3 py-1.5 text-right">{e.minutes}</td>
+                  <td className="px-3 py-1.5 text-right">{lapseMinutes(e.lapses)}</td>
                   <td className="px-3 py-1.5 text-right">{wordCount(e.body)}</td>
                   <td className="px-3 py-1.5 text-right">{e.photos.length}</td>
                   <td className="px-5 py-1.5">{flags.length > 0 ? flags.join(" · ") : ""}</td>

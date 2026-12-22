@@ -2,13 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq, exists, inArray, notExists } from "drizzle-orm";
+import { and, eq, exists, inArray, notExists, notInArray } from "drizzle-orm";
 import { z } from "zod";
-import { getDb } from "@/lib/db";
-import { aircraftCategory, logEntries, projects, submissions } from "@/lib/db/schema";
+import { getDb, type Db } from "@/lib/db";
+import { aircraftCategory, logEntries, logEntryLapses, projects, submissions } from "@/lib/db/schema";
 import { requireUser } from "@/lib/auth/session";
 import { logAudit } from "@/lib/audit";
 import { parseRepoUrl, repoWebUrl } from "@/lib/github";
+import { myLapses } from "@/lib/lapse";
+import { MAX_LAPSES, lapseMinutes, type LapseInfo } from "@/lib/lapse-time";
 import { canDeleteEntry, canEdit, canEditEntry } from "@/lib/projects";
 import { OPEN_STATUSES, isInReview, logPhaseFor } from "@/lib/status";
 import { isUploadUrl } from "@/lib/upload-rules";
@@ -237,12 +239,62 @@ export async function updateRepoUrl(
   return { saved: { repoUrl } };
 }
 
-function validateLogEntry(formData: FormData) {
+/**
+ * Looks up the Lapses ticked in the form. Durations come from Lapse (or from
+ * the entry, for ones already on it), never from the browser, and new ones have
+ * to be the user's own.
+ */
+async function pickedLapses(
+  userId: string,
+  formData: FormData,
+  attached: LapseInfo[] = [],
+): Promise<{ lapses: LapseInfo[]; error?: string }> {
+  const ids = [...new Set(formData.getAll("lapses").filter((v): v is string => typeof v === "string"))];
+  if (ids.length > MAX_LAPSES) return { lapses: [], error: `${MAX_LAPSES} Lapses per entry, max.` };
+
+  const known = new Map(attached.map((l) => [l.id, l]));
+  if (ids.some((id) => !known.has(id))) {
+    let mine: LapseInfo[] | null;
+    try {
+      mine = await myLapses(userId);
+    } catch (err) {
+      console.error("[lapse] couldn't check timelapses", err);
+      return { lapses: [], error: "Couldn't reach Lapse to check those. Give it another try." };
+    }
+    if (!mine) return { lapses: [], error: "Lapse got disconnected. Connect it again to attach these." };
+    for (const l of mine) if (!known.has(l.id)) known.set(l.id, l);
+  }
+  const lapses = ids.flatMap((id) => known.get(id) ?? []);
+  return lapses.length === ids.length
+    ? { lapses }
+    : { lapses: [], error: "One of those Lapses isn't available any more. Untick it and try again." };
+}
+
+const LAPSE_USED = "One of those Lapses is already on another journal entry. Untick it and try again.";
+
+/** Thrown inside a transaction to undo it when a Lapse was already taken. */
+class LapseUsedError extends Error {}
+
+/** Makes the entry's Lapses exactly these. */
+async function saveLapses(tx: Pick<Db, "select" | "insert" | "delete">, entryId: string, lapses: LapseInfo[]) {
+  const ids = lapses.map((l) => l.id);
+  await tx.delete(logEntryLapses).where(
+    and(eq(logEntryLapses.entryId, entryId), ids.length ? notInArray(logEntryLapses.id, ids) : undefined),
+  );
+  if (ids.length === 0) return;
+  await tx.insert(logEntryLapses).values(lapses.map((l) => ({ ...l, entryId }))).onConflictDoNothing();
+  const saved = await tx.select({ id: logEntryLapses.id }).from(logEntryLapses)
+    .where(eq(logEntryLapses.entryId, entryId));
+  if (saved.length !== ids.length) throw new LapseUsedError();
+}
+
+/** `tracked` is the minutes from Lapses. The form's time is on top of that. */
+function validateLogEntry(formData: FormData, tracked: number) {
   const fieldErrors: FieldErrors = {};
 
   const hours = Number(str(formData, "hours") || "0");
   const mins = Number(str(formData, "minutes") || "0");
-  const minutes = hours * 60 + mins;
+  const minutes = tracked + hours * 60 + mins;
   if (
     !Number.isInteger(hours) ||
     hours < 0 ||
@@ -299,14 +351,26 @@ export async function addLogEntry(
     return fail({ error: "This journal is locked right now, so you can't add to it." });
   }
 
-  const { fieldErrors, minutes, body, photos } = validateLogEntry(formData);
+  const { lapses, error: lapseError } = await pickedLapses(user.id, formData);
+  if (lapseError) return fail({ fieldErrors: { lapses: lapseError } });
+  const { fieldErrors, minutes, body, photos } = validateLogEntry(formData, lapseMinutes(lapses));
   if (Object.keys(fieldErrors).length) return fail({ fieldErrors });
 
   const phase = logPhaseFor(project.status);
-  const [entry] = await db
-    .insert(logEntries)
-    .values({ projectId, authorId: user.id, minutes, body, photos, phase })
-    .returning({ id: logEntries.id });
+  let entry: { id: string };
+  try {
+    entry = await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(logEntries)
+        .values({ projectId, authorId: user.id, minutes, body, photos, phase })
+        .returning({ id: logEntries.id });
+      await saveLapses(tx, created.id, lapses);
+      return created;
+    });
+  } catch (err) {
+    if (err instanceof LapseUsedError) return fail({ fieldErrors: { lapses: LAPSE_USED } });
+    throw err;
+  }
   // Bumps updatedAt so the hangar sorts recently worked-on aircraft first.
   await db.update(projects).set({ updatedAt: new Date() }).where(eq(projects.id, projectId));
 
@@ -315,6 +379,7 @@ export async function addLogEntry(
     minutes,
     phase,
     photos: photos.length,
+    lapses: lapses.length,
   });
   revalidatePath(`/projects/${projectId}`);
   revalidatePath("/hangar");
@@ -327,11 +392,25 @@ export async function updateLogEntry(
 ): Promise<LogEntryState> {
   const user = await requireUser();
   const entryId = str(formData, "entryId");
-  const { fieldErrors, minutes, body, photos } = validateLogEntry(formData);
-  if (Object.keys(fieldErrors).length) return { fieldErrors };
 
   const db = await getDb();
-  const projectId = await db.transaction(async (tx) => {
+  const attached = await db
+    .select({
+      id: logEntryLapses.id,
+      name: logEntryLapses.name,
+      seconds: logEntryLapses.seconds,
+      thumbnailUrl: logEntryLapses.thumbnailUrl,
+      recordedAt: logEntryLapses.recordedAt,
+    })
+    .from(logEntryLapses)
+    .innerJoin(logEntries, eq(logEntryLapses.entryId, logEntries.id))
+    .where(and(eq(logEntries.id, entryId), eq(logEntries.authorId, user.id)));
+  const { lapses, error: lapseError } = await pickedLapses(user.id, formData, attached);
+  if (lapseError) return { fieldErrors: { lapses: lapseError } };
+  const { fieldErrors, minutes, body, photos } = validateLogEntry(formData, lapseMinutes(lapses));
+  if (Object.keys(fieldErrors).length) return { fieldErrors };
+
+  const save = () => db.transaction(async (tx) => {
     const [row] = await tx.select({ entry: logEntries, project: projects }).from(projects)
       .innerJoin(logEntries, eq(logEntries.projectId, projects.id))
       .where(and(eq(logEntries.id, entryId), eq(projects.ownerId, user.id)))
@@ -348,11 +427,20 @@ export async function updateLogEntry(
         ))),
       )).returning({ id: logEntries.id });
     if (!updated) return;
+    await saveLapses(tx, entryId, lapses);
     await logAudit(user.id, "log.update", "log_entry", entryId, {
       projectId, phase, fromMinutes: row.entry.minutes, toMinutes: minutes, photos: photos.length,
+      lapses: lapses.length,
     }, tx);
     return projectId;
   });
+  let projectId: string | undefined;
+  try {
+    projectId = await save();
+  } catch (err) {
+    if (err instanceof LapseUsedError) return { fieldErrors: { lapses: LAPSE_USED } };
+    throw err;
+  }
   if (!projectId) return { error: "This journal entry is locked right now." };
   revalidatePath(`/projects/${projectId}`);
   revalidatePath("/hangar");

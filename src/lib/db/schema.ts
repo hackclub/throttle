@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   date,
+  index,
   integer,
   jsonb,
   pgEnum,
@@ -174,6 +175,33 @@ export const logEntries = pgTable("log_entries", {
   phase: logPhase("phase").notNull(),
   createdAt: createdAt(),
 });
+
+/** A maker's connection to Lapse. In its own table so the token never travels with a User. */
+export const lapseAccounts = pgTable("lapse_accounts", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  // Encrypted. See lib/lapse.ts.
+  token: text("token").notNull(),
+  connectedAt: timestamp("connected_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Lapses attached to journal entries. The entry's minutes already include them. */
+export const logEntryLapses = pgTable(
+  "log_entry_lapses",
+  {
+    // Lapse's own id. As the primary key, a Lapse can only ever count once.
+    id: text("id").primaryKey(),
+    entryId: text("entry_id")
+      .notNull()
+      .references(() => logEntries.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    seconds: integer("seconds").notNull(),
+    thumbnailUrl: text("thumbnail_url"),
+    recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("log_entry_lapses_entry").on(t.entryId)],
+);
 
 export const submissions = pgTable("submissions", {
   id: id(),

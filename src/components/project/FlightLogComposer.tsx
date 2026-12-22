@@ -20,16 +20,26 @@ import { Markdown } from "@/components/Markdown";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea, describedBy } from "@/components/ui/Field";
 import { cx } from "@/components/ui/cx";
-import type { LogEntry } from "@/lib/db/schema";
+import { LapsePicker } from "@/components/project/LapsePicker";
+import { formatDuration } from "@/lib/format";
+import { lapseMinutes, type EntryWithLapses, type LapseInfo, type LapseStatus } from "@/lib/lapse-time";
 import type { LogPhase } from "@/lib/status";
 import { checkFile, uploadFile } from "@/lib/upload-client";
 import { formatHoursExact } from "@/lib/tiers";
 
 const initial: LogEntryState = {};
 
-type Props = { projectId: string; phase: LogPhase };
+type Props = {
+  projectId: string;
+  phase: LogPhase;
+  lapse: LapseStatus;
+  /** Set when the maker just came back from connecting Lapse. */
+  lapseResult?: "connected" | "failed";
+};
 
-export function FlightLogComposer({ projectId, phase }: Props) {
+const draftKey = (projectId: string) => `throttle-draft-${projectId}`;
+
+export function FlightLogComposer({ projectId, phase, lapse, lapseResult }: Props) {
   const [state, formAction, pending] = useActionState(addLogEntry, initial);
   const anchor = useRef<HTMLDivElement>(null);
 
@@ -46,6 +56,8 @@ export function FlightLogComposer({ projectId, phase }: Props) {
         key={state.savedId ?? "new"}
         projectId={projectId}
         phase={phase}
+        lapse={lapse}
+        lapseResult={state.savedId ? undefined : lapseResult}
         state={state}
         formAction={formAction}
         pending={pending}
@@ -63,18 +75,25 @@ export function ComposerForm({
   onCancel,
   projectId,
   phase,
+  lapse,
+  lapseResult,
   state,
   formAction,
   pending,
 }: Props & {
-  entry?: Pick<LogEntry, "id" | "minutes" | "body" | "photos">;
+  entry?: Pick<EntryWithLapses, "id" | "minutes" | "body" | "photos" | "lapses">;
   onCancel?: () => void;
   state: LogEntryState;
   formAction: (data: FormData) => void;
   pending: boolean;
 }) {
-  const [hours, setHours] = useState(entry ? String(Math.floor(entry.minutes / 60)) : "1");
-  const [minutes, setMinutes] = useState(String((entry?.minutes ?? 0) % 60));
+  const [lapses, setLapses] = useState<LapseInfo[]>(entry?.lapses ?? []);
+  // The time fields hold what isn't covered by a Lapse.
+  const untracked = entry ? entry.minutes - lapseMinutes(entry.lapses) : null;
+  const [typedHours, setHours] = useState(untracked === null ? null : String(Math.floor(untracked / 60)));
+  const [minutes, setMinutes] = useState(String((untracked ?? 0) % 60));
+  // A new entry suggests 1 h, until a Lapse fills in the time.
+  const hours = typedHours ?? (lapses.length > 0 ? "0" : "1");
   const [body, setBody] = useState(entry?.body ?? "");
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [existing, setExisting] = useState(entry?.photos ?? []);
@@ -86,12 +105,22 @@ export function ComposerForm({
   const uploaded = useRef(new Map<File, string>());
 
   const fe = state.fieldErrors ?? {};
-  const total = (Number(hours) || 0) * 60 + Number(minutes);
+  const tracked = lapseMinutes(lapses);
+  const total = tracked + (Number(hours) || 0) * 60 + Number(minutes);
   const timeOk = total >= MIN_ENTRY_MINUTES;
   const bodyLen = body.trim().length;
   const photoCount = existing.length + files.length;
   const tooManyFiles = photoCount > MAX_PHOTOS;
   const busy = pending || uploading !== null;
+
+  // Connecting Lapse leaves the page. Bring back the notes afterwards.
+  useEffect(() => {
+    if (entry || !lapseResult) return;
+    const draft = sessionStorage.getItem(draftKey(projectId));
+    if (!draft) return;
+    sessionStorage.removeItem(draftKey(projectId));
+    startTransition(() => setBody((typed) => typed || draft));
+  }, [entry, lapseResult, projectId]);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -148,12 +177,25 @@ export function ComposerForm({
         </span>
       </div>
 
+      <LapsePicker
+        projectId={projectId}
+        status={lapse}
+        result={lapseResult}
+        attached={entry?.lapses ?? []}
+        selected={lapses}
+        onChange={setLapses}
+        onLeave={entry ? undefined : () => sessionStorage.setItem(draftKey(projectId), body)}
+        disabled={busy}
+        error={fe.lapses}
+      />
+
       <Field
-        label="Time spent"
+        label={lapses.length > 0 ? "Extra time without a Lapse" : "Time spent"}
         htmlFor={`${prefix}-hours`}
         hint={
           <span className="font-mono tabular-nums">
             = {formatHoursExact(total / 60)}
+            {lapses.length > 0 && ` in total, ${formatDuration(tracked * 60)} from Lapses`}
             {!timeOk && ` · Log at least ${MIN_ENTRY_MINUTES} minutes.`}
           </span>
         }

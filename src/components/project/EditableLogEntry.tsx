@@ -4,12 +4,16 @@ import { useActionState, useState, type ReactNode } from "react";
 import { deleteLogEntry, updateLogEntry } from "@/app/(workspace)/projects/actions";
 import type { LogEntryState } from "@/app/(workspace)/projects/form-state";
 import { Button } from "@/components/ui/Button";
-import type { LogEntry } from "@/lib/db/schema";
+import type { EntryWithLapses, LapseStatus } from "@/lib/lapse-time";
 import { ComposerForm } from "./FlightLogComposer";
 
-export function EditableLogEntry({ entry, children }: { entry: LogEntry; children: ReactNode }) {
+export function EditableLogEntry({ entry, lapse, children }: {
+  entry: EntryWithLapses;
+  lapse: LapseStatus;
+  children: ReactNode;
+}) {
   const [mode, setMode] = useState<"read" | "edit" | "delete">("read");
-  if (mode === "edit") return <EditForm entry={entry} onDone={() => setMode("read")} />;
+  if (mode === "edit") return <EditForm entry={entry} lapse={lapse} onDone={() => setMode("read")} />;
 
   return (
     <>
@@ -33,14 +37,14 @@ export function EditableLogEntry({ entry, children }: { entry: LogEntry; childre
   );
 }
 
-function EditForm({ entry, onDone }: { entry: LogEntry; onDone: () => void }) {
+function EditForm({ entry, lapse, onDone }: { entry: EntryWithLapses; lapse: LapseStatus; onDone: () => void }) {
   const [state, formAction, pending] = useActionState(async (prev: LogEntryState, data: FormData) => {
     const result = await updateLogEntry(prev, data);
     if (result.savedId) onDone();
     return result;
   }, {});
   return (
-    <ComposerForm projectId={entry.projectId} phase={entry.phase} entry={entry}
+    <ComposerForm projectId={entry.projectId} phase={entry.phase} entry={entry} lapse={lapse}
       state={state} formAction={formAction} pending={pending} onCancel={onDone} />
   );
 }

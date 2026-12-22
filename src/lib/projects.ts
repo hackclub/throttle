@@ -6,6 +6,7 @@ import { getDb } from "@/lib/db";
 import { displayNameSql } from "@/lib/db/names";
 import {
   logEntries,
+  logEntryLapses,
   projects,
   reviews,
   submissions,
@@ -16,6 +17,7 @@ import {
   type Submission,
   type User,
 } from "@/lib/db/schema";
+import type { EntryWithLapses, LapseInfo } from "@/lib/lapse-time";
 import { OPEN_STATUSES, isClosed, isInReview } from "@/lib/status";
 
 export type ProjectSummary = Project & { designMinutes: number; buildMinutes: number };
@@ -30,7 +32,7 @@ export type ProjectDetail = {
   project: Project;
   owner: ProjectOwner;
   /** Newest first. */
-  entries: LogEntry[];
+  entries: EntryWithLapses[];
   /** Newest first. */
   submissions: Submission[];
   /** Newest first. */
@@ -179,6 +181,29 @@ export async function loggedDaysForUser(userId: string): Promise<LoggedDay[]> {
     .orderBy(day);
 }
 
+/** A project's journal, newest first, with the Lapses on each entry. */
+export async function listEntries(projectId: string): Promise<EntryWithLapses[]> {
+  const db = await getDb();
+  const [entries, lapses] = await Promise.all([
+    db
+      .select()
+      .from(logEntries)
+      .where(eq(logEntries.projectId, projectId))
+      .orderBy(desc(logEntries.createdAt)),
+    db
+      .select({ lapse: logEntryLapses })
+      .from(logEntryLapses)
+      .innerJoin(logEntries, eq(logEntryLapses.entryId, logEntries.id))
+      .where(eq(logEntries.projectId, projectId))
+      .orderBy(logEntryLapses.recordedAt),
+  ]);
+  const byEntry = new Map<string, LapseInfo[]>();
+  for (const { lapse: { entryId, ...lapse } } of lapses) {
+    byEntry.set(entryId, [...(byEntry.get(entryId) ?? []), lapse]);
+  }
+  return entries.map((e) => ({ ...e, lapses: byEntry.get(e.id) ?? [] }));
+}
+
 /**
  * Everything the project workspace needs. Deduplicated per request. Also finds
  * a project by its old long id, so check project.id if the URL matters.
@@ -199,11 +224,7 @@ export const getProject = cache(async (idOrLegacyId: string): Promise<ProjectDet
   const { id } = head.project;
 
   const [entryRows, submissionRows, reviewRows] = await Promise.all([
-    db
-      .select()
-      .from(logEntries)
-      .where(eq(logEntries.projectId, id))
-      .orderBy(desc(logEntries.createdAt)),
+    listEntries(id),
     db
       .select()
       .from(submissions)

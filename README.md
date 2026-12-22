@@ -66,6 +66,12 @@ docker build -t throttle .
 docker run -p 3000:3000 --env-file .env.production throttle
 ```
 
+## Lapse
+
+Makers can connect [Lapse](https://lapse.hackclub.com) and attach timelapses to journal entries. The recorded time is added to the entry's hours, and each Lapse can only be used once.
+
+Register an app at <https://lapse.hackclub.com/developer/apps> with the `timelapse:read` scope and the redirect URI `<APP_URL>/api/lapse/callback`, then set `LAPSE_CLIENT_ID` and `LAPSE_CLIENT_SECRET`. Without them the option is hidden. Changing the secret means makers have to connect again.
+
 ## File uploads
 
 Journal photos and flight videos are stored in one of three places:

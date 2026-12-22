@@ -1,17 +1,20 @@
 import { EditableLogEntry } from "./EditableLogEntry";
+import { LapseList } from "./LapseList";
 import { Markdown } from "@/components/Markdown";
-import type { LogEntry } from "@/lib/db/schema";
 import { formatDate } from "@/lib/format";
+import type { EntryWithLapses, LapseStatus } from "@/lib/lapse-time";
 import { formatHoursExact, minutesToHours } from "@/lib/tiers";
 
 type Props = {
   /** Newest first. */
-  entries: LogEntry[];
+  entries: EntryWithLapses[];
   /** Entry ids the viewer may delete. */
   deletable: ReadonlySet<string>;
+  /** Whether Lapses can be attached when editing. */
+  lapse?: LapseStatus;
 };
 
-export function FlightLogFeed({ entries, deletable }: Props) {
+export function FlightLogFeed({ entries, deletable, lapse = "off" }: Props) {
   if (entries.length === 0) {
     return (
       <div className="rounded-lg border border-line bg-white px-5 py-10 text-center text-sm text-hc-dark/80">
@@ -62,12 +65,14 @@ export function FlightLogFeed({ entries, deletable }: Props) {
                 ))}
               </ul>
             )}
+
+            <LapseList lapses={entry.lapses} />
           </>
         );
         return (
           <li key={entry.id} className="px-5 py-5">
             {deletable.has(entry.id) ? (
-              <EditableLogEntry entry={entry}>{content}</EditableLogEntry>
+              <EditableLogEntry entry={entry} lapse={lapse}>{content}</EditableLogEntry>
             ) : content}
           </li>
         );

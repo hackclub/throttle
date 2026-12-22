@@ -18,6 +18,7 @@ import { StatusPill, TierPill } from "@/components/ui/Pill";
 import { requireUser } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
 import { repoEditHref } from "@/lib/submissions";
+import { lapseStatus } from "@/lib/lapse";
 import {
   canDeleteEntry,
   canDeleteProject,
@@ -88,9 +89,12 @@ async function Workspace({ params, searchParams }: Props) {
   const tab = parseTab(query.tab);
   const editParam = Array.isArray(query.edit) ? query.edit[0] : query.edit;
 
-  const [approvedDesign, approvedFlight] = await Promise.all([
+  const lapseResult = query.lapse === "connected" || query.lapse === "failed" ? query.lapse : undefined;
+
+  const [approvedDesign, approvedFlight, lapse] = await Promise.all([
     latestApprovedReview(project.id, "design"),
     latestApprovedReview(project.id, "flight"),
+    lapseStatus(user.id),
   ]);
 
   const minutes = minutesByPhase(entries);
@@ -197,9 +201,14 @@ async function Workspace({ params, searchParams }: Props) {
           {tab === "log" && (
             <>
               {showComposer && (
-                <FlightLogComposer projectId={project.id} phase={logPhaseFor(project.status)} />
+                <FlightLogComposer
+                  projectId={project.id}
+                  phase={logPhaseFor(project.status)}
+                  lapse={lapse}
+                  lapseResult={lapseResult}
+                />
               )}
-              <FlightLogFeed entries={entries} deletable={deletable} />
+              <FlightLogFeed entries={entries} deletable={deletable} lapse={lapse} />
             </>
           )}
 
