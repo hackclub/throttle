@@ -14,6 +14,16 @@ export const STATUS_LABEL: Record<ProjectStatus, string> = {
   rejected: "Rejected",
 };
 
+/**
+ * What visitors see. Being sent back is between the maker and the reviewer, so
+ * it shows as still working on it.
+ */
+export function publicStatus(status: ProjectStatus): ProjectStatus {
+  if (status === "design_returned") return "drafting";
+  if (status === "flight_returned") return "parts_funded";
+  return status;
+}
+
 export const STEPS = [
   "Drafting",
   "Design review",

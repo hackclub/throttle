@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { BomPanel, BomSkeleton } from "@/components/project/BomPanel";
 import { DeleteProjectControl } from "@/components/project/DeleteProjectControl";
@@ -10,12 +11,13 @@ import { FlightLogFeed } from "@/components/project/FlightLogFeed";
 import { FlightStepper } from "@/components/project/FlightStepper";
 import { GrantReadout } from "@/components/project/GrantReadout";
 import { NextStep, NextStepSkeleton } from "@/components/project/NextStep";
+import { ShareBar } from "@/components/project/ShareBar";
 import { ProjectTabs, parseTab } from "@/components/project/ProjectTabs";
 import { SubmissionsList } from "@/components/project/SubmissionsList";
 import { RepoLinkEditor } from "@/components/project/RepoLinkEditor";
 import { REPO_EDITABLE_STATUSES } from "@/app/(workspace)/projects/form-state";
 import { StatusPill, TierPill } from "@/components/ui/Pill";
-import { requireUser } from "@/lib/auth/session";
+import { getCurrentUser } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
 import { repoEditHref } from "@/lib/submissions";
 import { lapseStatus } from "@/lib/lapse";
@@ -24,31 +26,42 @@ import {
   canDeleteProject,
   canEditDetails,
   canEdit,
-  canView,
+  canViewLapses,
+  canViewPrivate,
   getProject,
   latestApprovedReview,
   minutesByPhase,
+  withoutLapses,
 } from "@/lib/projects";
-import { isInReview, logPhaseFor, type ProjectStatus } from "@/lib/status";
-
-export const metadata: Metadata = { title: "Aircraft · Throttle" };
+import { isInReview, logPhaseFor, publicStatus, type ProjectStatus } from "@/lib/status";
 
 type Props = {
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-// The back link prerenders into the shell; everything that needs the session,
-// params or searchParams streams in behind the boundary.
+/** Names the aircraft when its link is pasted in Slack and the like. */
+export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
+  await connection();
+  const detail = await getProject((await params).id);
+  if (!detail) return { title: "Aircraft · Throttle" };
+  const { project, owner } = detail;
+  const title = `${project.title} · Throttle`;
+  const description = project.pitch || `An aircraft by ${owner.name}, built with Throttle.`;
+  return {
+    title,
+    description,
+    openGraph: { title, description, type: "website", url: `/projects/${project.id}` },
+    // For sharing by link. Makers are teens, so keep their pages out of search.
+    robots: { index: false },
+  };
+}
+
+// Anyone can open this page, signed in or not. Visitors get the aircraft, its
+// journal and its BOM. Workspace() decides what else is shown and to whom.
 export default function ProjectPage({ params, searchParams }: Props) {
   return (
     <div className="logbook">
-      <Link
-        href="/hangar"
-        className="text-sm text-hc-muted transition-colors hover:text-hc-dark"
-      >
-        ← Hangar
-      </Link>
       <Suspense fallback={<WorkspaceSkeleton />}>
         <Workspace params={params} searchParams={searchParams} />
       </Suspense>
@@ -71,12 +84,16 @@ function WorkspaceSkeleton() {
 }
 
 async function Workspace({ params, searchParams }: Props) {
-  const user = await requireUser();
+  await connection();
+  const user = await getCurrentUser();
   const { id } = await params;
   const detail = await getProject(id);
-  if (!detail || !canView(user, detail.project)) notFound();
+  if (!detail) notFound();
 
-  const { project, entries, submissions, reviews } = detail;
+  const { project, owner, submissions, reviews } = detail;
+  const isPublic = !canViewPrivate(user, project);
+  const isOwner = user?.id === project.ownerId;
+  const entries = canViewLapses(user, project) ? detail.entries : withoutLapses(detail.entries);
   const query = await searchParams;
   if (project.id !== id) {
     // An old link with the long id. Send it to the numbered one, tab and all.
@@ -86,7 +103,7 @@ async function Workspace({ params, searchParams }: Props) {
     }
     redirect(`/projects/${project.id}${params.size ? `?${params}` : ""}`);
   }
-  const tab = parseTab(query.tab);
+  const tab = parseTab(query.tab, isPublic);
   const editParam = Array.isArray(query.edit) ? query.edit[0] : query.edit;
 
   const lapseResult = query.lapse === "connected" || query.lapse === "failed" ? query.lapse : undefined;
@@ -94,36 +111,59 @@ async function Workspace({ params, searchParams }: Props) {
   const [approvedDesign, approvedFlight, lapse] = await Promise.all([
     latestApprovedReview(project.id, "design"),
     latestApprovedReview(project.id, "flight"),
-    lapseStatus(user.id),
+    user && isOwner ? lapseStatus(user.id) : ("off" as const),
   ]);
 
   const minutes = minutesByPhase(entries);
-  const editable = canEdit(user, project);
-  const detailsEditable = canEditDetails(user, project);
+  const editable = user !== null && canEdit(user, project);
+  const detailsEditable = user !== null && canEditDetails(user, project);
   const editingDetails = detailsEditable && editParam === "details";
   const showComposer = editable && !isInReview(project.status);
   const deletable = new Set(
-    entries.filter((e) => canDeleteEntry(user, project, e)).map((e) => e.id),
+    entries.filter((e) => user && canDeleteEntry(user, project, e)).map((e) => e.id),
   );
   const repoEditable =
     editable && (REPO_EDITABLE_STATUSES as readonly ProjectStatus[]).includes(project.status);
   const showRepo = project.repoUrl !== null || repoEditable;
   const openRepoForm = repoEditable && editParam === "repo";
 
+  const rejected = project.status === "rejected";
+  const shownStatus = isPublic ? publicStatus(project.status) : project.status;
+
   return (
     <>
+      {!isPublic && (
+        <Link
+          href="/hangar"
+          className="text-sm text-hc-muted transition-colors hover:text-hc-dark"
+        >
+          ← Hangar
+        </Link>
+      )}
       <header className="mt-3">
         <h1 className="text-3xl font-bold tracking-tight break-words">{project.title}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-hc-dark/80">
+          {isPublic && (
+            <>
+              <span>By {owner.name}</span>
+              <span aria-hidden className="text-hc-muted">
+                ·
+              </span>
+            </>
+          )}
           <span>{CATEGORY_LABEL[project.category]}</span>
           <span aria-hidden className="text-hc-muted">
             ·
           </span>
           <TierPill tier={project.tier} />
-          <span aria-hidden className="text-hc-muted">
-            ·
-          </span>
-          <StatusPill status={project.status} />
+          {!(isPublic && rejected) && (
+            <>
+              <span aria-hidden className="text-hc-muted">
+                ·
+              </span>
+              <StatusPill status={shownStatus} />
+            </>
+          )}
           {detailsEditable && !editingDetails && (
             <>
               <span aria-hidden className="text-hc-muted">
@@ -156,6 +196,7 @@ async function Workspace({ params, searchParams }: Props) {
         {project.pitch && (
           <p className="mt-3 max-w-2xl text-hc-dark/80">{project.pitch}</p>
         )}
+        {isOwner && <ShareBar projectId={project.id} rejected={rejected} />}
       </header>
 
       {editingDetails && (
@@ -164,19 +205,21 @@ async function Workspace({ params, searchParams }: Props) {
           <NewProjectForm project={{
             id: project.id, title: project.title, category: project.category, tier: project.tier, pitch: project.pitch,
           }} />
-          {canDeleteProject(user, project, submissions.length) && (
+          {user && canDeleteProject(user, project, submissions.length) && (
             <DeleteProjectControl projectId={project.id} title={project.title} entries={entries.length}
               minutes={minutes.design + minutes.build} />
           )}
         </section>
       )}
 
-      <div className="mt-6">
-        <FlightStepper status={project.status} />
-      </div>
+      {!(isPublic && rejected) && (
+        <div className="mt-6">
+          <FlightStepper status={shownStatus} />
+        </div>
+      )}
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-3">
-        <aside className="space-y-4 lg:sticky lg:top-6 lg:col-start-3 lg:row-start-1">
+      <div className={isPublic ? "mt-6" : "mt-6 grid items-start gap-6 lg:grid-cols-3"}>
+        {!isPublic && <aside className="space-y-4 lg:sticky lg:top-6 lg:col-start-3 lg:row-start-1">
           <GrantReadout
             project={project}
             designMinutes={minutes.design}
@@ -193,10 +236,10 @@ async function Workspace({ params, searchParams }: Props) {
               canAct={editable}
             />
           </Suspense>
-        </aside>
+        </aside>}
 
         <div className="min-w-0 space-y-5 lg:col-span-2 lg:col-start-1 lg:row-start-1">
-          <ProjectTabs projectId={project.id} active={tab} />
+          <ProjectTabs projectId={project.id} active={tab} isPublic={isPublic} />
 
           {tab === "log" && (
             <>
@@ -208,7 +251,13 @@ async function Workspace({ params, searchParams }: Props) {
                   lapseResult={lapseResult}
                 />
               )}
-              <FlightLogFeed entries={entries} deletable={deletable} lapse={lapse} />
+              {isPublic && (rejected || entries.length === 0) ? (
+                <div className="rounded-lg border border-line bg-white px-5 py-10 text-center text-sm text-hc-dark/80">
+                  {rejected ? "This journal isn't public." : "Nothing logged yet."}
+                </div>
+              ) : (
+                <FlightLogFeed entries={entries} deletable={deletable} lapse={lapse} />
+              )}
             </>
           )}
 

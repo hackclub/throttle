@@ -40,10 +40,10 @@ export async function BomPanel({ repoUrl, editRepoHref }: Props) {
     return (
       <div className={`${panel} px-5 py-10 text-center text-sm`}>
         {bom.error === "not_found" ? (
-          <p className="text-hc-dark/80">There&apos;s no bom.csv in the root of your repo yet.</p>
+          <p className="text-hc-dark/80">There&apos;s no bom.csv in the root of the repo yet.</p>
         ) : (
           <p className="text-hc-dark/80">
-            We found your bom.csv but couldn&apos;t read it. Make sure it&apos;s plain CSV with a
+            We found the bom.csv but couldn&apos;t read it. Make sure it&apos;s plain CSV with a
             header row.
           </p>
         )}

@@ -270,8 +270,30 @@ export async function latestApprovedReview(
 
 type Viewer = Pick<User, "id" | "role">;
 
-export function canView(user: Viewer, project: Pick<Project, "ownerId">): boolean {
-  return user.id === project.ownerId || user.role === "admin";
+/**
+ * The private parts of a project page: submissions, review feedback, grant and
+ * next steps. Everyone else, signed in or not, gets the public version.
+ */
+export function canViewPrivate(user: Viewer | null, project: Pick<Project, "ownerId">): boolean {
+  return user !== null && (user.id === project.ownerId || user.role === "admin");
+}
+
+/** Lapses are often unlisted, so only the owner, reviewers and admins see them. */
+export function canViewLapses(user: Viewer | null, project: Pick<Project, "ownerId">): boolean {
+  return canViewPrivate(user, project) || user?.role === "reviewer";
+}
+
+const LAPSE_LINK = String.raw`(?:https?:\/\/)?(?:[\w-]+\.)*lapse[\w-]*\.hackclub(?:-assets)?\.com[^\s)<>\]]*`;
+const MARKDOWN_LAPSE_LINK = new RegExp(String.raw`\[([^\]]*)\]\(\s*<?${LAPSE_LINK}[^)]*\)`, "gi");
+const BARE_LAPSE_LINK = new RegExp(LAPSE_LINK, "gi");
+
+/** Entries with their Lapses taken out, including links pasted into the notes. */
+export function withoutLapses(entries: EntryWithLapses[]): EntryWithLapses[] {
+  return entries.map((e) => ({
+    ...e,
+    lapses: [],
+    body: e.body.replace(MARKDOWN_LAPSE_LINK, "$1").replace(BARE_LAPSE_LINK, "(private Lapse)"),
+  }));
 }
 
 export function canEdit(user: Viewer, project: Pick<Project, "ownerId" | "status">): boolean {

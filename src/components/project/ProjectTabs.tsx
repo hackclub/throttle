@@ -9,15 +9,22 @@ export const TABS = [
 
 export type TabKey = (typeof TABS)[number]["key"];
 
-export function parseTab(value: string | string[] | undefined): TabKey {
+/** Submissions hold review feedback, so visitors don't get that tab. */
+const tabsFor = (isPublic: boolean) => TABS.filter((t) => !isPublic || t.key !== "submissions");
+
+export function parseTab(value: string | string[] | undefined, isPublic: boolean): TabKey {
   const v = Array.isArray(value) ? value[0] : value;
-  return TABS.some((t) => t.key === v) ? (v as TabKey) : "log";
+  return tabsFor(isPublic).find((t) => t.key === v)?.key ?? "log";
 }
 
-export function ProjectTabs({ projectId, active }: { projectId: string; active: TabKey }) {
+export function ProjectTabs({ projectId, active, isPublic }: {
+  projectId: string;
+  active: TabKey;
+  isPublic: boolean;
+}) {
   return (
     <nav aria-label="Project sections" className="flex gap-6 overflow-x-auto border-b border-line">
-      {TABS.map((t) => {
+      {tabsFor(isPublic).map((t) => {
         const current = t.key === active;
         return (
           <Link
