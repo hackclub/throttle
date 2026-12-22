@@ -6,6 +6,7 @@ import {
   integer,
   jsonb,
   pgEnum,
+  pgSequence,
   pgTable,
   primaryKey,
   real,
@@ -130,10 +131,16 @@ export const sessions = pgTable("sessions", {
   createdAt: createdAt(),
 });
 
+/** Hands out project ids: 1, 2, 3 and so on. */
+export const projectNumber = pgSequence("project_number");
+
 export const projects = pgTable(
   "projects",
   {
-    id: id(),
+    // A plain number, stored as text. It's what shows in the URL.
+    id: text("id").primaryKey().default(sql`nextval('project_number')::text`),
+    // The long id from before projects were numbered, so old links still work.
+    legacyId: text("legacy_id").unique(),
     ownerId: text("owner_id")
       .notNull()
       .references(() => users.id),
@@ -157,7 +164,7 @@ export const logEntries = pgTable("log_entries", {
   id: id(),
   projectId: text("project_id")
     .notNull()
-    .references(() => projects.id, { onDelete: "cascade" }),
+    .references(() => projects.id, { onDelete: "cascade", onUpdate: "cascade" }),
   authorId: text("author_id")
     .notNull()
     .references(() => users.id),
@@ -172,7 +179,7 @@ export const submissions = pgTable("submissions", {
   id: id(),
   projectId: text("project_id")
     .notNull()
-    .references(() => projects.id, { onDelete: "cascade" }),
+    .references(() => projects.id, { onDelete: "cascade", onUpdate: "cascade" }),
   kind: submissionKind("kind").notNull(),
   status: submissionStatus("status").default("pending").notNull(),
   data: jsonb("data")
@@ -190,7 +197,7 @@ export const reviews = pgTable("reviews", {
     .references(() => submissions.id),
   projectId: text("project_id")
     .notNull()
-    .references(() => projects.id),
+    .references(() => projects.id, { onUpdate: "cascade" }),
   reviewerId: text("reviewer_id")
     .notNull()
     .references(() => users.id),

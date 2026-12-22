@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BomPanel, BomSkeleton } from "@/components/project/BomPanel";
 import { DeleteProjectControl } from "@/components/project/DeleteProjectControl";
@@ -77,6 +77,14 @@ async function Workspace({ params, searchParams }: Props) {
 
   const { project, entries, submissions, reviews } = detail;
   const query = await searchParams;
+  if (project.id !== id) {
+    // An old link with the long id. Send it to the numbered one, tab and all.
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      for (const v of [value ?? []].flat()) params.append(key, v);
+    }
+    redirect(`/projects/${project.id}${params.size ? `?${params}` : ""}`);
+  }
   const tab = parseTab(query.tab);
   const editParam = Array.isArray(query.edit) ? query.edit[0] : query.edit;
 

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import { fetchBom, isBomError, type BomResult } from "@/lib/bom";
 import { getDb } from "@/lib/db";
 import { logEntries, projects, submissions, type LogEntry, type Project } from "@/lib/db/schema";
@@ -14,17 +14,25 @@ export const SUBMIT_FROM: Record<"design" | "flight", readonly ProjectStatus[]> 
 
 export type OwnProject = { project: Project; entries: LogEntry[] };
 
-/** The project and its entries, or null if it doesn't exist or isn't the user's. */
+/**
+ * The project and its entries, or null if it doesn't exist or isn't the user's.
+ * Old long ids work too.
+ */
 export async function loadOwnProject(projectId: string, userId: string): Promise<OwnProject | null> {
   if (!projectId) return null;
   const db = await getDb();
   const [project] = await db
     .select()
     .from(projects)
-    .where(and(eq(projects.id, projectId), eq(projects.ownerId, userId)))
+    .where(
+      and(
+        or(eq(projects.id, projectId), eq(projects.legacyId, projectId)),
+        eq(projects.ownerId, userId),
+      ),
+    )
     .limit(1);
   if (!project) return null;
-  const entries = await db.select().from(logEntries).where(eq(logEntries.projectId, projectId));
+  const entries = await db.select().from(logEntries).where(eq(logEntries.projectId, project.id));
   return { project, entries };
 }
 

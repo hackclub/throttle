@@ -1,7 +1,7 @@
 import "server-only";
 import { DETAILS_EDITABLE_STATUSES } from "@/app/(workspace)/projects/form-state";
 import { cache } from "react";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { displayNameSql } from "@/lib/db/names";
 import {
@@ -179,8 +179,11 @@ export async function loggedDaysForUser(userId: string): Promise<LoggedDay[]> {
     .orderBy(day);
 }
 
-/** Everything the project workspace needs. Deduplicated per request. */
-export const getProject = cache(async (id: string): Promise<ProjectDetail | null> => {
+/**
+ * Everything the project workspace needs. Deduplicated per request. Also finds
+ * a project by its old long id, so check project.id if the URL matters.
+ */
+export const getProject = cache(async (idOrLegacyId: string): Promise<ProjectDetail | null> => {
   const db = await getDb();
   const [head] = await db
     .select({
@@ -190,9 +193,10 @@ export const getProject = cache(async (id: string): Promise<ProjectDetail | null
     })
     .from(projects)
     .innerJoin(users, eq(projects.ownerId, users.id))
-    .where(eq(projects.id, id))
+    .where(or(eq(projects.id, idOrLegacyId), eq(projects.legacyId, idOrLegacyId)))
     .limit(1);
   if (!head) return null;
+  const { id } = head.project;
 
   const [entryRows, submissionRows, reviewRows] = await Promise.all([
     db

@@ -43,6 +43,13 @@
       "when": 1797454891633,
       "tag": "0005_slippery_shard",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797896631207,
+      "tag": "0006_project_numbers",
+      "breakpoints": true
     }
   ]
 }

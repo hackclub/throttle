@@ -26,7 +26,7 @@ async function Done({ searchParams }: Props) {
   const params = await searchParams;
   const kind = first(params.kind) === "flight" ? "flight" : "design";
   const projectId = first(params.project);
-  // Only ids we'd generate (UUIDs) make it into the link.
+  // Only things that look like a project id make it into the link.
   const href =
     projectId && /^[a-zA-Z0-9-]{1,64}$/.test(projectId) ? `/projects/${projectId}` : "/hangar";
 
