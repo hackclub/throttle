@@ -9,6 +9,7 @@ import type {
   DesignSubmissionData,
   FlightSubmissionData,
   LogEntry,
+  Project,
   Submission,
 } from "@/lib/db/schema";
 import { formatDate } from "@/lib/format";
@@ -19,9 +20,10 @@ import {
   FUEL_PER_HOUR,
   TIERS,
   formatHoursExact,
-  formatMultiplier,
   formatUSD,
+  fuelFor,
   isTier,
+  maxGrantCents,
   minutesToHours,
   rateCents,
   toTier,
@@ -34,6 +36,38 @@ const label = "text-xs font-medium text-hc-muted";
 function Empty({ children }: { children: ReactNode }) {
   return (
     <div className={cx(panel, "px-5 py-10 text-center text-sm text-hc-dark/70")}>{children}</div>
+  );
+}
+
+// ---- About ------------------------------------------------------------------
+
+/** What the aircraft is, so reviewers don't have to open the project page. */
+export function AboutProject({ project }: { project: Pick<Project, "title" | "pitch" | "coverUrl"> }) {
+  const pitch = project.pitch.trim();
+  return (
+    <section className={cx(panel, "grid gap-4 p-4 sm:grid-cols-[14rem_1fr]")}>
+      {project.coverUrl ? (
+        <a href={project.coverUrl} target="_blank" rel="noopener noreferrer" className="block">
+          {/* Uploads live on R2 or /public, at arbitrary sizes. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={project.coverUrl}
+            alt={`Cover image of ${project.title}`}
+            className="aspect-video w-full rounded-lg border border-line object-cover"
+          />
+        </a>
+      ) : (
+        <div className="flex aspect-video items-center justify-center rounded-lg border border-line bg-mist text-xs text-hc-muted">
+          No cover image
+        </div>
+      )}
+      <div className="min-w-0 space-y-1">
+        <h2 className={label}>Description</h2>
+        <p className={cx("text-sm break-words whitespace-pre-line", pitch ? "text-hc-dark" : "text-hc-muted")}>
+          {pitch || "None"}
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -138,6 +172,13 @@ export function SubmissionPanel({ submission }: { submission: Submission }) {
     const d = submission.data as DesignSubmissionData;
     return (
       <dl className={cx(panel, "divide-y divide-line")}>
+        <Spec name="Total cost">
+          {d.costCents === undefined ? (
+            <span className="text-hc-muted">Not asked when this was sent</span>
+          ) : (
+            <span className="font-mono tabular-nums">{formatUSD(d.costCents)}</span>
+          )}
+        </Spec>
         {d.weightGrams !== undefined && (
           <Spec name="All-up weight">
             <span className="font-mono tabular-nums">{d.weightGrams.toLocaleString("en-US")} g</span>
@@ -243,17 +284,29 @@ function Equation({ review }: { review: HistoryReview }) {
   const tierValue = reviewedTier(review);
   if (!isTier(tierValue)) return null;
   const tier = toTier(tierValue);
+  // The saved amount always wins. The working is only shown when it adds up, so
+  // reviews from before a rate change don't show a wrong sum.
   if (review.kind === "design") {
+    const max = maxGrantCents(hours, tier);
+    const sum = `${formatHoursExact(hours)} × ${formatUSD(rateCents(tier))}`;
     return (
       <>
-        {formatHoursExact(hours)} × {formatUSD(rateCents(tier))} ={" "}
+        {review.grantCents === max && `${sum} = `}
         <span className="font-bold">{formatUSD(review.grantCents)}</span>
+        {review.unusedHours > 0 && (
+          <span className="text-hc-muted">
+            {" "}
+            of {formatUSD(max)} ({sum}), {formatHoursExact(review.unusedHours)} unused
+          </span>
+        )}
       </>
     );
   }
+  const unused = review.unusedHours;
   return (
     <>
-      {formatHoursExact(hours)} × {FUEL_PER_HOUR} × {formatMultiplier(tier)} ={" "}
+      {review.fuel === fuelFor(hours + unused) &&
+        `${unused > 0 ? `(${formatHoursExact(hours)} + ${formatHoursExact(unused)} unused)` : formatHoursExact(hours)} × ${FUEL_PER_HOUR} = `}
       <Fuel amount={review.fuel} />
     </>
   );

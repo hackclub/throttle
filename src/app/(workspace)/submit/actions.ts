@@ -20,6 +20,14 @@ import { rawFileUrl } from "@/lib/github";
 import { notifySubmitted } from "@/lib/slack-notify";
 import type { ProjectStatus } from "@/lib/status";
 import {
+  formatHoursExact,
+  formatUSD,
+  maxGrantCents,
+  minutesToHours,
+  parseUSDCents,
+  toTier,
+} from "@/lib/tiers";
+import {
   NO_REPO_MESSAGE,
   SUBMIT_FROM,
   designChecks,
@@ -29,6 +37,7 @@ import {
 } from "@/lib/submissions";
 import { isUploadUrl } from "@/lib/upload-rules";
 import {
+  COST_MESSAGE,
   MAX_LEARNED_CHARS,
   MIN_LEARNED_CHARS,
   type FieldErrors,
@@ -107,12 +116,27 @@ export async function submitDesign(_prev: SubmitState, formData: FormData): Prom
     return { error: "There's already a submission waiting for a reviewer." };
   }
 
+  const { tier } = parsed.data;
+  const costCents = parseUSDCents(str(formData, "cost"));
+  if (costCents === null) return { fieldErrors: { cost: COST_MESSAGE } };
+  const hours = minutesToHours(checks.minutes);
+  const maxCents = maxGrantCents(hours, toTier(tier));
+  if (costCents > maxCents) {
+    return {
+      fieldErrors: {
+        cost: `With ${formatHoursExact(hours)} at Tier ${tier}, the most you can ask for is ${formatUSD(maxCents)}.`,
+      },
+    };
+  }
+
   // The BOM is optional. Link it for the reviewer if it's there.
   const bom = await fetchBom(project.repoUrl);
   const hasBom = !isBomError(bom) || bom.error === "unreadable";
 
-  const { tier } = parsed.data;
-  const data: DesignSubmissionData = hasBom ? { bomUrl: rawFileUrl(checks.repo, "bom.csv") } : {};
+  const data: DesignSubmissionData = {
+    costCents,
+    ...(hasBom ? { bomUrl: rawFileUrl(checks.repo, "bom.csv") } : {}),
+  };
 
   if (!(await lockForReview(project.id, user.id, SUBMIT_FROM.design, "design_review", tier))) {
     return { error: "This aircraft can't go to Design Review right now." };
@@ -142,6 +166,7 @@ export async function submitDesign(_prev: SubmitState, formData: FormData): Prom
     tier,
     previousTier: project.tier,
     designMinutes: checks.minutes,
+    costCents,
   });
 
   after(() => notifySubmitted(submissionId));

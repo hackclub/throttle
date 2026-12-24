@@ -16,14 +16,7 @@ import {
   loadOwnProject,
   repoEditHref,
 } from "@/lib/submissions";
-import {
-  formatHoursExact,
-  formatUSD,
-  grantCents,
-  minutesToHours,
-  rateCents,
-  toTier,
-} from "@/lib/tiers";
+import { formatHoursExact, minutesToHours, toTier } from "@/lib/tiers";
 
 export const metadata: Metadata = { title: "Design Review · Throttle" };
 
@@ -105,7 +98,7 @@ async function DesignSubmit({ searchParams }: Props) {
     {
       ok: checks.minutes > 0,
       label: "Design hours",
-      value: `${formatHoursExact(hours)} × ${formatUSD(rateCents(tier))} = ${formatUSD(grantCents(hours, tier))}`,
+      value: formatHoursExact(hours),
     },
   ];
 
@@ -132,7 +125,7 @@ async function DesignSubmit({ searchParams }: Props) {
       <h1 className="mt-3 text-2xl font-bold">Design Review</h1>
       <p className="mt-1 text-hc-dark/70">
         Show a reviewer what you&apos;re planning to build. If they approve it, you get an HCB grant
-        for parts worth your design hours × your tier rate.
+        for your parts, and fuel for any design hours the grant doesn&apos;t use.
       </p>
 
       <h2 className="mt-8 mb-2 text-sm text-hc-muted">Checklist</h2>

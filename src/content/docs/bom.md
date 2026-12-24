@@ -36,9 +36,9 @@ Throttle works out qty × unit price for each row, adds them up and shows the to
 
 ## How it relates to your grant
 
-Your grant is your **approved design hours × your tier rate**. The BOM total doesn't change it. See [Tier rates](/docs/tiers).
+Your grant is the **total cost you enter when you submit**, up to your approved design hours × your tier rate. The BOM should back that number up. See [Tier rates](/docs/tiers).
 
-Reviewers use the BOM to check that the plan holds up: the parts match the design and nothing on the list is out of scope. If your parts cost more than your grant, you cover the difference. If they cost less, you keep the difference for other parts.
+Reviewers use the BOM to check that the plan holds up: the parts match the design and nothing on the list is out of scope. If your parts cost more than your grant, you cover the difference. If they cost less, the design hours you didn't use turn into fuel.
 
 ## Tips
 

@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type ReactNode,
   type Ref,
 } from "react";
 import { decide } from "@/app/(workspace)/admin/reviews/actions";
@@ -24,11 +25,10 @@ import {
   FUEL_PER_HOUR,
   TIERS,
   formatHoursExact,
-  formatMultiplier,
   formatRate,
   formatUSD,
   fuelFor,
-  grantCents,
+  grantFor,
   rateCents,
   type Tier,
 } from "@/lib/tiers";
@@ -68,29 +68,82 @@ type Props = {
   kind: "design" | "flight";
   hoursSubmitted: number;
   projectTier: Tier;
+  /** Design only: what the maker says it costs. Missing on older submissions. */
+  costCents?: number;
+  /** Flight only: design hours the grant didn't use, which turn into fuel now. */
+  unusedHours: number;
 };
 
 const initial: DecideState = {};
 
-/** Pure tiers.ts maths, rendered as an equation (plain text, for the confirm dialog). */
-export function resultLine(kind: "design" | "flight", hours: number, tier: Tier): string {
-  return kind === "design"
-    ? `${formatHoursExact(hours)} × ${formatUSD(rateCents(tier))} = ${formatUSD(grantCents(hours, tier))}`
-    : `${formatHoursExact(hours)} × ${FUEL_PER_HOUR} × ${formatMultiplier(tier)} = ${fuelFor(hours, tier).toLocaleString("en-US")} fuel`;
+type Payout = Pick<Props, "kind" | "costCents" | "unusedHours"> & { hours: number; tier: Tier };
+
+/** What approving pays, as plain text for the confirm dialog. */
+function payoutLine({ kind, hours, tier, costCents, unusedHours }: Payout): string {
+  if (kind === "flight") {
+    return `${fuelFor(hours + unusedHours).toLocaleString("en-US")} fuel`;
+  }
+  const grant = grantFor(hours, tier, costCents);
+  const fuel = fuelFor(grant.unusedHours);
+  return `${formatUSD(grant.cents)} grant${fuel ? `, then ${fuel.toLocaleString("en-US")} fuel after Build Review` : ""}`;
 }
 
-/** The same equation for the page, with the fuel can in place of the word "fuel". */
-function ResultLine({ kind, hours, tier }: { kind: "design" | "flight"; hours: number; tier: Tier }) {
-  if (kind === "design") return <>{resultLine(kind, hours, tier)}</>;
+/** The same for the page, with the working shown. */
+function PayoutRows({ kind, hours, tier, costCents, unusedHours }: Payout) {
+  if (kind === "flight") {
+    return (
+      <>
+        <Row label="Build hours">{formatHoursExact(hours)}</Row>
+        {unusedHours > 0 && (
+          <Row label="Unused design hours">{formatHoursExact(unusedHours)}</Row>
+        )}
+        <Row label={`Fuel if approved (${FUEL_PER_HOUR} / h)`} strong>
+          <Fuel amount={fuelFor(hours + unusedHours)} />
+        </Row>
+      </>
+    );
+  }
+  const grant = grantFor(hours, tier, costCents);
   return (
     <>
-      {formatHoursExact(hours)} × {FUEL_PER_HOUR} × {formatMultiplier(tier)} ={" "}
-      <Fuel amount={fuelFor(hours, tier)} />
+      <Row label="Cost they entered">
+        {costCents === undefined ? "None" : formatUSD(costCents)}
+      </Row>
+      <Row label={`Most they can get (${formatHoursExact(hours)} × ${formatUSD(rateCents(tier))})`}>
+        {formatUSD(grant.maxCents)}
+      </Row>
+      <Row label="Grant if approved" strong>
+        {formatUSD(grant.cents)}
+      </Row>
+      {grant.unusedHours > 0 && (
+        <Row label={`Unused ${formatHoursExact(grant.unusedHours)}, after Build Review`}>
+          <Fuel amount={fuelFor(grant.unusedHours)} />
+        </Row>
+      )}
     </>
   );
 }
 
-export function DecisionPanel({ ref, submissionId, kind, hoursSubmitted, projectTier }: Props) {
+function Row({ label, strong, children }: { label: string; strong?: boolean; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="text-xs text-hc-muted">{label}</dt>
+      <dd className={cx("font-mono text-sm tabular-nums text-hc-dark", strong && "font-bold")}>
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+export function DecisionPanel({
+  ref,
+  submissionId,
+  kind,
+  hoursSubmitted,
+  projectTier,
+  costCents,
+  unusedHours,
+}: Props) {
   const [state, formAction, pending] = useActionState(decide, initial);
   const [override, setOverride] = useState("");
   const [tier, setTier] = useState<Tier>(projectTier);
@@ -107,7 +160,8 @@ export function DecisionPanel({ ref, submissionId, kind, hoursSubmitted, project
     overrideNum === null ||
     (Number.isFinite(overrideNum) && overrideNum >= 0 && overrideNum <= MAX_OVERRIDE_HOURS);
   const hours = overrideNum !== null && overrideValid ? overrideNum : hoursSubmitted;
-  const line = resultLine(kind, hours, tier);
+  const payout: Payout = { kind, hours, tier, costCents, unusedHours };
+  const line = payoutLine(payout);
 
   const fe = { ...state.fieldErrors, ...localErrors };
 
@@ -192,31 +246,32 @@ export function DecisionPanel({ ref, submissionId, kind, hoursSubmitted, project
         </Field>
       </div>
 
-      <Field label="Tier (override)" htmlFor="tier" error={fe.tier}>
-        <Select
-          id="tier"
-          name="tier"
-          value={tier}
-          onChange={(e) => setTier(Number(e.target.value) as Tier)}
-          invalid={!!fe.tier}
-        >
-          {TIER_KEYS.map((t) => (
-            <option key={t} value={t}>
-              {TIERS[t].name} · {kind === "design" ? formatRate(t) : `× ${formatMultiplier(t)}`}
-              {t === projectTier ? " (project)" : ""}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      {/* The tier sets the grant. Fuel is the same for every tier. */}
+      {kind === "design" && (
+        <Field label="Tier (override)" htmlFor="tier" error={fe.tier}>
+          <Select
+            id="tier"
+            name="tier"
+            value={tier}
+            onChange={(e) => setTier(Number(e.target.value) as Tier)}
+            invalid={!!fe.tier}
+          >
+            {TIER_KEYS.map((t) => (
+              <option key={t} value={t}>
+                {TIERS[t].name} · {formatRate(t)}
+                {t === projectTier ? " (project)" : ""}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
 
-      <div className="rounded-lg border border-line bg-mist px-3 py-2.5">
-        <p className="text-xs font-medium text-hc-muted">
-          {kind === "design" ? "Grant if approved" : "Fuel if approved"}
-        </p>
-        <p className="mt-1 font-mono text-sm tabular-nums text-hc-dark" aria-live="polite">
-          <ResultLine kind={kind} hours={hours} tier={tier} />
-        </p>
-      </div>
+      <dl
+        className="space-y-1.5 rounded-lg border border-line bg-mist px-3 py-2.5"
+        aria-live="polite"
+      >
+        <PayoutRows {...payout} />
+      </dl>
 
       <fieldset className="space-y-1.5">
         <legend className="mb-1.5 text-sm font-medium text-hc-dark">Reviewer checklist</legend>

@@ -28,21 +28,44 @@ export const TIERS = {
 
 export type Tier = keyof typeof TIERS;
 
+/** The same for every tier. */
 export const FUEL_PER_HOUR = 10;
-
-export const FUEL_MULTIPLIER: Record<Tier, number> = { 1: 1.0, 2: 1.1, 3: 1.2 };
 
 export function isTier(value: unknown): value is Tier {
   return value === 1 || value === 2 || value === 3;
 }
 
-/** Hourly rate (USD) times hours, in whole cents. */
-export function grantCents(hours: number, tier: Tier): number {
+/** The most these hours can pay: hourly rate (USD) times hours, in whole cents. */
+export function maxGrantCents(hours: number, tier: Tier): number {
   return Math.round(hours * TIERS[tier].rate * 100);
 }
 
-export function fuelFor(hours: number, tier: Tier): number {
-  return Math.round(hours * FUEL_PER_HOUR * FUEL_MULTIPLIER[tier]);
+export type Grant = {
+  /** What the hours could pay. */
+  maxCents: number;
+  /** What the maker gets: the project's cost, but never more than maxCents. */
+  cents: number;
+  /** Design hours the grant didn't use. They turn into fuel after Build Review. */
+  unusedHours: number;
+};
+
+/** Submissions from before makers entered a cost have none, and get the maximum. */
+export function grantFor(hours: number, tier: Tier, costCents?: number): Grant {
+  const maxCents = maxGrantCents(hours, tier);
+  const cents = Math.min(costCents ?? maxCents, maxCents);
+  const unused = cents === maxCents ? 0 : hours - cents / rateCents(tier);
+  return { maxCents, cents, unusedHours: Math.max(0, Math.round(unused * 100) / 100) };
+}
+
+/** Build hours and unused design hours are worth the same. */
+export function fuelFor(hours: number): number {
+  return Math.round(hours * FUEL_PER_HOUR);
+}
+
+/** "$1,250.50" or "1250.5" -> 125050. Null if it isn't an amount of money. */
+export function parseUSDCents(value: string): number | null {
+  const clean = value.trim().replace(/^\$\s*/, "").replace(/,(?=\d{3}(?:\D|$))/g, "");
+  return /^\d{1,6}(\.\d{1,2})?$/.test(clean) ? Math.round(Number(clean) * 100) : null;
 }
 
 const usd = new Intl.NumberFormat("en-US", {
@@ -73,11 +96,6 @@ export function rateCents(tier: Tier): number {
 /** "$4.50 / h" */
 export function formatRate(tier: Tier): string {
   return `${formatUSD(rateCents(tier))} / h`;
-}
-
-/** Fuel multiplier as shown in equations: "1.1". */
-export function formatMultiplier(tier: Tier): string {
-  return FUEL_MULTIPLIER[tier].toFixed(1);
 }
 
 /**

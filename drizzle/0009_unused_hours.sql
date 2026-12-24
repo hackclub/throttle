@@ -1,0 +1,1 @@
+ALTER TABLE "reviews" ADD COLUMN "unused_hours" real DEFAULT 0 NOT NULL;

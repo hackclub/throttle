@@ -3,13 +3,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BomPanel, BomSkeleton } from "@/components/project/BomPanel";
 import { ClaimOnOpen } from "@/components/review/ClaimOnOpen";
-import { HistoryPanel, JournalPanel, SubmissionPanel } from "@/components/review/ReviewPanels";
+import { AboutProject, HistoryPanel, JournalPanel, SubmissionPanel } from "@/components/review/ReviewPanels";
 import { ReviewWorkspace } from "@/components/review/ReviewWorkspace";
 import { IdvPill, NewMemberPill, SubmissionPill } from "@/components/ui/Pill";
 import { requireReviewer } from "@/lib/auth/session";
+import type { DesignSubmissionData } from "@/lib/db/schema";
 import { formatDuration } from "@/lib/format";
 import { parseRepoUrl, repoWebUrl } from "@/lib/github";
-import { reviewableMinutes } from "@/lib/projects";
+import { latestApprovedReview, reviewableMinutes } from "@/lib/projects";
 import { getReviewDetail, nextPendingId } from "@/lib/reviews";
 import { minutesToHours, toTier } from "@/lib/tiers";
 
@@ -55,6 +56,11 @@ async function Review({ params }: Props) {
   );
   const hoursSubmitted = minutesToHours(reviewableMinutes(detail.entries, submission));
 
+  const costCents =
+    kind === "design" ? (submission.data as DesignSubmissionData).costCents : undefined;
+  const unusedHours =
+    kind === "flight" ? ((await latestApprovedReview(project.id, "design"))?.unusedHours ?? 0) : 0;
+
   const queueHref = `/admin/reviews?kind=${kind}`;
   const skipId = await nextPendingId(kind, user.id, {
     excludeId: submission.id,
@@ -86,6 +92,7 @@ async function Review({ params }: Props) {
             </div>
           )
         }
+        about={<AboutProject project={project} />}
         panels={{
           journal: <JournalPanel entries={phaseEntries} />,
           bom: (
@@ -110,6 +117,8 @@ async function Review({ params }: Props) {
         }
         hoursSubmitted={hoursSubmitted}
         projectTier={toTier(project.tier)}
+        costCents={costCents}
+        unusedHours={unusedHours}
       />
     </>
   );

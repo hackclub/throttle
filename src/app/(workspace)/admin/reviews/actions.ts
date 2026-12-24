@@ -14,12 +14,13 @@ import {
   reviews,
   submissions,
   users,
+  type DesignSubmissionData,
   type Project,
 } from "@/lib/db/schema";
-import { reviewableMinutes } from "@/lib/projects";
+import { latestApprovedReview, reviewableMinutes } from "@/lib/projects";
 import { CLAIM_MINUTES, nextPendingId } from "@/lib/reviews";
 import { notifyGrantSent, notifyReviewed } from "@/lib/slack-notify";
-import { fuelFor, grantCents, isTier, minutesToHours, toTier } from "@/lib/tiers";
+import { fuelFor, grantFor, isTier, minutesToHours, toTier } from "@/lib/tiers";
 import {
   MAX_OVERRIDE_HOURS,
   MAX_REVIEW_TEXT_CHARS,
@@ -132,8 +133,16 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
   const hours = hoursOverride ?? hoursSubmitted;
   const tier = tierOverride ?? projectTier;
   const approved = result === "approved";
-  const grant = approved && submission.kind === "design" ? grantCents(hours, tier) : 0;
-  const fuel = approved && submission.kind === "flight" ? fuelFor(hours, tier) : 0;
+  let grant = 0;
+  let unusedHours = 0;
+  let fuel = 0;
+  if (approved && submission.kind === "design") {
+    const { costCents } = submission.data as DesignSubmissionData;
+    ({ cents: grant, unusedHours } = grantFor(hours, tier, costCents));
+  } else if (approved) {
+    unusedHours = (await latestApprovedReview(project.id, "design"))?.unusedHours ?? 0;
+    fuel = fuelFor(hours + unusedHours);
+  }
 
   // Only one decision can flip it out of pending, so a double click or two
   // reviewers deciding at once can't pay out twice.
@@ -156,6 +165,7 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
       tier: projectTier,
       tierOverride,
       grantCents: grant,
+      unusedHours,
       fuel,
       justification,
       feedback: feedback || null,
@@ -187,6 +197,7 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
     tier,
     tierOverride,
     grantCents: grant,
+    unusedHours,
     fuel,
   });
   after(() => notifyReviewed(review.id));

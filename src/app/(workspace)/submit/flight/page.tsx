@@ -8,6 +8,7 @@ import { Fuel, FuelIcon } from "@/components/ui/Fuel";
 import { IdvHint, idvChecklistItem } from "@/components/submit/IdvChecklist";
 import { idvMessage, refreshIdv } from "@/lib/auth/idv";
 import { requireUser } from "@/lib/auth/session";
+import { latestApprovedReview } from "@/lib/projects";
 import {
   NO_REPO_MESSAGE,
   SUBMIT_FROM,
@@ -15,14 +16,7 @@ import {
   loadOwnProject,
   repoEditHref,
 } from "@/lib/submissions";
-import {
-  FUEL_PER_HOUR,
-  formatHoursExact,
-  formatMultiplier,
-  fuelFor,
-  minutesToHours,
-  toTier,
-} from "@/lib/tiers";
+import { FUEL_PER_HOUR, formatHoursExact, fuelFor, minutesToHours } from "@/lib/tiers";
 
 export const metadata: Metadata = { title: "Maiden flight · Throttle" };
 
@@ -63,8 +57,8 @@ async function FlightSubmit({ searchParams }: Props) {
 
   const idv = await refreshIdv(user);
   const checks = flightChecks(project, entries);
-  const tier = toTier(project.tier);
   const hours = minutesToHours(checks.minutes);
+  const unused = (await latestApprovedReview(project.id, "design"))?.unusedHours ?? 0;
 
   const idvItem = idvChecklistItem(idv);
   const idvBlock = idvItem.ok ? null : idvMessage(idv.status, idv.fresh);
@@ -85,11 +79,23 @@ async function FlightSubmit({ searchParams }: Props) {
       label: "Build hours",
       value: (
         <>
-          {formatHoursExact(hours)} × {FUEL_PER_HOUR} × {formatMultiplier(tier)} ={" "}
-          <Fuel amount={fuelFor(hours, tier)} />
+          {formatHoursExact(hours)} × {FUEL_PER_HOUR} = <Fuel amount={fuelFor(hours)} />
         </>
       ),
     },
+    ...(unused > 0
+      ? [
+          {
+            ok: true,
+            label: "Unused design hours",
+            value: (
+              <>
+                {formatHoursExact(unused)} × {FUEL_PER_HOUR} = <Fuel amount={fuelFor(unused)} />
+              </>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -102,8 +108,9 @@ async function FlightSubmit({ searchParams }: Props) {
       </Link>
       <h1 className="mt-3 text-2xl font-bold">Maiden flight</h1>
       <p className="mt-1 text-hc-dark/70">
-        Time to fly it. Send in the video and tell us what you learned. Approved build hours earn{" "}
-        <FuelIcon className="mx-0.5" /> fuel for the shop.
+        Time to fly it. Send in the video and tell us what you learned. Approved build hours, and
+        design hours your grant didn&apos;t use, earn <FuelIcon className="mx-0.5" /> fuel for the
+        shop.
       </p>
 
       <h2 className="mt-8 mb-2 text-sm text-hc-muted">Checklist</h2>

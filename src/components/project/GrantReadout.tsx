@@ -1,101 +1,57 @@
 import type { ReactNode } from "react";
 import { Fuel } from "@/components/ui/Fuel";
 import type { Project } from "@/lib/db/schema";
-import { reviewedHours, reviewedTier, type PublicReview } from "@/lib/projects";
-import {
-  FUEL_PER_HOUR,
-  formatHoursExact,
-  formatMultiplier,
-  formatUSD,
-  fuelFor,
-  grantCents,
-  minutesToHours,
-  rateCents,
-  toTier,
-} from "@/lib/tiers";
+import type { PublicReview } from "@/lib/projects";
+import { formatHoursExact, formatUSD, fuelFor } from "@/lib/tiers";
 
 const FUNDED: Project["status"][] = ["parts_funded", "flight_review", "flight_returned", "airborne"];
 
 type Props = {
-  project: Pick<Project, "status" | "tier">;
-  designMinutes: number;
-  buildMinutes: number;
+  status: Project["status"];
   approvedDesign: PublicReview | null;
   approvedFlight: PublicReview | null;
 };
 
-export function GrantReadout({
-  project,
-  designMinutes,
-  buildMinutes,
-  approvedDesign,
-  approvedFlight,
-}: Props) {
-  const design =
-    FUNDED.includes(project.status) && approvedDesign
-      ? {
-          hours: reviewedHours(approvedDesign),
-          tier: toTier(reviewedTier(approvedDesign)),
-          cents: approvedDesign.grantCents,
-          approved: true,
-        }
-      : (() => {
-          const hours = minutesToHours(designMinutes);
-          const tier = toTier(project.tier);
-          return { hours, tier, cents: grantCents(hours, tier), approved: false };
-        })();
-
-  const build =
-    project.status === "airborne" && approvedFlight
-      ? {
-          hours: reviewedHours(approvedFlight),
-          tier: toTier(reviewedTier(approvedFlight)),
-          fuel: approvedFlight.fuel,
-          approved: true,
-        }
-      : (() => {
-          const hours = minutesToHours(buildMinutes);
-          const tier = toTier(project.tier);
-          return { hours, tier, fuel: fuelFor(hours, tier), approved: false };
-        })();
+/** What reviewers have approved so far. Shows nothing before that, never an estimate. */
+export function GrantReadout({ status, approvedDesign, approvedFlight }: Props) {
+  if (!FUNDED.includes(status) || !approvedDesign) return null;
+  const flown = status === "airborne" ? approvedFlight : null;
+  const unused = approvedDesign.unusedHours;
 
   return (
     <section className="rounded-lg border border-line bg-white">
       <h2 className="px-5 pt-4 text-sm font-medium">Payout</h2>
       <div className="divide-y divide-line">
-        <Row label="Design hours" approved={design.approved} note="HCB grant for parts">
-          {formatHoursExact(design.hours)} × {formatUSD(rateCents(design.tier))} ={" "}
-          <span className="font-bold">{formatUSD(design.cents)}</span>
+        <Row
+          label="Parts grant"
+          note={approvedDesign.grantCents > 0 ? "On an HCB card" : "You didn't need one"}
+        >
+          {formatUSD(approvedDesign.grantCents)}
         </Row>
-        <Row label="Build hours" approved={build.approved} note="Fuel for the shop">
-          {formatHoursExact(build.hours)} × {FUEL_PER_HOUR} × {formatMultiplier(build.tier)} ={" "}
-          <Fuel amount={build.fuel} className="font-bold" />
-        </Row>
+        {flown ? (
+          <Row label="Fuel" note="For the shop">
+            <Fuel amount={flown.fuel} />
+          </Row>
+        ) : (
+          unused > 0 && (
+            <Row
+              label="Fuel from unused design hours"
+              note={`${formatHoursExact(unused)} your grant didn't use. You get this after Build Review.`}
+            >
+              <Fuel amount={fuelFor(unused)} />
+            </Row>
+          )
+        )}
       </div>
     </section>
   );
 }
 
-function Row({
-  label,
-  approved,
-  note,
-  children,
-}: {
-  label: string;
-  approved: boolean;
-  note: string;
-  children: ReactNode;
-}) {
+function Row({ label, note, children }: { label: string; note: string; children: ReactNode }) {
   return (
     <div className="px-5 py-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-hc-muted">{label}</p>
-        <span className={approved ? "text-xs text-hc-dark" : "text-xs text-hc-muted"}>
-          {approved ? "Approved" : "Estimate"}
-        </span>
-      </div>
-      <p className="mt-1.5 font-mono text-sm tabular-nums text-hc-dark">{children}</p>
+      <p className="text-xs text-hc-muted">{label}</p>
+      <p className="mt-1.5 font-mono text-sm font-bold tabular-nums text-hc-dark">{children}</p>
       <p className="mt-1 text-xs text-hc-muted">{note}</p>
     </div>
   );

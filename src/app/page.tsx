@@ -79,7 +79,7 @@ const faqs: { q: string; a: string }[] = [
   },
   {
     q: "How much funds can I get for my project?",
-    a: "There's no limit!  It comes down to your approved design hours and your tier, for exapmple 20 hours at Tier 2 is $110.",
+    a: "There's no limit!  It comes down to your approved design hours and your tier, for example 20 hours at Tier 2 is up to $110. If your project costs less, the rest of your hours turn into fuel for the shop.",
   },
   {
     q: "How do I get funding for my project?",
@@ -304,9 +304,9 @@ export default function Home() {
             </ul>
             <p className="mt-6 max-w-[68ch] text-hc-dark/80">
               You get funds based on the number of hours you sepnt on the project and the project tier! Complex project gets paid more than a beginner one
-              Your grant is your approved design hours times your tier rate. It comes as an HCB card
-              which you can spend on parts. Build hours earn <FuelIcon className="mx-0.5" /> fuel for the shop
-              instead.
+              Your grant covers what your project costs, up to your approved design hours times your tier rate. It comes as an HCB card
+              which you can spend on parts. Build hours, and design hours your grant doesn&apos;t use, earn 10{" "}
+              <FuelIcon className="mx-0.5" /> fuel an hour for the shop, no matter the tier.
             </p>
           </Section>
 

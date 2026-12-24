@@ -238,9 +238,7 @@ async function Workspace({ params, searchParams }: Props) {
       <div className={isPublic ? "mt-6" : "mt-6 grid items-start gap-6 lg:grid-cols-3"}>
         {!isPublic && <aside className="space-y-4 lg:sticky lg:top-6 lg:col-start-3 lg:row-start-1">
           <GrantReadout
-            project={project}
-            designMinutes={minutes.design}
-            buildMinutes={minutes.build}
+            status={project.status}
             approvedDesign={approvedDesign}
             approvedFlight={approvedFlight}
           />

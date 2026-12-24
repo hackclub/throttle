@@ -7,7 +7,7 @@ import { displayNameSql } from "@/lib/db/names";
 import { projects, reviews, submissions, users, type Submission } from "@/lib/db/schema";
 import { slackIdForEmail } from "@/lib/slack";
 import { escapeSlack, quoteSlack, section, slackCall } from "@/lib/slack-api";
-import { formatHoursExact, formatUSD } from "@/lib/tiers";
+import { formatHoursExact, formatUSD, fuelFor } from "@/lib/tiers";
 
 // DMs to makers about their own project, and to staff (SLACK_STAFF_IDS) about
 // every project: when it joins the queue, is reviewed, or has its grant sent.
@@ -120,6 +120,7 @@ export async function notifyReviewed(reviewId: string): Promise<void> {
       tier: reviews.tier,
       tierOverride: reviews.tierOverride,
       grantCents: reviews.grantCents,
+      unusedHours: reviews.unusedHours,
       fuel: reviews.fuel,
       feedback: reviews.feedback,
       submissionId: submissions.id,
@@ -155,7 +156,7 @@ export async function notifyReviewed(reviewId: string): Promise<void> {
   if (row.result === "approved") {
     paragraphs.push(
       design
-        ? `:tada: The design for ${title} is approved! Your parts grant is *${formatUSD(row.grantCents)}*.`
+        ? `:tada: The design for ${title} is approved!${row.grantCents > 0 ? ` Your parts grant is *${formatUSD(row.grantCents)}*.` : ""}`
         : `:airplane: ${title} is officially airborne! You earned *${row.fuel} fuel*.`,
     );
     // Say so when the numbers changed, rather than leaving people to work it out.
@@ -168,8 +169,13 @@ export async function notifyReviewed(reviewId: string): Promise<void> {
         : []),
     ];
     if (changes.length) paragraphs.push(changes.join(" "));
+    if (design && row.unusedHours > 0) {
+      paragraphs.push(
+        `Your grant didn't use ${formatHoursExact(row.unusedHours)} of your design hours, so you'll get *${fuelFor(row.unusedHours)} fuel* for them after Build Review.`,
+      );
+    }
     staffLine = design
-      ? `:white_check_mark: ${who} passed ${review}. There's a *${formatUSD(row.grantCents)}* grant to send.`
+      ? `:white_check_mark: ${who} passed ${review}. ${row.grantCents > 0 ? `There's a *${formatUSD(row.grantCents)}* grant to send.` : "There's no grant to send."}`
       : `:airplane: ${who} passed ${review} and earned ${row.fuel} fuel.`;
   } else if (row.result === "returned") {
     paragraphs.push(`:wrench: ${title} needs a few changes before it can pass ${review}. Fix them and send it in again.`);
@@ -182,7 +188,7 @@ export async function notifyReviewed(reviewId: string): Promise<void> {
   const feedback = row.feedback ? quoteSlack(row.feedback) : null;
   if (feedback) paragraphs.push("*From your reviewer:*", feedback);
   paragraphs.push(
-    row.result === "approved" && design
+    row.result === "approved" && design && row.grantCents > 0
       ? `The grant comes as an HCB card. We'll DM you when it's sent. ${projectLink(row.projectId, "See your project")}`
       : `${projectLink(row.projectId, "See your project")}. Questions? Ask in #throttle-help.`,
   );

@@ -65,6 +65,8 @@ export const reviewResult = pgEnum("review_result", [
 ]);
 
 export type DesignSubmissionData = {
+  /** What the maker says it costs. Missing on submissions from before this was asked. */
+  costCents?: number;
   /** Missing when the repo had no bom.csv at the time. */
   bomUrl?: string;
   // The form used to ask for these, so only older submissions have them.
@@ -240,6 +242,9 @@ export const reviews = pgTable("reviews", {
   tier: integer("tier").notNull(),
   tierOverride: integer("tier_override"),
   grantCents: integer("grant_cents").default(0).notNull(),
+  // Design hours the grant didn't use. Set on the design review, then copied to
+  // the build (flight) review that pays them out as fuel.
+  unusedHours: real("unused_hours").default(0).notNull(),
   fuel: integer("fuel").default(0).notNull(),
   justification: text("justification").notNull(), // internal only
   feedback: text("feedback"), // shown to the maker

@@ -12,7 +12,7 @@ Something small enough to finish. A foamboard glider or a micro-flyer makes a go
 
 ## How much can I get?
 
-There's no cap. The grant is your approved design hours × your tier rate, so 12 h at Tier 2 is $66.00. The full maths is on [Tier rates](/docs/tiers).
+As much as your project costs, up to your approved design hours × your tier rate, so 12 h at Tier 2 is up to $66.00. Hours you don't use turn into fuel. The full maths is on [Tier rates](/docs/tiers).
 
 ## Who picks my tier?
 

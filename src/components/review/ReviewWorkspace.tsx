@@ -44,11 +44,17 @@ type Props = {
   skipHref: string;
   /** Yellow "someone else is reviewing" banner, if any. */
   banner?: ReactNode;
+  /** Cover image and description, shown above the tabs. */
+  about: ReactNode;
   panels: Record<TabKey, ReactNode>;
   /** Null while pending; otherwise the panel shows this instead of the form. */
   decidedNote: ReactNode | null;
   hoursSubmitted: number;
   projectTier: Tier;
+  /** Design only: what the maker says it costs. Missing on older submissions. */
+  costCents?: number;
+  /** Flight only: design hours the grant didn't use, which turn into fuel now. */
+  unusedHours: number;
 };
 
 function isTyping(target: EventTarget | null): boolean {
@@ -229,6 +235,7 @@ export function ReviewWorkspace(props: Props) {
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-5 lg:col-span-2">
+          {props.about}
           <div
             role="tablist"
             aria-label="Review sections"
@@ -279,6 +286,8 @@ export function ReviewWorkspace(props: Props) {
               kind={kind}
               hoursSubmitted={props.hoursSubmitted}
               projectTier={props.projectTier}
+              costCents={props.costCents}
+              unusedHours={props.unusedHours}
             />
           )}
         </aside>

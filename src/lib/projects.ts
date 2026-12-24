@@ -50,6 +50,7 @@ const publicReviewColumns = {
   tier: reviews.tier,
   tierOverride: reviews.tierOverride,
   grantCents: reviews.grantCents,
+  unusedHours: reviews.unusedHours,
   fuel: reviews.fuel,
   feedback: reviews.feedback,
   createdAt: reviews.createdAt,
