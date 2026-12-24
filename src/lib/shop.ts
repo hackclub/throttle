@@ -44,8 +44,8 @@ export type ShopSection = {
 export const GRANT_STEP = 5;
 export const GRANT_MAX = 1000;
 
-/** Fuel is worth $0.45 each. The whole stack is rounded up to the next 5, not every $5 of it. */
-const grantFuel = (dollars: number) => Math.ceil((dollars * 100) / 225) * 5;
+/** $4.50 of grant for every 10 fuel, to the nearest fuel. */
+const grantFuel = (dollars: number) => Math.round((dollars * 100) / 45);
 
 /** The nearest amount we sell. */
 export function snapGrant(dollars: number): number {
