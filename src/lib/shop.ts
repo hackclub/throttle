@@ -489,12 +489,19 @@ export const SHOP: ShopSection[] = [
         picture: dji("df8fc8c1a353b2c2504b8f39cee68e1e"),
       },
       {
+        id: "dji-neo-fly-more",
+        name: "DJI Neo Fly More Combo",
+        blurb: "the Neo with a controller, 3 batteries and a charging hub",
+        note: "you need your own phone for the screen",
+        fuel: 745,
+        picture: dji("9243947092552966e3b44f54bf763046"),
+      },
+      {
         id: "aquila16-hd",
         name: "Aquila16 HD FPV kit",
         blurb: "you get the drone, goggles and controller, but with 1080p video",
         fuel: 830,
         picture: shopify("1778/6615/files/Aquila16_HD_FPV_Kit_front_view.jpg"),
-        wide: true,
       },
       {
         id: "a1-mini-combo",
