@@ -172,28 +172,19 @@ export default function Home() {
             <p className="mt-2 text-lg text-hc-dark/85">
               A Hack Club You Ship, We Ship program for teens aged 13 to 18
             </p>
-            <p className="mt-1 text-base text-hc-dark/85">
-              Sponsored by <span className="font-bold text-hc-dark">Johnny</span>
-            </p>
 
-            <div className="mt-10 flex flex-wrap justify-center gap-3">
-              <Link
-                href="/signin"
-                className="rounded-lg bg-hc-red px-7 py-3.5 text-lg font-bold text-white transition-[background-color,transform] hover:bg-cherry active:scale-[0.98]"
-              >
-                Start your aircraft
-              </Link>
-              <Link
-                href="/shop"
-                className="inline-flex items-center gap-2 rounded-lg bg-white px-7 py-3.5 text-lg font-bold text-hc-dark transition-[background-color,transform] hover:bg-mist active:scale-[0.98]"
-              >
-                <FuelIcon />
-                Visit the shop
-              </Link>
-            </div>
+            <Link
+              href="/signin"
+              className="mt-10 rounded-lg bg-hc-red px-7 py-3.5 text-lg font-bold text-white transition-[background-color,transform] hover:bg-cherry active:scale-[0.98]"
+            >
+              Start your aircraft
+            </Link>
           </section>
 
+          {/* Hack Club needs the sponsor's name visible here without scrolling. */}
           <p className="relative z-10 px-4 pb-5 text-center text-sm text-hc-dark/70">
+            Sponsored by <span className="font-bold">Johnny</span>
+            <br />
             Questions? Ask in{" "}
             <a href="https://hackclub.com/slack" className="font-bold underline">
               #throttle
