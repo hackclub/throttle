@@ -2,16 +2,9 @@
 
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { submitDesign } from "@/app/(workspace)/submit/actions";
-import {
-  MAX_NOTES_CHARS,
-  MAX_SPEC_CHARS,
-  MAX_WEIGHT_GRAMS,
-  MIN_WEIGHT_GRAMS,
-  PLEDGES,
-  type SubmitState,
-} from "@/app/(workspace)/submit/form-state";
+import type { SubmitState } from "@/app/(workspace)/submit/form-state";
 import { Button } from "@/components/ui/Button";
-import { Field, Input, Select, Textarea, describedBy } from "@/components/ui/Field";
+import { Field, Select, describedBy } from "@/components/ui/Field";
 import {
   TIERS,
   formatHoursExact,
@@ -85,97 +78,6 @@ export function DesignSubmitForm({ projectId, defaultTier, designMinutes, blocke
           ))}
         </Select>
       </Field>
-
-      <Field
-        label="Estimated all-up weight"
-        htmlFor="weightGrams"
-        hint="Everything that leaves the ground, battery included"
-        error={fe.weightGrams}
-      >
-        <div className="flex items-center gap-2">
-          <Input
-            id="weightGrams"
-            name="weightGrams"
-            type="number"
-            inputMode="decimal"
-            min={MIN_WEIGHT_GRAMS}
-            max={MAX_WEIGHT_GRAMS}
-            step="any"
-            required
-            placeholder="450"
-            className="w-36 font-mono tabular-nums"
-            invalid={!!fe.weightGrams}
-            aria-describedby={describedBy("weightGrams", { hint: true, error: fe.weightGrams })}
-          />
-          <span className="font-mono text-sm text-hc-muted">g</span>
-        </div>
-      </Field>
-
-      <Field label="Battery" htmlFor="battery" error={fe.battery}>
-        <Input
-          id="battery"
-          name="battery"
-          required
-          maxLength={MAX_SPEC_CHARS}
-          placeholder="2S 450 mAh LiPo"
-          invalid={!!fe.battery}
-          aria-describedby={describedBy("battery", { error: fe.battery })}
-        />
-      </Field>
-
-      <Field label="Motors / propulsion" htmlFor="propulsion" error={fe.propulsion}>
-        <Input
-          id="propulsion"
-          name="propulsion"
-          required
-          maxLength={MAX_SPEC_CHARS}
-          placeholder="1806 2300 kV brushless, 5x3 prop"
-          invalid={!!fe.propulsion}
-          aria-describedby={describedBy("propulsion", { error: fe.propulsion })}
-        />
-      </Field>
-
-      <Field
-        label={
-          <>
-            Notes for the reviewer <span className="font-normal text-hc-muted">(optional)</span>
-          </>
-        }
-        htmlFor="notes"
-        error={fe.notes}
-      >
-        <Textarea
-          id="notes"
-          name="notes"
-          maxLength={MAX_NOTES_CHARS}
-          placeholder="Where your CAD lives, or anything you're stuck on"
-          invalid={!!fe.notes}
-          aria-describedby={describedBy("notes", { error: fe.notes })}
-        />
-      </Field>
-
-      <fieldset className="space-y-2">
-        <legend className="mb-1.5 block text-sm font-medium text-hc-dark">Safety pledge</legend>
-        {PLEDGES.map((p) => {
-          const name = `pledge_${p.key}`;
-          const error = fe[name];
-          return (
-            <div key={p.key}>
-              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line px-4 py-3 text-sm transition-colors hover:bg-mist">
-                <input
-                  type="checkbox"
-                  name={name}
-                  required
-                  aria-invalid={error ? true : undefined}
-                  className="mt-0.5 size-4 shrink-0 accent-hc-blue"
-                />
-                <span className="text-hc-dark">{p.text}</span>
-              </label>
-              {error && <p className="mt-1 text-sm text-cherry">{error}</p>}
-            </div>
-          );
-        })}
-      </fieldset>
 
       {state.error && <p className="text-sm text-cherry">{state.error}</p>}
 

@@ -28,12 +28,7 @@ import {
 import { isUploadUrl } from "@/lib/upload-rules";
 import {
   MAX_LEARNED_CHARS,
-  MAX_NOTES_CHARS,
-  MAX_SPEC_CHARS,
-  MAX_WEIGHT_GRAMS,
   MIN_LEARNED_CHARS,
-  MIN_WEIGHT_GRAMS,
-  PLEDGES,
   type FieldErrors,
   type SubmitState,
 } from "./form-state";
@@ -52,39 +47,8 @@ function fieldErrorsFrom(error: z.ZodError): FieldErrors {
   return out;
 }
 
-const pledge = z.literal("on", { error: "Tick this box before you submit." });
-
 const designInput = z.object({
   tier: z.enum(["1", "2", "3"], { error: "Pick a tier." }).transform(Number),
-  weightGrams: z
-    .string()
-    .trim()
-    .min(1, "Estimate the all-up weight.")
-    .transform(Number)
-    .pipe(
-      z
-        .number({ error: "Enter a weight in grams." })
-        .min(MIN_WEIGHT_GRAMS, `It has to be between ${MIN_WEIGHT_GRAMS} and ${MAX_WEIGHT_GRAMS.toLocaleString("en-US")} g.`)
-        .max(MAX_WEIGHT_GRAMS, `It has to be between ${MIN_WEIGHT_GRAMS} and ${MAX_WEIGHT_GRAMS.toLocaleString("en-US")} g.`),
-    ),
-  battery: z
-    .string()
-    .trim()
-    .min(1, "Tell us what battery it runs on.")
-    .max(MAX_SPEC_CHARS, `Keep it under ${MAX_SPEC_CHARS} characters.`),
-  propulsion: z
-    .string()
-    .trim()
-    .min(1, "Tell us what motors or propulsion it uses.")
-    .max(MAX_SPEC_CHARS, `Keep it under ${MAX_SPEC_CHARS} characters.`),
-  notes: z
-    .string()
-    .trim()
-    .max(MAX_NOTES_CHARS, `Keep notes under ${MAX_NOTES_CHARS.toLocaleString("en-US")} characters.`),
-  pledge_lipo: pledge,
-  pledge_props: pledge,
-  pledge_airspace: pledge,
-  pledge_people: pledge,
 });
 
 /**
@@ -119,11 +83,6 @@ export async function submitDesign(_prev: SubmitState, formData: FormData): Prom
 
   const parsed = designInput.safeParse({
     tier: str(formData, "tier"),
-    weightGrams: str(formData, "weightGrams"),
-    battery: str(formData, "battery"),
-    propulsion: str(formData, "propulsion"),
-    notes: str(formData, "notes"),
-    ...Object.fromEntries(PLEDGES.map((p) => [`pledge_${p.key}`, str(formData, `pledge_${p.key}`)])),
   });
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error) };
 
@@ -150,15 +109,8 @@ export async function submitDesign(_prev: SubmitState, formData: FormData): Prom
   const bom = await fetchBom(project.repoUrl);
   const hasBom = !isBomError(bom) || bom.error === "unreadable";
 
-  const { tier, weightGrams, battery, propulsion, notes } = parsed.data;
-  const data: DesignSubmissionData = {
-    weightGrams,
-    battery,
-    propulsion,
-    ...(hasBom ? { bomUrl: rawFileUrl(checks.repo, "bom.csv") } : {}),
-    pledges: { lipo: true, props: true, airspace: true, people: true },
-    ...(notes ? { notes } : {}),
-  };
+  const { tier } = parsed.data;
+  const data: DesignSubmissionData = hasBom ? { bomUrl: rawFileUrl(checks.repo, "bom.csv") } : {};
 
   if (!(await lockForReview(project.id, user.id, SUBMIT_FROM.design, "design_review", tier))) {
     return { error: "This aircraft can't go to Design Review right now." };

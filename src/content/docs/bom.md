@@ -43,5 +43,5 @@ Reviewers use the BOM to check that the plan holds up: the parts match the desig
 ## Tips
 
 - Only include tools you actually need to buy for this build.
-- Keep an eye on weight. Weigh each part or check its spec sheet, because a plane that comes out too heavy won't fly. You'll be asked for an estimate when you submit.
+- Keep an eye on weight. Weigh each part or check its spec sheet, because a plane that comes out too heavy won't fly.
 - Prices change. If you switch parts before submitting, update the file.

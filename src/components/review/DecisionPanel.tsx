@@ -40,7 +40,6 @@ const CHECKLIST: Record<"design" | "flight", string[]> = {
     "Repo has source/CAD for what's described",
     "BOM matches the design and prices look right",
     "Journal hours are believable for the work shown",
-    "All four safety pledges ticked",
     "Tier fits the difficulty",
   ],
   flight: [

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { markGrantSent } from "@/app/(workspace)/admin/reviews/actions";
-import { PLEDGES } from "@/app/(workspace)/submit/form-state";
 import { FlightLogFeed } from "@/components/project/FlightLogFeed";
 import { Fuel } from "@/components/ui/Fuel";
 import { Icon } from "@/components/ui/Icon";
@@ -139,18 +138,18 @@ export function SubmissionPanel({ submission }: { submission: Submission }) {
     const d = submission.data as DesignSubmissionData;
     return (
       <dl className={cx(panel, "divide-y divide-line")}>
-        <Spec name="All-up weight">
-          <span className="font-mono tabular-nums">{d.weightGrams.toLocaleString("en-US")} g</span>
-        </Spec>
-        <Spec name="Battery">{d.battery}</Spec>
-        <Spec name="Propulsion">{d.propulsion}</Spec>
-        <Spec name="Notes">
-          {d.notes ? (
+        {d.weightGrams !== undefined && (
+          <Spec name="All-up weight">
+            <span className="font-mono tabular-nums">{d.weightGrams.toLocaleString("en-US")} g</span>
+          </Spec>
+        )}
+        {d.battery && <Spec name="Battery">{d.battery}</Spec>}
+        {d.propulsion && <Spec name="Propulsion">{d.propulsion}</Spec>}
+        {d.notes && (
+          <Spec name="Notes">
             <span className="whitespace-pre-line">{d.notes}</span>
-          ) : (
-            <span className="text-hc-muted">None</span>
-          )}
-        </Spec>
+          </Spec>
+        )}
         <Spec name="bom.csv">
           {d.bomUrl ? (
             <a
@@ -165,23 +164,6 @@ export function SubmissionPanel({ submission }: { submission: Submission }) {
           ) : (
             <span className="text-hc-muted">None</span>
           )}
-        </Spec>
-        <Spec name="Safety pledge">
-          <ul className="space-y-2">
-            {PLEDGES.map((p) => {
-              const ok = d.pledges?.[p.key] === true;
-              return (
-                <li key={p.key} className="flex items-start gap-2.5">
-                  <Icon
-                    name={ok ? "check" : "x"}
-                    label={ok ? "Ticked" : "Not ticked"}
-                    className={cx("mt-0.5 shrink-0", ok ? "text-hc-dark" : "text-cherry")}
-                  />
-                  <span className={ok ? undefined : "text-cherry"}>{p.text}</span>
-                </li>
-              );
-            })}
-          </ul>
         </Spec>
       </dl>
     );

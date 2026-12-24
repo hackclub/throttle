@@ -65,12 +65,12 @@ export const reviewResult = pgEnum("review_result", [
 ]);
 
 export type DesignSubmissionData = {
-  weightGrams: number;
-  battery: string;
-  propulsion: string;
   /** Missing when the repo had no bom.csv at the time. */
   bomUrl?: string;
-  pledges: { lipo: boolean; props: boolean; airspace: boolean; people: boolean };
+  // The form used to ask for these, so only older submissions have them.
+  weightGrams?: number;
+  battery?: string;
+  propulsion?: string;
   notes?: string;
 };
 
