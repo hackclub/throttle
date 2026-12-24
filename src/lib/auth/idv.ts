@@ -50,13 +50,13 @@ export function isIdvVerified(status: IdvStatus | null) {
   return status === "verified";
 }
 
-export function idvMessage(status: IdvStatus | null, fresh: boolean) {
+export function idvMessage(status: IdvStatus | null, fresh: boolean, doing: "submit" | "order" = "submit") {
   if (!fresh && !isIdvVerified(status)) {
     return "We couldn't check your ID verification with Hack Club just now. Try again in a minute.";
   }
   switch (status) {
     case "pending":
-      return "Your ID verification is still being reviewed. You can submit once it's approved.";
+      return `Your ID verification is still being reviewed. You can ${doing} once it's approved.`;
     case "rejected":
       return "Hack Club couldn't verify your ID. Ask in #identity-help on Slack if you think that's a mistake.";
     case "over_18":
@@ -66,6 +66,6 @@ export function idvMessage(status: IdvStatus | null, fresh: boolean) {
     case "verified":
       return "";
     default:
-      return "Verify your ID with Hack Club before you submit. It only takes a few minutes.";
+      return `Verify your ID with Hack Club before you ${doing}. It only takes a few minutes.`;
   }
 }

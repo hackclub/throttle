@@ -28,6 +28,10 @@ export type ShopItem = {
   wide?: boolean;
   /** A grant people can stack, in dollars. Listed at its smallest. */
   grant?: number;
+  /** Sent on Slack or by email, so we don't ask for an address. */
+  digital?: boolean;
+  /** Something we have to know to send it. Asked, and required, when ordering. */
+  ask?: string;
 };
 
 export type ShopSection = {
@@ -80,6 +84,8 @@ export const SHOP: ShopSection[] = [
     items: [
       {
         id: "tail-number",
+        digital: true,
+        ask: "What should it say?",
         name: "Custom tail number",
         blurb: "Your own registration, painted on your project page.",
         fuel: 10,
@@ -87,6 +93,8 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "name-a-cloud",
+        digital: true,
+        ask: "What should we call it?",
         name: "Name a cloud",
         blurb: "One of the clouds on our home page is yours for a month.",
         fuel: 5,
@@ -94,6 +102,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "call-sign",
+        digital: true,
         name: "A call sign",
         blurb: "Pilots don't get to pick their own, so the team picks yours.",
         fuel: 5,
@@ -115,6 +124,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "window-seat",
+        digital: true,
         name: "Window seat, 14A",
         blurb: "A seat on the Throttle jet. There is no jet.",
         fuel: 5,
@@ -122,6 +132,8 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "excuse-note",
+        digital: true,
+        ask: "Who should we write it to?",
         name: "An excuse note",
         blurb: "“Sorry they're late, they were building a plane.” Signed, the Throttle team.",
         note: "Results may vary.",
@@ -130,6 +142,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "pigeon",
+        digital: true,
         name: "One government drone",
         blurb: "It's a photo of a pigeon. Birds aren't real.",
         fuel: 5,
@@ -137,6 +150,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "cat",
+        digital: true,
         name: "Cat",
         blurb: "Cat does meow.",
         fuel: 5,
@@ -144,6 +158,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "touch-grass",
+        digital: true,
         name: "Touched grass",
         blurb: "We touch grass so you don't have to, and send a photo as proof.",
         fuel: 5,
@@ -151,6 +166,8 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "bad-portrait",
+        digital: true,
+        ask: "Which aircraft should we draw?",
         name: "A terrible portrait",
         blurb: "Your aircraft in MS Paint, drawn by the team in one minute.",
         fuel: 10,
@@ -172,6 +189,7 @@ export const SHOP: ShopSection[] = [
     items: [
       {
         id: "hardware-grant",
+        digital: true,
         name: "Hardware grant",
         blurb: "For parts, spares or tools. Stack it as high as your fuel goes.",
         note: "Goes on your grant card.",
@@ -182,6 +200,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "drone-grant",
+        digital: true,
         name: "Drone grant",
         blurb: "For any drone you like, FPV or camera. Stack it the same way.",
         note: "Goes on your grant card.",
@@ -230,6 +249,8 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "liftoff",
+        digital: true,
+        ask: "What's the link to your Steam profile?",
         name: "Liftoff FPV simulator",
         blurb: "Crash as much as you like before you fly the real one. On Steam.",
         fuel: 50,
@@ -254,6 +275,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "pla",
+        ask: "Which color?",
         name: "PLA filament, 1 kg",
         blurb: "A spool of Bambu Lab PLA Basic.",
         fuel: 75,
@@ -282,6 +304,8 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "admin-abuse",
+        digital: true,
+        ask: "What do you want to say in the ping?",
         name: "Admin abuse",
         blurb: "You get to channel ping #throttle once. Admin aboooooos.",
         fuel: 100,
@@ -313,6 +337,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "model-kit",
+        ask: "Which one: the MiG-29, F-35B, 747 or A380?",
         name: "Model plane kit",
         blurb: "Pick a MiG-29, an F-35B, a 747 or an A380, and build it yourself.",
         note: "For the shelf. This one doesn't fly.",
@@ -491,6 +516,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "macbook-neo",
+        ask: "Which color and keyboard layout?",
         name: "MacBook Neo",
         blurb: "A laptop for CAD, code and ground control.",
         note: "256 GB.",

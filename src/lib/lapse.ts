@@ -1,7 +1,7 @@
 import "server-only";
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
+import { seal, unseal } from "@/lib/auth/crypto";
 import { appUrl } from "@/lib/auth/hackclub";
 import { getDb } from "@/lib/db";
 import { lapseAccounts, logEntryLapses } from "@/lib/db/schema";
@@ -50,29 +50,7 @@ export function lapseAuthorizeUrl(state: string, codeChallenge: string): string 
 // Tokens are encrypted with a key made from the client secret, so a copy of the
 // database alone can't read anyone's Lapses. Changing the secret means everyone
 // has to connect again.
-function encryptionKey(secret: string): Buffer {
-  return createHash("sha256").update(`throttle-lapse-token:${secret}`).digest();
-}
-
-function encrypt(value: string, secret: string): string {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", encryptionKey(secret), iv);
-  const data = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
-  return Buffer.concat([iv, cipher.getAuthTag(), data]).toString("base64url");
-}
-
-function decrypt(value: string, secret: string): string | null {
-  try {
-    const raw = Buffer.from(value, "base64url");
-    const decipher = createDecipheriv("aes-256-gcm", encryptionKey(secret), raw.subarray(0, 12), {
-      authTagLength: 16,
-    });
-    decipher.setAuthTag(raw.subarray(12, 28));
-    return Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString("utf8");
-  } catch {
-    return null;
-  }
-}
+const TOKEN_KEY = "throttle-lapse-token";
 
 const tokenSchema = z.object({ access_token: z.string().min(1) });
 
@@ -95,7 +73,7 @@ export async function connectLapse(userId: string, code: string, codeVerifier: s
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`Lapse token exchange failed: ${res.status}`);
-  const token = encrypt(tokenSchema.parse(await res.json()).access_token, creds.clientSecret);
+  const token = seal(tokenSchema.parse(await res.json()).access_token, TOKEN_KEY, creds.clientSecret);
 
   const db = await getDb();
   await db
@@ -144,7 +122,7 @@ export async function myLapses(userId: string): Promise<LapseInfo[] | null> {
   if (!creds) return null;
   const db = await getDb();
   const [account] = await db.select().from(lapseAccounts).where(eq(lapseAccounts.userId, userId)).limit(1);
-  const token = account && decrypt(account.token, creds.clientSecret);
+  const token = account && unseal(account.token, TOKEN_KEY, creds.clientSecret);
   if (!token) return null;
 
   const lapses: LapseInfo[] = [];

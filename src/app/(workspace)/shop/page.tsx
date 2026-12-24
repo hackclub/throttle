@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { ShopFloor } from "@/components/shop/ShopFloor";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -23,9 +24,12 @@ export default function ShopPage() {
         <div>
           <h1 className="text-4xl tracking-tight">Duty Free</h1>
           <p className="mt-2 max-w-[56ch] text-hc-dark/80">
-            Spend the fuel you earn from building. Ordering opens once the first flights are
-            approved, so for now, look around and pick a goal.
+            Spend the fuel you earn from building. Look around, pick a goal, and order it once you
+            have enough.
           </p>
+          <Suspense fallback={null}>
+            <OrdersLink />
+          </Suspense>
         </div>
         <nav aria-label="Shop sections" className="flex flex-wrap gap-1.5">
           {SHOP.map((s) => (
@@ -60,8 +64,8 @@ export default function ShopPage() {
           locally.
         </Fact>
         <Fact term="Prices">
-          They follow what things really cost, so they can change until ordering opens. Photos
-          belong to the products&apos; makers.
+          They follow what things really cost, so they can still change. Once you&apos;ve ordered,
+          yours won&apos;t. Photos belong to the products&apos; makers.
         </Fact>
       </dl>
     </div>
@@ -71,6 +75,18 @@ export default function ShopPage() {
 async function ShopFloorForViewer() {
   const user = await getCurrentUser();
   return <ShopFloor viewer={user ? { state: "in", fuel: user.fuel } : { state: "out" }} />;
+}
+
+async function OrdersLink() {
+  if (!(await getCurrentUser())) return null;
+  return (
+    <Link
+      href="/shop/orders"
+      className="mt-2 inline-block rounded-sm font-bold text-hc-blue-dark underline underline-offset-2 hover:text-hc-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40"
+    >
+      Your orders
+    </Link>
+  );
 }
 
 function Fact({ term, children }: { term: string; children: React.ReactNode }) {

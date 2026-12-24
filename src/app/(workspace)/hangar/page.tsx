@@ -5,7 +5,7 @@ import { FlightStepper } from "@/components/project/FlightStepper";
 import { ActivityGrid } from "@/components/hangar/ActivityGrid";
 import { DateLabel } from "@/components/hangar/DateLabel";
 import { Button } from "@/components/ui/Button";
-import { Fuel } from "@/components/ui/Fuel";
+import { Fuel, FuelIcon } from "@/components/ui/Fuel";
 import { Icon } from "@/components/ui/Icon";
 import { StatusPill, TierPill } from "@/components/ui/Pill";
 import { Stat } from "@/components/ui/Stat";
@@ -43,10 +43,16 @@ export default function HangarPage() {
             <Greeting />
           </Suspense>
         </div>
-        <Button href="/projects/new">
-          <Icon name="plus" />
-          New aircraft
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button href="/shop" variant="secondary">
+            <FuelIcon />
+            Shop
+          </Button>
+          <Button href="/projects/new">
+            <Icon name="plus" />
+            New aircraft
+          </Button>
+        </div>
       </div>
       <Suspense fallback={<HangarSkeleton />}>
         <HangarContent />

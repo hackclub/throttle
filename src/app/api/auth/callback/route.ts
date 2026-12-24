@@ -2,8 +2,9 @@ import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { AuthStepError, OAUTH_COOKIE, appUrl, exchangeCode } from "@/lib/auth/hackclub";
 import { safeEqual } from "@/lib/auth/crypto";
-import { createSession } from "@/lib/auth/session";
+import { createSession, getCurrentUser } from "@/lib/auth/session";
 import { upsertUser } from "@/lib/auth/users";
+import { ADDRESS_OAUTH_COOKIE, importHackClubAddress } from "@/lib/address";
 
 // Sends people back to /signin with a short reason code, and logs the details
 // server-side (Vercel → Logs, search "[auth]").
@@ -15,8 +16,35 @@ function fail(reason: string, detail?: unknown) {
   return NextResponse.redirect(url);
 }
 
+/** The way back from /api/shop/address, which shares this callback. */
+async function finishAddress(params: URLSearchParams, verifier: string, item: string) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.redirect(new URL("/signin", appUrl()));
+
+  const url = new URL("/shop/order", appUrl());
+  url.searchParams.set("item", item);
+  let result = "failed";
+  const code = params.get("code");
+  if (code) {
+    try {
+      result = (await importHackClubAddress(user, code, verifier)) ? "filled" : "none";
+    } catch (err) {
+      console.error("[shop] couldn't get a Hack Club address", err);
+    }
+  }
+  url.searchParams.set("address", result);
+  return NextResponse.redirect(url);
+}
+
 export async function GET(request: NextRequest) {
   const store = await cookies();
+  const [addressState, addressVerifier, item] = store.get(ADDRESS_OAUTH_COOKIE)?.value.split(".") ?? [];
+  const returnedState = request.nextUrl.searchParams.get("state");
+  if (addressState && addressVerifier && item && returnedState && safeEqual(returnedState, addressState)) {
+    store.delete(ADDRESS_OAUTH_COOKIE);
+    return finishAddress(request.nextUrl.searchParams, addressVerifier, item);
+  }
+
   const saved = store.get(OAUTH_COOKIE)?.value;
   store.delete(OAUTH_COOKIE); // one shot, whatever happens next
 

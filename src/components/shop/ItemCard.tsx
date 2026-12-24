@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { Fuel } from "@/components/ui/Fuel";
 import { Icon } from "@/components/ui/Icon";
-import { buttonClass } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
-import { stackGrant, type ShopItem } from "@/lib/shop";
+import { goalKey, stackGrant, type ShopItem } from "@/lib/shop";
 import { GrantAmount } from "./GrantAmount";
 import { ItemPicture } from "./ItemPicture";
 import { setGoal, useGoal } from "./goal";
@@ -92,18 +92,23 @@ export function ItemCard({
           />
         )}
 
-        <div className={cx("flex flex-wrap items-baseline justify-between gap-x-3 pt-3", s.price)}>
+        <div className={cx("pt-3", s.price)}>
           <Fuel amount={offer.fuel} size="md" className="-ml-1 text-lg font-semibold" />
-          {enough && <span className="text-sm text-hc-muted">You have enough</span>}
         </div>
+        {enough && (
+          <Button href={`/shop/order?item=${goalKey(offer)}`} size="sm" className="mt-3 w-full">
+            Order<span className="sr-only">: {offer.name}</span>
+          </Button>
+        )}
         <button
           type="button"
           aria-pressed={isGoal}
           onClick={() => setGoal(isGoal ? null : offer)}
           className={buttonClass({
-            variant: isGoal ? "primary" : "secondary",
+            // One red button per card: ordering, once they can.
+            variant: isGoal && !enough ? "primary" : "secondary",
             size: "sm",
-            className: "mt-3 w-full",
+            className: enough ? "mt-1.5 w-full" : "mt-3 w-full",
           })}
         >
           {isGoal && <Icon name="check" size={14} />}

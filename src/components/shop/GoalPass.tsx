@@ -6,6 +6,7 @@ import { Fuel } from "@/components/ui/Fuel";
 import { FUEL_PER_HOUR, formatHours } from "@/lib/tiers";
 import { FuelGauge } from "./FuelGauge";
 import { ItemPicture } from "./ItemPicture";
+import { goalKey } from "@/lib/shop";
 import { setGoal, useGoal } from "./goal";
 import type { Viewer } from "./ShopFloor";
 
@@ -19,6 +20,7 @@ export function GoalPass({ viewer }: { viewer: Viewer }) {
   if (!goal) {
     return (
       <Pass
+        label="Your goal"
         hidden={goal === undefined}
         picture={<ItemPicture picture={{ kind: "art", src: "/art/biplane.png" }} sizes="128px" />}
         stub={
@@ -39,6 +41,7 @@ export function GoalPass({ viewer }: { viewer: Viewer }) {
   const left = goal.fuel - fuel;
   return (
     <Pass
+      label="Your goal"
       picture={<ItemPicture picture={goal.picture} sizes="128px" />}
       stub={
         left > 0 ? (
@@ -56,7 +59,9 @@ export function GoalPass({ viewer }: { viewer: Viewer }) {
         ) : (
           <>
             <p className="font-mono text-xl font-semibold">Full tank</p>
-            <p className={`mt-1 ${label}`}>You can order it as soon as the shop opens.</p>
+            <Button href={`/shop/order?item=${goalKey(goal)}`} size="sm" className="mt-3">
+              Order it
+            </Button>
           </>
         )
       }
@@ -81,12 +86,16 @@ export function GoalPass({ viewer }: { viewer: Viewer }) {
   );
 }
 
-function Pass({
+/** The boarding pass itself. The order page uses it too. */
+export function Pass({
+  label,
   picture,
   stub,
   hidden,
   children,
 }: {
+  /** What this is, for screen readers. */
+  label: string;
   picture: ReactNode;
   stub: ReactNode;
   /** Holds the space until we know whether there's a goal. */
@@ -95,7 +104,7 @@ function Pass({
 }) {
   return (
     <section
-      aria-label="Your goal"
+      aria-label={label}
       className="relative flex flex-col overflow-hidden rounded-lg border border-line bg-white sm:min-h-40 sm:flex-row"
     >
       <span aria-hidden className="airmail-edge absolute inset-y-0 left-0 w-1.5" />

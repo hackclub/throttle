@@ -21,6 +21,8 @@ function target(row: ActivityRow): { href: string | null; label: string } {
   switch (row.targetType) {
     case "submission":
       return { href: `/admin/reviews/${row.targetId}`, label: row.projectTitle ?? short };
+    case "order":
+      return { href: "/admin/fulfilment?filter=all", label: `#${row.targetId}` };
     case "user":
       return {
         href: row.targetUserEmail ? `/admin/users?q=${encodeURIComponent(row.targetUserEmail)}` : null,

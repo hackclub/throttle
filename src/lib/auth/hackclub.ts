@@ -121,11 +121,8 @@ function claimStatus(claims: z.infer<typeof claimsSchema>): SignInProfile["idvSt
   }
 }
 
-/** Trades an authorization code for the user's profile claims. */
-export async function exchangeCode(
-  code: string,
-  codeVerifier: string,
-): Promise<SignInProfile> {
+/** Trades an authorization code for an access token. */
+export async function fetchAccessToken(code: string, codeVerifier: string): Promise<string> {
   const { clientId, clientSecret } = hackClubCredentials();
   const endpoints = await getDiscovery();
 
@@ -150,9 +147,17 @@ export async function exchangeCode(
   }
   const token = tokenSchema.safeParse(await tokenRes.json().catch(() => null));
   if (!token.success) throw new AuthStepError("token", "Token response had no access_token");
+  return token.data.access_token;
+}
 
-  const infoRes = await fetch(endpoints.userinfo_endpoint, {
-    headers: { authorization: `Bearer ${token.data.access_token}`, accept: "application/json" },
+/** Trades an authorization code for the user's profile claims. */
+export async function exchangeCode(
+  code: string,
+  codeVerifier: string,
+): Promise<SignInProfile> {
+  const accessToken = await fetchAccessToken(code, codeVerifier);
+  const infoRes = await fetch((await getDiscovery()).userinfo_endpoint, {
+    headers: { authorization: `Bearer ${accessToken}`, accept: "application/json" },
     cache: "no-store",
   });
   if (!infoRes.ok) {

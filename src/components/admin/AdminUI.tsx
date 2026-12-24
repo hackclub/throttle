@@ -44,8 +44,8 @@ export function FilterTabs({
   items: { href: string; label: string; current: boolean }[];
 }) {
   return (
-    <nav aria-label={label} className="overflow-x-auto border-b border-line">
-      <div className="flex gap-6 whitespace-nowrap">
+    <nav aria-label={label} className="overflow-x-auto overflow-y-hidden">
+      <div className="flex w-max min-w-full gap-6 border-b border-line whitespace-nowrap">
         {items.map((t) => (
           <Link
             key={t.href}

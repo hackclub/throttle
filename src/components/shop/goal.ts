@@ -34,6 +34,11 @@ export function setGoal(item: ShopItem | null) {
   listeners.forEach((notify) => notify());
 }
 
+/** Forgets the goal if it's this item, at any size. */
+export function clearGoal(itemId: string) {
+  if (findShopItem(read())?.id === itemId) setGoal(null);
+}
+
 /** undefined until the browser has been asked, null when there is no goal. */
 export function useGoal(): ShopItem | null | undefined {
   const key = useSyncExternalStore(subscribe, read, () => undefined);

@@ -70,8 +70,8 @@ docker run -p 3000:3000 --env-file .env.production throttle
 
 The site sends Slack DMs itself; there's no separate bot to run.
 
-- **Makers** hear when they submit, when a review is approved, sent back or rejected (with the reviewer's feedback), and when their grant is sent.
-- **Staff** in `SLACK_STAFF_IDS` hear when a project joins the queue, is reviewed, or has its grant sent, and when a maker couldn't be DMed. That last one also shows as `slack.dm_failed` on the admin Activity page.
+- **Makers** hear when they submit, when a review is approved, sent back or rejected (with the reviewer's feedback), when their grant is sent, and when a shop order is sent or cancelled.
+- **Staff** in `SLACK_STAFF_IDS` hear when a project joins the queue, is reviewed, or has its grant sent, when someone orders from the shop, and when a maker couldn't be DMed. That last one also shows as `slack.dm_failed` on the admin Activity page.
 
 To set it up:
 

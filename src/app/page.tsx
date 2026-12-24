@@ -176,12 +176,21 @@ export default function Home() {
               Sponsored by <span className="font-bold text-hc-dark">Johnny</span>
             </p>
 
-            <Link
-              href="/signin"
-              className="mt-10 rounded-lg bg-hc-red px-7 py-3.5 text-lg font-bold text-white transition-[background-color,transform] hover:bg-cherry active:scale-[0.98]"
-            >
-              Start your aircraft
-            </Link>
+            <div className="mt-10 flex flex-wrap justify-center gap-3">
+              <Link
+                href="/signin"
+                className="rounded-lg bg-hc-red px-7 py-3.5 text-lg font-bold text-white transition-[background-color,transform] hover:bg-cherry active:scale-[0.98]"
+              >
+                Start your aircraft
+              </Link>
+              <Link
+                href="/shop"
+                className="inline-flex items-center gap-2 rounded-lg bg-white px-7 py-3.5 text-lg font-bold text-hc-dark transition-[background-color,transform] hover:bg-mist active:scale-[0.98]"
+              >
+                <FuelIcon />
+                Visit the shop
+              </Link>
+            </div>
           </section>
 
           <p className="relative z-10 px-4 pb-5 text-center text-sm text-hc-dark/70">

@@ -71,6 +71,13 @@
       "when": 1798115432178,
       "tag": "0009_unused_hours",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798126404282,
+      "tag": "0010_shop_orders",
+      "breakpoints": true
     }
   ]
 }

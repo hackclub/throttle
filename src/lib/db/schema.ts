@@ -13,6 +13,7 @@ import {
   real,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 const id = () =>
@@ -251,6 +252,41 @@ export const reviews = pgTable("reviews", {
   createdAt: createdAt(),
 });
 
+export const orderStatus = pgEnum("order_status", ["pending", "fulfilled", "cancelled"]);
+
+export const orderNumber = pgSequence("order_number");
+
+/** Shop orders. What was bought is copied in, so later price changes don't touch it. */
+export const shopOrders = pgTable(
+  "shop_orders",
+  {
+    id: text("id").primaryKey().default(sql`nextval('order_number')::text`),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    /** The item's id in src/lib/shop.ts, which may since have been taken off the shelf. */
+    itemId: text("item_id").notNull(),
+    itemName: text("item_name").notNull(),
+    fuel: integer("fuel").notNull(),
+    makerNote: text("maker_note"),
+    /** Encrypted, see src/lib/address.ts. Null when nothing is shipped, or once cancelled. */
+    address: text("address"),
+    status: orderStatus("status").notNull().default("pending"),
+    /** Tracking number or message. The maker sees it. */
+    staffNote: text("staff_note"),
+    handledById: text("handled_by_id").references(() => users.id),
+    handledAt: timestamp("handled_at", { withTimezone: true }),
+    /** One per order form, so sending the same form twice makes one order. */
+    requestKey: text("request_key").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("shop_orders_request_idx").on(t.userId, t.requestKey),
+    index("shop_orders_status_idx").on(t.status, t.createdAt),
+    check("shop_orders_fuel_positive", sql`${t.fuel} > 0`),
+  ],
+);
+
 export const auditLog = pgTable("audit_log", {
   id: id(),
   actorId: text("actor_id").references(() => users.id),
@@ -266,3 +302,4 @@ export type Project = typeof projects.$inferSelect;
 export type LogEntry = typeof logEntries.$inferSelect;
 export type Submission = typeof submissions.$inferSelect;
 export type Review = typeof reviews.$inferSelect;
+export type ShopOrder = typeof shopOrders.$inferSelect;

@@ -234,7 +234,7 @@ export type AdminProjectRow = Pick<
 
 export type Paged<T> = { rows: T[]; total: number; page: number; pageCount: number };
 
-function paged<T>(rows: T[], total: number, page: number): Paged<T> {
+export function paged<T>(rows: T[], total: number, page: number): Paged<T> {
   return { rows, total, page, pageCount: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
 }
 

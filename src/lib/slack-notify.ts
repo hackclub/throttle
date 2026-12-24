@@ -4,13 +4,14 @@ import { logAudit } from "@/lib/audit";
 import { appUrl } from "@/lib/auth/hackclub";
 import { getDb } from "@/lib/db";
 import { displayNameSql } from "@/lib/db/names";
-import { projects, reviews, submissions, users, type Submission } from "@/lib/db/schema";
+import { projects, reviews, shopOrders, submissions, users, type Submission } from "@/lib/db/schema";
 import { slackIdForEmail } from "@/lib/slack";
 import { escapeSlack, quoteSlack, section, slackCall } from "@/lib/slack-api";
 import { formatHoursExact, formatUSD, fuelFor } from "@/lib/tiers";
 
 // DMs to makers about their own project, and to staff (SLACK_STAFF_IDS) about
 // every project: when it joins the queue, is reviewed, or has its grant sent.
+// Shop orders work the same way, and never include the address.
 // Nothing is posted in a channel, and the internal justification goes nowhere.
 // Call these inside after().
 
@@ -20,7 +21,9 @@ const REVIEW_NAME: Record<Submission["kind"], string> = {
 };
 
 type Recipient = { slackId: string | null; email: string };
-type About = { targetType: "submission" | "review"; targetId: string; projectId: string; title: string };
+type About =
+  | { targetType: "submission" | "review"; targetId: string; projectId: string; title: string }
+  | { targetType: "order"; targetId: string; title: string };
 
 function postDm(slackId: string, paragraphs: string[]) {
   return slackCall("chat.postMessage", {
@@ -42,12 +45,15 @@ async function dmMaker(to: Recipient, paragraphs: string[], about: About): Promi
     ? await postDm(slackId, paragraphs)
     : { ok: false as const, error: "no_slack_account" };
   if (!sent.ok) {
+    const isOrder = about.targetType === "order";
     await logAudit(null, "slack.dm_failed", about.targetType, about.targetId, {
-      projectId: about.projectId,
+      ...(isOrder ? {} : { projectId: about.projectId }),
       reason: sent.error,
     });
+    const who = isOrder ? "person who ordered" : "maker of";
+    const link = isOrder ? ordersLink("See the orders") : projectLink(about.projectId, "See the project");
     await dmStaff([
-      `:warning: Couldn't DM the maker of *${escapeSlack(about.title)}* about their latest update (${escapeSlack(sent.error)}). ${projectLink(about.projectId, "See the project")}`,
+      `:warning: Couldn't DM the ${who} *${escapeSlack(about.title)}* about their latest update (${escapeSlack(sent.error)}). ${link}`,
     ]);
   }
 }
@@ -65,6 +71,10 @@ function projectLink(projectId: string, label: string): string {
 
 function reviewLink(submissionId: string, label: string): string {
   return `<${appUrl()}/admin/reviews/${submissionId}|${label}>`;
+}
+
+function ordersLink(label: string): string {
+  return `<${appUrl()}/admin/fulfilment|${label}>`;
 }
 
 /** Runs each part on its own, so one failed DM doesn't stop the other. */
@@ -237,5 +247,76 @@ export async function notifyGrantSent(reviewId: string): Promise<void> {
     dmStaff([
       `:credit_card: The *${formatUSD(row.grantCents)}* grant for *${escapeSlack(row.title)}* was marked as sent. ${projectLink(row.projectId, "See the project")}`,
     ]),
+  );
+}
+
+async function loadOrder(orderId: string) {
+  const db = await getDb();
+  const [row] = await db
+    .select({
+      // Named columns, so an address can't end up in a message.
+      item: shopOrders.itemName,
+      fuel: shopOrders.fuel,
+      staffNote: shopOrders.staffNote,
+      maker: displayNameSql<string>(users),
+      slackId: users.slackId,
+      email: users.email,
+    })
+    .from(shopOrders)
+    .innerJoin(users, eq(shopOrders.userId, users.id))
+    .where(eq(shopOrders.id, orderId))
+    .limit(1);
+  return row;
+}
+
+const yourOrders = () => `<${appUrl()}/shop/orders|See your orders>`;
+
+export async function notifyOrderPlaced(orderId: string): Promise<void> {
+  const row = await loadOrder(orderId);
+  if (!row) return;
+  await runAll(
+    "order notice",
+    dmStaff([
+      `:shopping_trolley: ${escapeSlack(row.maker)} ordered *${escapeSlack(row.item)}* for ${row.fuel} fuel (#${orderId}). ${ordersLink("Fulfil it")}`,
+    ]),
+  );
+}
+
+export async function notifyOrderFulfilled(orderId: string): Promise<void> {
+  const row = await loadOrder(orderId);
+  if (!row) return;
+  await runAll(
+    "order notice",
+    dmMaker(
+      row,
+      [
+        `:package: Your *${escapeSlack(row.item)}* is on its way!`,
+        ...(row.staffNote ? [quoteSlack(row.staffNote)] : []),
+        `${yourOrders()}. Questions? Ask in #throttle-help.`,
+      ],
+      { targetType: "order", targetId: orderId, title: row.item },
+    ),
+  );
+}
+
+/** When staff cancel it, the maker hears why. When the maker does, staff hear not to send it. */
+export async function notifyOrderCancelled(orderId: string, by: "maker" | "staff"): Promise<void> {
+  const row = await loadOrder(orderId);
+  if (!row) return;
+  await runAll(
+    "order notice",
+    by === "maker"
+      ? dmStaff([
+          `:x: ${escapeSlack(row.maker)} cancelled their *${escapeSlack(row.item)}* order (#${orderId}), so don't send it.`,
+        ])
+      : dmMaker(
+          row,
+          [
+            `We had to cancel your *${escapeSlack(row.item)}* order. You have your *${row.fuel} fuel* back.`,
+            ...(row.staffNote ? [quoteSlack(row.staffNote)] : []),
+            `${yourOrders()}. Questions? Ask in #throttle-help.`,
+          ],
+          { targetType: "order", targetId: orderId, title: row.item },
+        ),
   );
 }
