@@ -7,6 +7,7 @@ import { z } from "zod";
 import { logAudit } from "@/lib/audit";
 import { idvMessage, isIdvVerified, refreshIdv } from "@/lib/auth/idv";
 import { requireUser } from "@/lib/auth/session";
+import { fetchBom, isBomError } from "@/lib/bom";
 import { getDb } from "@/lib/db";
 import {
   projects,
@@ -135,22 +136,26 @@ export async function submitDesign(_prev: SubmitState, formData: FormData): Prom
   }
   const { project, entries } = own;
 
-  const checks = await designChecks(project, entries);
+  const checks = designChecks(project, entries);
   if (!checks.hasRepo) return { error: NO_REPO_MESSAGE };
   if (!checks.repo) return { error: "Your repo link doesn't point to a GitHub repo. Fix that first." };
   if (!checks.ready) {
-    return { error: "The checklist isn't done yet. You need a bom.csv and at least one design entry." };
+    return { error: "The checklist isn't done yet. You need a description, a cover image and at least one design entry." };
   }
   if (await hasPendingSubmission(project.id)) {
     return { error: "There's already a submission waiting for a reviewer." };
   }
+
+  // The BOM is optional. Link it for the reviewer if it's there.
+  const bom = await fetchBom(project.repoUrl);
+  const hasBom = !isBomError(bom) || bom.error === "unreadable";
 
   const { tier, weightGrams, battery, propulsion, notes } = parsed.data;
   const data: DesignSubmissionData = {
     weightGrams,
     battery,
     propulsion,
-    bomUrl: rawFileUrl(checks.repo, "bom.csv"),
+    ...(hasBom ? { bomUrl: rawFileUrl(checks.repo, "bom.csv") } : {}),
     pledges: { lipo: true, props: true, airspace: true, people: true },
     ...(notes ? { notes } : {}),
   };

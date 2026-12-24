@@ -1,6 +1,5 @@
 import "server-only";
 import { and, eq, or } from "drizzle-orm";
-import { fetchBom, isBomError, type BomResult } from "@/lib/bom";
 import { getDb } from "@/lib/db";
 import { logEntries, projects, submissions, type LogEntry, type Project } from "@/lib/db/schema";
 import { parseRepoUrl, type RepoRef } from "@/lib/github";
@@ -49,6 +48,11 @@ export async function hasPendingSubmission(projectId: string): Promise<boolean> 
 /** Shown when someone tries to submit a project that has no GitHub repo. */
 export const NO_REPO_MESSAGE = "Add your GitHub repo to the project before you submit.";
 
+/** Where the maker adds or changes the description and cover image. */
+export function detailsEditHref(projectId: string): string {
+  return `/projects/${projectId}?edit=details`;
+}
+
 /** Where the maker adds or changes the repo link (the project page opens the form). */
 export function repoEditHref(projectId: string, tab?: string): string {
   const tabParam = tab ? `tab=${tab}&` : "";
@@ -60,33 +64,33 @@ export type DesignChecks = {
   hasRepo: boolean;
   /** The parsed repo, or null when there's no link or it isn't a GitHub repo. */
   repo: RepoRef | null;
-  bom: BomResult;
+  hasDescription: boolean;
+  hasCover: boolean;
   entryCount: number;
   minutes: number;
   ready: boolean;
 };
 
-/** Everything the Design Review checklist needs. Fetches bom.csv, so call it at request time. */
-export async function designChecks(
-  project: Pick<Project, "repoUrl">,
+/** Everything the Design Review checklist needs. */
+export function designChecks(
+  project: Pick<Project, "repoUrl" | "pitch" | "coverUrl">,
   entries: Pick<LogEntry, "phase" | "minutes">[],
-): Promise<DesignChecks> {
+): DesignChecks {
   const hasRepo = !!project.repoUrl;
   const repo = parseRepoUrl(project.repoUrl);
-  const bom: BomResult = !hasRepo
-    ? { error: "no_repo" }
-    : repo
-      ? await fetchBom(project.repoUrl)
-      : { error: "not_found" };
+  const hasDescription = project.pitch.trim() !== "";
+  const hasCover = project.coverUrl !== null;
   const design = entries.filter((e) => e.phase === "design");
   const minutes = design.reduce((sum, e) => sum + e.minutes, 0);
   return {
     hasRepo,
     repo,
-    bom,
+    hasDescription,
+    hasCover,
     entryCount: design.length,
     minutes,
-    ready: hasRepo && repo !== null && !isBomError(bom) && design.length > 0 && minutes > 0,
+    ready:
+      hasRepo && repo !== null && hasDescription && hasCover && design.length > 0 && minutes > 0,
   };
 }
 

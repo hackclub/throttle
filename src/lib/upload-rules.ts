@@ -103,6 +103,15 @@ export function isUploadUrl(value: string, kind?: UploadKind): boolean {
   return extOk([folderKind], match[2]);
 }
 
+// Covers show up on public pages and link previews, where HEIC doesn't display.
+export const COVER_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+export const COVER_ERROR = "Cover images must be JPEG, PNG, WebP or GIF.";
+
+/** Server only, like isUploadUrl. */
+export function isCoverUrl(value: string): boolean {
+  return isUploadUrl(value, "photo") && !value.endsWith(".heic");
+}
+
 /** Whether a stored video URL can play in a <video> tag (vs. an external link). */
 export function isPlayableVideo(value: string): boolean {
   if (!isUploadUrl(value, "video")) return false;

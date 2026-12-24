@@ -48,10 +48,18 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
   const { project, owner } = detail;
   const title = `${project.title} · Throttle`;
   const description = project.pitch || `An aircraft by ${owner.name}, built with Throttle.`;
+  const cover = project.status === "rejected" ? null : project.coverUrl;
   return {
     title,
     description,
-    openGraph: { title, description, type: "website", url: `/projects/${project.id}` },
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      url: `/projects/${project.id}`,
+      ...(cover ? { images: [{ url: cover, alt: project.title }] } : {}),
+    },
+    ...(cover ? { twitter: { card: "summary_large_image", title, description, images: [cover] } } : {}),
     // For sharing by link. Makers are teens, so keep their pages out of search.
     robots: { index: false },
   };
@@ -196,6 +204,14 @@ async function Workspace({ params, searchParams }: Props) {
         {project.pitch && (
           <p className="mt-3 max-w-2xl text-hc-dark/80">{project.pitch}</p>
         )}
+        {project.coverUrl && !(isPublic && rejected) && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={project.coverUrl}
+            alt={`Cover image of ${project.title}`}
+            className="mt-4 aspect-video w-full max-w-2xl rounded-lg border border-line object-cover"
+          />
+        )}
         {isOwner && <ShareBar projectId={project.id} rejected={rejected} />}
       </header>
 
@@ -204,6 +220,7 @@ async function Workspace({ params, searchParams }: Props) {
           <h2 className="mb-4 font-medium">Edit aircraft details</h2>
           <NewProjectForm project={{
             id: project.id, title: project.title, category: project.category, tier: project.tier, pitch: project.pitch,
+            coverUrl: project.coverUrl,
           }} />
           {user && canDeleteProject(user, project, submissions.length) && (
             <DeleteProjectControl projectId={project.id} title={project.title} entries={entries.length}

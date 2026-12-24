@@ -68,7 +68,8 @@ export type DesignSubmissionData = {
   weightGrams: number;
   battery: string;
   propulsion: string;
-  bomUrl: string;
+  /** Missing when the repo had no bom.csv at the time. */
+  bomUrl?: string;
   pledges: { lipo: boolean; props: boolean; airspace: boolean; people: boolean };
   notes?: string;
 };
@@ -150,7 +151,10 @@ export const projects = pgTable(
     tier: integer("tier").notNull(),
     // Optional while drafting; required before submitting for review.
     repoUrl: text("repo_url"),
+    // Called "Description" on the site.
     pitch: text("pitch").notNull(),
+    // Optional while drafting; required before Design Review.
+    coverUrl: text("cover_url"),
     status: projectStatus("status").default("drafting").notNull(),
     createdAt: createdAt(),
     updatedAt: timestamp("updated_at", { withTimezone: true })

@@ -152,15 +152,19 @@ export function SubmissionPanel({ submission }: { submission: Submission }) {
           )}
         </Spec>
         <Spec name="bom.csv">
-          <a
-            href={d.bomUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex max-w-full items-center gap-1 font-mono text-xs text-hc-blue-dark hover:underline"
-          >
-            <span className="truncate">{d.bomUrl}</span>
-            <Icon name="external" size={14} className="shrink-0" />
-          </a>
+          {d.bomUrl ? (
+            <a
+              href={d.bomUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex max-w-full items-center gap-1 font-mono text-xs text-hc-blue-dark hover:underline"
+            >
+              <span className="truncate">{d.bomUrl}</span>
+              <Icon name="external" size={14} className="shrink-0" />
+            </a>
+          ) : (
+            <span className="text-hc-muted">None</span>
+          )}
         </Spec>
         <Spec name="Safety pledge">
           <ul className="space-y-2">

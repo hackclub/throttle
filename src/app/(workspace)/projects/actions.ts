@@ -13,7 +13,7 @@ import { myLapses } from "@/lib/lapse";
 import { MAX_LAPSES, lapseMinutes, type LapseInfo } from "@/lib/lapse-time";
 import { canDeleteEntry, canEdit, canEditEntry } from "@/lib/projects";
 import { OPEN_STATUSES, isInReview, logPhaseFor } from "@/lib/status";
-import { isUploadUrl } from "@/lib/upload-rules";
+import { COVER_ERROR, isCoverUrl, isUploadUrl } from "@/lib/upload-rules";
 import {
   DETAILS_EDITABLE_STATUSES,
   MAX_BODY_CHARS,
@@ -73,7 +73,12 @@ const projectInput = z.object({
     .string()
     .trim()
     .min(1, "Tell us what you're building in a line or two.")
-    .max(MAX_PITCH_CHARS, `Keep the pitch under ${MAX_PITCH_CHARS} characters.`),
+    .max(MAX_PITCH_CHARS, `Keep the description under ${MAX_PITCH_CHARS} characters.`),
+  // Empty is fine while drafting. The form uploads the file and sends its URL.
+  coverUrl: z
+    .string()
+    .refine((v) => v === "" || isCoverUrl(v), COVER_ERROR)
+    .transform((v) => v || null),
 });
 
 const detailsInput = projectInput.omit({ repoUrl: true });
@@ -84,6 +89,7 @@ function projectDetails(formData: FormData) {
     category: str(formData, "category"),
     tier: str(formData, "tier"),
     pitch: str(formData, "pitch"),
+    coverUrl: str(formData, "coverUrl"),
   };
 }
 
@@ -99,13 +105,13 @@ export async function createProject(
   });
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error) };
 
-  const { title, category, tier, pitch } = parsed.data;
+  const { title, category, tier, pitch, coverUrl } = parsed.data;
   const repoUrl = canonicalRepoUrl(parsed.data.repoUrl);
 
   const db = await getDb();
   const [created] = await db
     .insert(projects)
-    .values({ ownerId: user.id, title, category, tier, repoUrl, pitch })
+    .values({ ownerId: user.id, title, category, tier, repoUrl, pitch, coverUrl })
     .returning({ id: projects.id });
 
   await logAudit(user.id, "project.create", "project", created.id, {
@@ -135,8 +141,8 @@ export async function updateProject(
   const saved = await db.transaction(async (tx) => {
     const [before] = await tx.select().from(projects).where(allowed).for("update");
     if (!before) return false;
-    const changes: Record<string, { from: string | number; to: string | number }> = {};
-    for (const field of ["title", "category", "tier", "pitch"] as const) {
+    const changes: Record<string, { from: string | number | null; to: string | number | null }> = {};
+    for (const field of ["title", "category", "tier", "pitch", "coverUrl"] as const) {
       const to = parsed.data[field];
       if (before[field] !== to) changes[field] = { from: before[field], to };
     }

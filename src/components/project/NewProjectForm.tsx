@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { createProject, updateProject } from "@/app/(workspace)/projects/actions";
 import { MAX_PITCH_CHARS, type CreateProjectState } from "@/app/(workspace)/projects/form-state";
 import { Button } from "@/components/ui/Button";
@@ -10,6 +10,8 @@ import { TierPill } from "@/components/ui/Pill";
 import { cx } from "@/components/ui/cx";
 import { CATEGORY_LABEL, type AircraftCategory } from "@/lib/categories";
 import type { Project } from "@/lib/db/schema";
+import { checkFile, uploadFile } from "@/lib/upload-client";
+import { COVER_ERROR, COVER_TYPES } from "@/lib/upload-rules";
 import { TIERS, toTier, formatRate, type Tier } from "@/lib/tiers";
 
 const TIER_KEYS = [1, 2, 3] as const satisfies readonly Tier[];
@@ -17,7 +19,10 @@ const TIER_HINT = "Pick the one closest to your build. A reviewer can bump it up
 
 const initial: CreateProjectState = {};
 
-type Props = { project?: Pick<Project, "id" | "title" | "category" | "tier" | "pitch"> };
+type Props = { project?: Pick<Project, "id" | "title" | "category" | "tier" | "pitch" | "coverUrl"> };
+
+/** `url` is set once it's stored. A freshly picked file only has a local preview. */
+type Cover = { preview: string; file?: File; url?: string };
 
 export function NewProjectForm({ project }: Props) {
   const router = useRouter();
@@ -29,13 +34,52 @@ export function NewProjectForm({ project }: Props) {
   }, initial);
   const [tier, setTier] = useState<Tier | null>(project ? toTier(project.tier) : null);
   const [pitch, setPitch] = useState(project?.pitch ?? "");
+  const [cover, setCover] = useState<Cover | null>(
+    project?.coverUrl ? { preview: project.coverUrl, url: project.coverUrl } : null,
+  );
+  const [coverError, setCoverError] = useState<string>();
+  const [uploading, setUploading] = useState(false);
+  const coverInput = useRef<HTMLInputElement>(null);
+  const busy = pending || uploading;
   const fe = state.fieldErrors ?? {};
+  const coverProblem = coverError ?? fe.coverUrl;
+
+  // Frees the browser's copy of a picked file once it's replaced.
+  const preview = cover?.preview;
+  useEffect(() => {
+    if (preview?.startsWith("blob:")) return () => URL.revokeObjectURL(preview);
+  }, [preview]);
+
+  function pickCover(file: File | undefined) {
+    if (!file) return;
+    const problem = COVER_TYPES.includes(file.type) ? checkFile(file, "photo") : COVER_ERROR;
+    setCoverError(problem ?? undefined);
+    if (!problem) setCover({ preview: URL.createObjectURL(file), file });
+    if (coverInput.current) coverInput.current.value = "";
+  }
 
   // Submitting by hand (instead of <form action>) skips React's automatic
   // form reset, so a validation error doesn't wipe what was typed.
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     const data = new FormData(e.currentTarget);
+    let url = cover?.url ?? "";
+    if (cover?.file && !cover.url) {
+      setUploading(true);
+      try {
+        url = await uploadFile(cover.file, "photo");
+        // Kept, so fixing another field doesn't upload it again.
+        setCover({ ...cover, url });
+      } catch (err) {
+        setCoverError(err instanceof Error ? err.message : "The cover didn't upload. Give it another try.");
+        return;
+      } finally {
+        setUploading(false);
+      }
+    }
+    setCoverError(undefined);
+    data.set("coverUrl", url);
     startTransition(() => formAction(data));
   }
 
@@ -143,7 +187,7 @@ export function NewProjectForm({ project }: Props) {
       <Field
         label={
           <span className="flex items-baseline justify-between">
-            <span>Pitch</span>
+            <span>Description</span>
             <span
               className={cx(
                 "font-mono text-xs tabular-nums",
@@ -171,13 +215,54 @@ export function NewProjectForm({ project }: Props) {
         />
       </Field>
 
+      <Field
+        label={project ? "Cover image" : "Cover image (optional)"}
+        htmlFor="cover"
+        hint="A photo, render or CAD screenshot of your aircraft. You'll need one before Design Review. JPEG, PNG, WebP or GIF, up to 10 MB."
+        error={coverProblem}
+      >
+        {cover && (
+          <div className="mb-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={cover.preview}
+              alt="Your cover image"
+              className="aspect-video w-full rounded-lg border border-line object-cover"
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="mt-1"
+              disabled={busy}
+              onClick={() => {
+                setCover(null);
+                setCoverError(undefined);
+              }}
+            >
+              Remove cover
+            </Button>
+          </div>
+        )}
+        <input
+          ref={coverInput}
+          id="cover"
+          type="file"
+          accept={COVER_TYPES.join(",")}
+          disabled={busy}
+          onChange={(e) => pickCover(e.target.files?.[0])}
+          aria-invalid={coverProblem ? true : undefined}
+          aria-describedby={describedBy("cover", { hint: true, error: coverProblem })}
+          className="block w-full text-sm text-hc-muted file:mr-3 file:cursor-pointer file:rounded-lg file:border file:border-line file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-hc-dark hover:file:bg-mist"
+        />
+      </Field>
+
       {state.error && <p className="text-sm text-cherry">{state.error}</p>}
 
       <div className="flex items-center gap-2">
-        <Button type="submit" disabled={pending}>
-          {project ? (pending ? "Saving…" : "Save") : (pending ? "Creating…" : "Create aircraft")}
+        <Button type="submit" disabled={busy}>
+          {uploading ? "Uploading cover…" : project ? (pending ? "Saving…" : "Save") : (pending ? "Creating…" : "Create aircraft")}
         </Button>
-        {project && <Button href={`/projects/${project.id}`} variant="ghost" disabled={pending}>Cancel</Button>}
+        {project && <Button href={`/projects/${project.id}`} variant="ghost" disabled={busy}>Cancel</Button>}
       </div>
     </form>
   );

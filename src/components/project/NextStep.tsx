@@ -1,18 +1,17 @@
-import { connection } from "next/server";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { cx } from "@/components/ui/cx";
-import { fetchBom, isBomError } from "@/lib/bom";
 import type { LogEntry, Project, Submission } from "@/lib/db/schema";
 import { formatDate } from "@/lib/format";
 import { parseRepoUrl } from "@/lib/github";
 import type { PublicReview } from "@/lib/projects";
-import { repoEditHref } from "@/lib/submissions";
+import { detailsEditHref, repoEditHref } from "@/lib/submissions";
 import { formatHoursExact, minutesToHours } from "@/lib/tiers";
 
 type Props = {
-  project: Pick<Project, "id" | "status" | "repoUrl">;
+  project: Pick<Project, "id" | "status" | "repoUrl" | "pitch" | "coverUrl">;
   entries: Pick<LogEntry, "phase" | "minutes">[];
   /** Newest first. */
   submissions: Pick<Submission, "id" | "kind" | "status" | "createdAt">[];
@@ -22,7 +21,7 @@ type Props = {
   canAct: boolean;
 };
 
-export async function NextStep({ project, entries, submissions, reviews, canAct }: Props) {
+export function NextStep({ project, entries, submissions, reviews, canAct }: Props) {
   const { status } = project;
 
   if (status === "design_review" || status === "flight_review") {
@@ -86,6 +85,19 @@ export async function NextStep({ project, entries, submissions, reviews, canAct 
     </span>
   );
 
+  const editDetails = (label: string) =>
+    canAct && (
+      <Link href={detailsEditHref(project.id)} className="text-hc-blue-dark hover:underline">
+        {label}
+      </Link>
+    );
+  const hasDescription = project.pitch.trim() !== "";
+  const hasCover = project.coverUrl !== null;
+  const detailChecks: Check[] = [
+    { ok: hasDescription, label: "Description", detail: !hasDescription && editDetails("Add one") },
+    { ok: hasCover, label: "Cover image", detail: !hasCover && editDetails("Add one") },
+  ];
+
   // Nothing design-related can happen without a repo, so that comes first.
   if (project.repoUrl === null) {
     return (
@@ -93,7 +105,7 @@ export async function NextStep({ project, entries, submissions, reviews, canAct 
         {feedback && <Feedback text={feedback} />}
         <p className="mb-3 text-sm text-hc-dark/80">
           {designPhase
-            ? "Your parts list (bom.csv) lives in it, and you'll need it before you submit for Design Review."
+            ? "You'll need it before you submit for Design Review."
             : "You'll need it before you submit your maiden flight."}
         </p>
         <Checklist
@@ -104,6 +116,7 @@ export async function NextStep({ project, entries, submissions, reviews, canAct 
               label: designPhase ? "At least one design entry" : "At least one build entry",
               detail: logged,
             },
+            ...(designPhase ? detailChecks : []),
           ]}
         />
         {canAct && (
@@ -116,12 +129,10 @@ export async function NextStep({ project, entries, submissions, reviews, canAct 
   }
 
   if (designPhase) {
-    await connection();
-    const bom = await fetchBom(project.repoUrl);
     const checks: Check[] = [
       { ok: phaseEntries.length > 0, label: "At least one design entry", detail: logged },
       { ok: parseRepoUrl(project.repoUrl) !== null, label: "Repo linked" },
-      { ok: !isBomError(bom), label: "bom.csv in the repo root" },
+      ...detailChecks,
     ];
     const ready = checks.every((c) => c.ok);
     return (

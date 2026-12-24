@@ -6,8 +6,10 @@ This one pays for your parts. The Submit button needs:
 
 - at least one design journal entry
 - your GitHub repo added to the project
-- a `bom.csv` in the repo root (see [bom.csv and funding](/docs/bom))
+- a description and a cover image on the project
 - the estimated weight, the battery and the motors
+
+A `bom.csv` in the repo root isn't required, but it helps the reviewer check your parts. See [bom.csv and funding](/docs/bom).
 
 The reviewer looks at four things. They want hours that look real, with photos and honest times. They want the parts on your BOM to match the design, and the tier to fit the build. And they want the design to be yours.
 

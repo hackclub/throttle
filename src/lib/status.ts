@@ -82,10 +82,10 @@ export function nextStepSentence(
   switch (status) {
     case "drafting":
       if (phaseMinutes > 0 && !hasRepo) {
-        return "Add your GitHub repo with a bom.csv in the root, then send it to Design Review.";
+        return "Add your GitHub repo, then send it to Design Review.";
       }
       return phaseMinutes > 0
-        ? "Make sure your repo has a bom.csv in the root, then send it to Design Review."
+        ? "Tick off the checklist on its page, then send it to Design Review."
         : "Log your first design session. Once you've got some hours in, send it to Design Review.";
     case "design_returned":
       return "Your design came back with notes. Read them, fix what they flagged, and resubmit.";

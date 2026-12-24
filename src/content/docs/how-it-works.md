@@ -2,9 +2,9 @@ Here's the whole thing in a paragraph. You design an aircraft and log the hours 
 
 ## The steps
 
-1. Create your aircraft. Give it a name, a category and a one-line pitch, then pick a tier (see [Tier rates](/docs/tiers)). You can add the GitHub repo now or later, but Design Review needs it.
+1. Create your aircraft. Give it a name, a category and a short description, then pick a tier (see [Tier rates](/docs/tiers)). You can add the GitHub repo and a cover image now or later, but Design Review needs both.
 2. Log your design hours. After every work session, write an entry: what you did, a photo, how long it took. Sketching, CAD, picking parts, running sims and writing firmware all count. [Good journaling](/docs/journaling) has an example.
-3. Submit for Design Review. You need at least one design entry, a repo link and a `bom.csv` in the repo root, plus the estimated weight, battery and motors.
+3. Submit for Design Review. You need at least one design entry, a repo link, a description and a cover image, plus the estimated weight, battery and motors.
 4. Get the grant. A reviewer reads your journal and looks over the design. If it passes, your design hours × your tier rate lands on an HCB card for parts.
 5. Build it. Order parts, build, test, crash, fix. Build hours count separately from design hours, so keep writing entries.
 6. Submit for Flight Review. Film the first real flight and send the video with a final photo.

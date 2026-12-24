@@ -8,11 +8,11 @@ import { DesignSubmitForm } from "@/components/submit/DesignSubmitForm";
 import { IdvHint, idvChecklistItem } from "@/components/submit/IdvChecklist";
 import { idvMessage, refreshIdv } from "@/lib/auth/idv";
 import { requireUser } from "@/lib/auth/session";
-import { isBomError } from "@/lib/bom";
 import {
   NO_REPO_MESSAGE,
   SUBMIT_FROM,
   designChecks,
+  detailsEditHref,
   loadOwnProject,
   repoEditHref,
 } from "@/lib/submissions";
@@ -63,7 +63,8 @@ async function DesignSubmit({ searchParams }: Props) {
   const { project, entries } = own;
 
   await connection();
-  const [checks, idv] = await Promise.all([designChecks(project, entries), refreshIdv(user)]);
+  const checks = designChecks(project, entries);
+  const idv = await refreshIdv(user);
   const tier = toTier(project.tier);
   const hours = minutesToHours(checks.minutes);
 
@@ -87,15 +88,14 @@ async function DesignSubmit({ searchParams }: Props) {
           : "no repo yet",
     },
     {
-      ok: !isBomError(checks.bom),
-      label: "bom.csv found",
-      value: isBomError(checks.bom)
-        ? checks.bom.error === "no_repo"
-          ? "no repo yet"
-          : checks.bom.error === "not_found"
-            ? "not found"
-            : "unreadable"
-        : `${checks.bom.rows.length} ${checks.bom.rows.length === 1 ? "part" : "parts"} · ${formatUSD(checks.bom.totalCents)}`,
+      ok: checks.hasDescription,
+      label: "Description",
+      value: checks.hasDescription ? "added" : "not yet",
+    },
+    {
+      ok: checks.hasCover,
+      label: "Cover image",
+      value: checks.hasCover ? "added" : "not yet",
     },
     {
       ok: checks.entryCount > 0,
@@ -113,11 +113,13 @@ async function DesignSubmit({ searchParams }: Props) {
     ? NO_REPO_MESSAGE
     : !checks.repo
       ? "Fix the repo link on your project first."
-      : isBomError(checks.bom)
-        ? "Add a bom.csv to the root of your repo first."
-        : checks.entryCount === 0 || checks.minutes === 0
-          ? "Log at least one design entry first."
-          : null;
+      : !checks.hasDescription
+        ? "Add a description to your project first."
+        : !checks.hasCover
+          ? "Add a cover image to your project first."
+          : checks.entryCount === 0 || checks.minutes === 0
+            ? "Log at least one design entry first."
+            : null;
 
   return (
     <>
@@ -140,6 +142,18 @@ async function DesignSubmit({ searchParams }: Props) {
         <p className="mt-3 text-sm text-hc-dark/70">
           <Link href={editRepo} className="text-hc-blue-dark underline underline-offset-2 hover:text-hc-dark">
             {checks.hasRepo ? "Fix your GitHub repo link" : "Add your GitHub repo"}
+          </Link>{" "}
+          on the project page, then come back here.
+        </p>
+      )}
+
+      {(!checks.hasDescription || !checks.hasCover) && (
+        <p className="mt-3 text-sm text-hc-dark/70">
+          <Link
+            href={detailsEditHref(project.id)}
+            className="text-hc-blue-dark underline underline-offset-2 hover:text-hc-dark"
+          >
+            {checks.hasCover ? "Add a description" : "Add a cover image"}
           </Link>{" "}
           on the project page, then come back here.
         </p>

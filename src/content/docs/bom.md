@@ -1,4 +1,4 @@
-Your bill of materials is the shopping list for your build. You need one before you can submit for Design Review.
+Your bill of materials is the shopping list for your build. You can submit for Design Review without one, but add it if you can: reviewers use it to check your plan.
 
 ## Where it goes
 
