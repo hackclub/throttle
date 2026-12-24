@@ -5,6 +5,10 @@ import { buttonClass } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { GRANT_MAX, GRANT_STEP, snapGrant } from "@/lib/shop";
 
+/** Whole dollars from what was typed: "12.50" is 12 and "1,000" is 1000. */
+const readDollars = (typed: string) =>
+  Number(typed.replace(/[.,]\d{0,2}$/, "").replace(/[.,]/g, ""));
+
 /** How big a grant to get: $5 at a time with the buttons, or type an amount. */
 export function GrantAmount({
   dollars,
@@ -42,9 +46,9 @@ export function GrantAmount({
           inputMode="numeric"
           autoComplete="off"
           value={text}
-          onChange={(e) => setDraft(e.target.value.replace(/\D/g, "").slice(0, 4))}
+          onChange={(e) => setDraft(e.target.value.replace(/[^\d.,]/g, "").slice(0, 7))}
           onBlur={() => {
-            if (draft) onChange(snapGrant(Number(draft)));
+            if (draft && /\d/.test(draft)) onChange(snapGrant(readDollars(draft)));
             setDraft(null);
           }}
           onKeyDown={(e) => {
