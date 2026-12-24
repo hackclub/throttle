@@ -39,7 +39,7 @@ async function Orders({ searchParams }: Props) {
   if (orders.length === 0) {
     return (
       <p className="rounded-lg border border-line bg-white px-5 py-10 text-center text-hc-dark/80">
-        Nothing yet. What you order from the shop shows up here.
+        nothing here yet, stuff you order from the shop shows up here
       </p>
     );
   }
@@ -84,7 +84,7 @@ function OrderRow({ order }: { order: OwnOrder }) {
           </p>
         )}
         {order.status === "cancelled" && (
-          <p className="mt-2 text-sm text-hc-dark/80">You got your fuel back.</p>
+          <p className="mt-2 text-sm text-hc-dark/80">you got your fuel back</p>
         )}
         {order.status === "pending" && (
           <div className="mt-2 -ml-3">

@@ -21,9 +21,9 @@ export const metadata: Metadata = { title: "Order · Throttle" };
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const ADDRESS_NOTICE: Record<string, string> = {
-  filled: "Filled in from Hack Club. Check that it's right.",
-  none: "You haven't saved an address on Hack Club yet, so type it in here.",
-  failed: "We couldn't get your address from Hack Club, so type it in here.",
+  filled: "filled in from Hack Club, just check if its right",
+  none: "you dont have an address saved on Hack Club yet, so just type it in here",
+  failed: "we couldnt get your address from Hack Club, so just type it in here",
 };
 
 export default function OrderPage({ searchParams }: Props) {
@@ -85,8 +85,8 @@ async function Order({ searchParams }: Props) {
         {item.digital && (
           <p className="mt-2 text-sm text-hc-dark/80">
             {item.grant
-              ? `We'll send it to ${user.email}, so we don't need your address.`
-              : "We'll send it on Slack or by email, so we don't need your address."}
+              ? `we'll send it to ${user.email}, so we dont need your address`
+              : "we'll send it on Slack or email, so we dont need your address"}
           </p>
         )}
       </Pass>
@@ -99,8 +99,8 @@ function NotEnough({ short }: { short: number }) {
   return (
     <div className="rounded-lg border border-line bg-white px-5 py-6 sm:px-6">
       <p>
-        You need {short.toLocaleString("en-US")} more fuel for this. That&apos;s about{" "}
-        {formatHours(short / FUEL_PER_HOUR)} of building.
+        you need {short.toLocaleString("en-US")} more fuel for this, thats about{" "}
+        {formatHours(short / FUEL_PER_HOUR)} of building
       </p>
       <Button href="/shop" variant="secondary" className="mt-4">
         Back to the shop
@@ -114,7 +114,7 @@ async function Checkout({ user, item, result }: { user: User; item: ShopItem; re
   if (!isIdvVerified(idv.status)) {
     return (
       <div className="rounded-lg border border-line bg-white px-5 py-6 sm:px-6">
-        <p className="font-bold">We need to verify your ID before you can order.</p>
+        <p className="font-bold">you need to be ID verified to order</p>
         <IdvHint {...idv} />
       </div>
     );

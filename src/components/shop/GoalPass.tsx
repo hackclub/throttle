@@ -26,14 +26,14 @@ export function GoalPass({ viewer }: { viewer: Viewer }) {
         picture={<ItemPicture picture={{ kind: "art", src: "/art/biplane.png" }} sizes="128px" />}
         stub={
           <>
-            <p className={label}>One hour earns</p>
+            <p className={label}>1 hour gives you</p>
             <Fuel amount={FUEL_PER_HOUR} className="-ml-1.5 mt-1 block text-3xl font-semibold" />
           </>
         }
       >
-        <h2 className="font-mono text-xl font-semibold">Where are you headed?</h2>
+        <h2 className="font-mono text-xl font-semibold">Pick a goal</h2>
         <p className="mt-1 max-w-[46ch] text-hc-dark/80">
-          Set anything below as your goal, and this pass keeps track of how far you have to go.
+          set anything below as your goal and you can see how many hours you have left
         </p>
       </Pass>
     );
@@ -65,7 +65,7 @@ export function GoalPass({ viewer }: { viewer: Viewer }) {
           </>
         ) : (
           <>
-            <p className="font-mono text-xl font-semibold">Full tank</p>
+            <p className="font-mono text-xl font-semibold">Enough fuel!</p>
             <Button href={`/shop/order?item=${goalKey(goal)}`} size="sm" className="mt-3">
               Order it
             </Button>

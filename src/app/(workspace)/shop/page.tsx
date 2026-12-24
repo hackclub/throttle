@@ -7,7 +7,7 @@ import { SHOP } from "@/lib/shop";
 import { FUEL_PER_HOUR } from "@/lib/tiers";
 
 const title = "Duty Free · Throttle";
-const description = "Turn the hours you spend building into parts, tools and aircraft.";
+const description = "spend the fuel you get from building on parts, tools and drones";
 
 export const metadata: Metadata = {
   title,
@@ -24,8 +24,8 @@ export default function ShopPage() {
         <div>
           <h1 className="text-4xl tracking-tight">Duty Free</h1>
           <p className="mt-2 max-w-[56ch] text-hc-dark/80">
-            Spend the fuel you earn from building. Look around, pick a goal, and order it once you
-            have enough.
+            spend the fuel you get from building here! set something as your goal and order it when
+            you have enough
           </p>
           <Suspense fallback={null}>
             <OrdersLink />
@@ -56,16 +56,16 @@ export default function ShopPage() {
 
       <dl className="grid gap-x-10 gap-y-5 border-t border-line pt-6 sm:grid-cols-3">
         <Fact term="Earning fuel">
-          {FUEL_PER_HOUR} fuel for every approved build hour, and for design hours your grant
-          didn&apos;t use. You get it when your Build Review is approved.
+          you get {FUEL_PER_HOUR} fuel for every approved build hour, and for design hours your
+          grant didnt use. it gets added once your Build Review is approved
         </Fact>
         <Fact term="Shipping">
-          Included in the price. If we can&apos;t ship something to you, you get a grant to buy it
-          locally.
+          its included in the price. if we cant ship something to you, you get a grant to buy it
+          locally
         </Fact>
         <Fact term="Prices">
-          They follow what things really cost, so they can still change. Once you&apos;ve ordered,
-          yours won&apos;t. Photos belong to the products&apos; makers.
+          they arent final, they might change since they follow what stuff really costs. once you
+          order, your price stays the same. product photos belong to the people who make them
         </Fact>
       </dl>
     </div>

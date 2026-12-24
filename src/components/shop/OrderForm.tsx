@@ -81,7 +81,7 @@ export function OrderForm({ itemKey, price, requestKey, address, ask }: Props) {
         <fieldset className="space-y-4">
           <legend className="font-mono text-lg font-semibold">Where should we send it?</legend>
           <p className="text-sm text-hc-dark/80">
-            Only you and the Throttle admins can see this, and we only use it to send your order.
+            only you and the Throttle admins can see this, and we only use it to send your order
           </p>
           {address.importHref && (
             // A plain link, because it leaves for Hack Club Auth.
