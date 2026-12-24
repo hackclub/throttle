@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Fuel } from "@/components/ui/Fuel";
+import { cx } from "@/components/ui/cx";
 import { FUEL_PER_HOUR, formatHours } from "@/lib/tiers";
 import { FuelGauge } from "./FuelGauge";
 import { ItemPicture } from "./ItemPicture";
@@ -47,7 +48,13 @@ export function GoalPass({ viewer }: { viewer: Viewer }) {
         left > 0 ? (
           <>
             <p className={label}>Hours to go</p>
-            <p className="mt-1 font-mono text-3xl font-semibold tabular-nums">
+            {/* Millions only fit the stub a size smaller. */}
+            <p
+              className={cx(
+                "mt-1 font-mono font-semibold tabular-nums",
+                left < 1_000_000 ? "text-3xl" : "text-2xl",
+              )}
+            >
               {formatHours(left / FUEL_PER_HOUR)}
             </p>
             {viewer.state === "out" && (

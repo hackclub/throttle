@@ -7,6 +7,7 @@ import { OrderForm } from "@/components/shop/OrderForm";
 import { IdvHint } from "@/components/submit/IdvChecklist";
 import { Button } from "@/components/ui/Button";
 import { Fuel } from "@/components/ui/Fuel";
+import { cx } from "@/components/ui/cx";
 import { hackClubAddressEnabled, importedAddress } from "@/lib/address";
 import { isIdvVerified, refreshIdv } from "@/lib/auth/idv";
 import { requireUser } from "@/lib/auth/session";
@@ -60,7 +61,14 @@ async function Order({ searchParams }: Props) {
         stub={
           <>
             <p className="text-sm text-hc-muted">Price</p>
-            <Fuel amount={item.fuel} className="-ml-1.5 mt-1 block text-3xl font-semibold" />
+            {/* Millions only fit the stub a size smaller. */}
+            <Fuel
+              amount={item.fuel}
+              className={cx(
+                "-ml-1.5 mt-1 block font-semibold",
+                item.fuel < 1_000_000 ? "text-3xl" : "text-2xl",
+              )}
+            />
             <p className="mt-1 text-sm text-hc-muted">
               {left >= 0 ? (
                 <>Leaves you {left.toLocaleString("en-US")} fuel</>

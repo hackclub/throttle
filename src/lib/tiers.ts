@@ -106,11 +106,11 @@ export function formatHoursExact(hours: number): string {
   return `${Math.round(hours * 100) / 100} h`;
 }
 
-/** formatHours(11.5) or formatHours(690, "minutes") -> "11.5 h". Drops a trailing ".0". */
+/** formatHours(11.5) or formatHours(690, "minutes") -> "11.5 h", and 1200 -> "1,200 h". Drops a trailing ".0". */
 export function formatHours(
   value: number,
   unit: "hours" | "minutes" = "hours",
 ): string {
   const hours = unit === "minutes" ? minutesToHours(value) : value;
-  return `${Math.round(hours * 10) / 10} h`;
+  return `${(Math.round(hours * 10) / 10).toLocaleString("en-US")} h`;
 }

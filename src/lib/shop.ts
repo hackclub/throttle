@@ -73,7 +73,7 @@ const museum = (path: string): ShopPicture => ({
   src: `https://cdn11.bigcommerce.com/s-s0bffw770m/images/stencil/1280x1280/products/${path}`,
 });
 
-/** From Wikimedia Commons, rawpixel and Flickr. Only add public domain or CC0 pictures here. */
+/** From Wikimedia Commons, rawpixel, Flickr and NASA. Only add public domain or CC0 pictures here. */
 const meme = (name: string): ShopPicture => ({ kind: "scene", src: `/memes/${name}.webp` });
 
 export const SHOP: ShopSection[] = [
@@ -527,6 +527,61 @@ export const SHOP: ShopSection[] = [
           src: "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/macbook-neo-color-unselect-202603-gallery-1?wid=1200&hei=630&fmt=jpeg&qlt=95",
           brighten: true,
         },
+      },
+    ],
+  },
+  {
+    // The dream shelf. Real prices, by the same rule, from list prices and public contracts.
+    id: "oversized-baggage",
+    gate: "E",
+    name: "Oversized baggage",
+    items: [
+      {
+        id: "hot-air-balloon",
+        ask: "What color?",
+        name: "A hot air balloon",
+        blurb: "Steering not included. It never is.",
+        fuel: 168_000,
+        picture: meme("balloon"),
+      },
+      {
+        id: "ejection-seat",
+        name: "An ejection seat",
+        blurb: "The fastest way out of a group project. Single use.",
+        fuel: 480_000,
+        picture: meme("ejection-seat"),
+      },
+      {
+        id: "actual-airplane",
+        ask: "Where should we park it?",
+        name: "An actual airplane",
+        blurb: "A whole Cessna 172, already built. That's cheating, but okay.",
+        fuel: 1_200_000,
+        picture: meme("cessna"),
+      },
+      {
+        id: "jet-engine",
+        name: "One jet engine",
+        blurb: "The big one off a Boeing 777. Boeing 777 sold separately.",
+        fuel: 66_000_000,
+        picture: meme("jet-engine"),
+      },
+      {
+        id: "rocket-launch",
+        digital: true,
+        ask: "What are we launching?",
+        name: "A rocket launch",
+        blurb: "One Falcon 9, one time. Bring your own satellite.",
+        fuel: 177_600_000,
+        picture: meme("rocket"),
+      },
+      {
+        id: "private-jet",
+        ask: "Where should we park it?",
+        name: "A private jet",
+        blurb: "Buy this and there finally is a Throttle jet.",
+        fuel: 189_600_000,
+        picture: meme("private-jet"),
       },
     ],
   },
