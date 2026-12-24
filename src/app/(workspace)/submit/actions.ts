@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { logAudit } from "@/lib/audit";
@@ -16,6 +17,7 @@ import {
   type FlightSubmissionData,
 } from "@/lib/db/schema";
 import { rawFileUrl } from "@/lib/github";
+import { notifySubmitted } from "@/lib/slack-notify";
 import type { ProjectStatus } from "@/lib/status";
 import {
   NO_REPO_MESSAGE,
@@ -142,6 +144,7 @@ export async function submitDesign(_prev: SubmitState, formData: FormData): Prom
     designMinutes: checks.minutes,
   });
 
+  after(() => notifySubmitted(submissionId));
   revalidatePath(`/projects/${project.id}`);
   revalidatePath("/hangar");
   revalidatePath("/admin/reviews");
@@ -233,6 +236,7 @@ export async function submitFlight(_prev: SubmitState, formData: FormData): Prom
     videoSource: source,
   });
 
+  after(() => notifySubmitted(submissionId));
   revalidatePath(`/projects/${project.id}`);
   revalidatePath("/hangar");
   revalidatePath("/admin/reviews");

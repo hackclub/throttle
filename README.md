@@ -66,6 +66,20 @@ docker build -t throttle .
 docker run -p 3000:3000 --env-file .env.production throttle
 ```
 
+## Slack bot
+
+The site sends Slack DMs itself; there's no separate bot to run.
+
+- **Makers** hear when they submit, when a review is approved, sent back or rejected (with the reviewer's feedback), and when their grant is sent.
+- **Staff** in `SLACK_STAFF_IDS` hear when a project joins the queue, is reviewed, or has its grant sent, and when a maker couldn't be DMed. That last one also shows as `slack.dm_failed` on the admin Activity page.
+
+To set it up:
+
+1. At [api.slack.com/apps](https://api.slack.com/apps), choose **Create New App → From a manifest** and paste in `slack-manifest.yml`.
+2. Install it to the Hack Club workspace and copy the **Bot User OAuth Token** into `SLACK_BOT_TOKEN`.
+3. Put the Slack member IDs of whoever should hear about every project in `SLACK_STAFF_IDS`, separated by commas.
+4. Make sure `APP_URL` is the public site, then redeploy.
+
 ## Lapse
 
 Makers can connect [Lapse](https://lapse.hackclub.com) and attach timelapses to journal entries. The recorded time is added to the entry's hours, and each Lapse can only be used once.

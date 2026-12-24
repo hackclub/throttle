@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { slackApiUrl } from "@/lib/slack-api";
 
 const usersInfoSchema = z.object({
   ok: z.boolean(),
@@ -24,7 +25,7 @@ const cachetSchema = z.object({
 /** Bot token lookup. Needs SLACK_BOT_TOKEN with the users:read scope. */
 async function fromSlackApi(slackId: string, token: string): Promise<string | null> {
   try {
-    const url = new URL("https://slack.com/api/users.info");
+    const url = new URL(`${slackApiUrl()}/users.info`);
     url.searchParams.set("user", slackId);
     const res = await fetch(url, {
       headers: { authorization: `Bearer ${token}` },
@@ -96,7 +97,7 @@ export async function slackIdForEmail(email: string): Promise<string | null> {
   const token = process.env.SLACK_BOT_TOKEN;
   if (!token || !email) return null;
   try {
-    const url = new URL("https://slack.com/api/users.lookupByEmail");
+    const url = new URL(`${slackApiUrl()}/users.lookupByEmail`);
     url.searchParams.set("email", email);
     const res = await fetch(url, {
       headers: { authorization: `Bearer ${token}` },

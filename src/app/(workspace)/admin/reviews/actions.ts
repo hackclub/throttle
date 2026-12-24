@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { logAudit } from "@/lib/audit";
 import { requireAdmin, requireReviewer } from "@/lib/auth/session";
@@ -17,6 +18,7 @@ import {
 } from "@/lib/db/schema";
 import { reviewableMinutes } from "@/lib/projects";
 import { CLAIM_MINUTES, nextPendingId } from "@/lib/reviews";
+import { notifyGrantSent, notifyReviewed } from "@/lib/slack-notify";
 import { fuelFor, grantCents, isTier, minutesToHours, toTier } from "@/lib/tiers";
 import {
   MAX_OVERRIDE_HOURS,
@@ -187,6 +189,7 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
     grantCents: grant,
     fuel,
   });
+  after(() => notifyReviewed(review.id));
 
   revalidatePath("/admin", "layout");
   revalidatePath(`/projects/${project.id}`);
@@ -227,5 +230,6 @@ export async function markGrantSent(formData: FormData): Promise<void> {
     projectId: row.review.projectId,
     grantCents: row.review.grantCents,
   });
+  after(() => notifyGrantSent(reviewId));
   revalidatePath("/admin", "layout");
 }

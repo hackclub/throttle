@@ -1,0 +1,235 @@
+import "server-only";
+import { eq } from "drizzle-orm";
+import { logAudit } from "@/lib/audit";
+import { appUrl } from "@/lib/auth/hackclub";
+import { getDb } from "@/lib/db";
+import { displayNameSql } from "@/lib/db/names";
+import { projects, reviews, submissions, users, type Submission } from "@/lib/db/schema";
+import { slackIdForEmail } from "@/lib/slack";
+import { escapeSlack, quoteSlack, section, slackCall } from "@/lib/slack-api";
+import { formatHoursExact, formatUSD } from "@/lib/tiers";
+
+// DMs to makers about their own project, and to staff (SLACK_STAFF_IDS) about
+// every project: when it joins the queue, is reviewed, or has its grant sent.
+// Nothing is posted in a channel, and the internal justification goes nowhere.
+// Call these inside after().
+
+const REVIEW_NAME: Record<Submission["kind"], string> = {
+  design: "Design Review",
+  flight: "Flight Review",
+};
+
+type Recipient = { slackId: string | null; email: string };
+type About = { targetType: "submission" | "review"; targetId: string; projectId: string; title: string };
+
+function postDm(slackId: string, paragraphs: string[]) {
+  return slackCall("chat.postMessage", {
+    channel: slackId,
+    text: paragraphs[0],
+    blocks: paragraphs.map(section),
+    unfurl_links: false,
+  });
+}
+
+/**
+ * DMs a maker. If it can't be delivered, staff get a DM and it goes in the admin
+ * activity log, so someone can tell the maker another way.
+ */
+async function dmMaker(to: Recipient, paragraphs: string[], about: About): Promise<void> {
+  if (!process.env.SLACK_BOT_TOKEN) return;
+  const slackId = to.slackId || (await slackIdForEmail(to.email));
+  const sent = slackId
+    ? await postDm(slackId, paragraphs)
+    : { ok: false as const, error: "no_slack_account" };
+  if (!sent.ok) {
+    await logAudit(null, "slack.dm_failed", about.targetType, about.targetId, {
+      projectId: about.projectId,
+      reason: sent.error,
+    });
+    await dmStaff([
+      `:warning: Couldn't DM the maker of *${escapeSlack(about.title)}* about their latest update (${escapeSlack(sent.error)}). ${projectLink(about.projectId, "See the project")}`,
+    ]);
+  }
+}
+
+/** DMs everyone in SLACK_STAFF_IDS. */
+async function dmStaff(paragraphs: string[]): Promise<void> {
+  if (!process.env.SLACK_BOT_TOKEN) return;
+  const ids = (process.env.SLACK_STAFF_IDS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
+  await Promise.all([...new Set(ids)].map((id) => postDm(id, paragraphs)));
+}
+
+function projectLink(projectId: string, label: string): string {
+  return `<${appUrl()}/projects/${projectId}|${label}>`;
+}
+
+function reviewLink(submissionId: string, label: string): string {
+  return `<${appUrl()}/admin/reviews/${submissionId}|${label}>`;
+}
+
+/** Runs each part on its own, so one failed DM doesn't stop the other. */
+async function runAll(what: string, ...work: Promise<unknown>[]): Promise<void> {
+  for (const result of await Promise.allSettled(work)) {
+    if (result.status === "rejected") console.error(`[slack] ${what} failed`, result.reason);
+  }
+}
+
+export async function notifySubmitted(submissionId: string): Promise<void> {
+  const db = await getDb();
+  const [row] = await db
+    .select({
+      kind: submissions.kind,
+      project: projects,
+      maker: displayNameSql<string>(users),
+      slackId: users.slackId,
+      email: users.email,
+    })
+    .from(submissions)
+    .innerJoin(projects, eq(submissions.projectId, projects.id))
+    .innerJoin(users, eq(projects.ownerId, users.id))
+    .where(eq(submissions.id, submissionId))
+    .limit(1);
+  if (!row) return;
+  const { kind, project } = row;
+  const review = REVIEW_NAME[kind];
+
+  await runAll(
+    "submission notice",
+    dmMaker(
+      row,
+      [
+        `:inbox_tray: *${escapeSlack(project.title)}* is in the queue for ${review}!`,
+        `Your journal is locked until a reviewer is done with it. We'll DM you here as soon as there's news. ${projectLink(project.id, "See your project")}`,
+      ],
+      { targetType: "submission", targetId: submissionId, projectId: project.id, title: project.title },
+    ),
+    dmStaff([
+      `:inbox_tray: *${escapeSlack(project.title)}* by ${escapeSlack(row.maker)} is in the queue for ${review}! ${reviewLink(submissionId, "Review it")}`,
+    ]),
+  );
+}
+
+export async function notifyReviewed(reviewId: string): Promise<void> {
+  const db = await getDb();
+  const [row] = await db
+    .select({
+      // Named columns, so the internal justification can't end up in a message.
+      result: reviews.result,
+      hoursSubmitted: reviews.hoursSubmitted,
+      hoursOverride: reviews.hoursOverride,
+      tier: reviews.tier,
+      tierOverride: reviews.tierOverride,
+      grantCents: reviews.grantCents,
+      fuel: reviews.fuel,
+      feedback: reviews.feedback,
+      submissionId: submissions.id,
+      reviewerId: reviews.reviewerId,
+      maker: displayNameSql<string>(users),
+      kind: submissions.kind,
+      projectId: projects.id,
+      title: projects.title,
+      slackId: users.slackId,
+      email: users.email,
+    })
+    .from(reviews)
+    .innerJoin(submissions, eq(reviews.submissionId, submissions.id))
+    .innerJoin(projects, eq(reviews.projectId, projects.id))
+    .innerJoin(users, eq(projects.ownerId, users.id))
+    .where(eq(reviews.id, reviewId))
+    .limit(1);
+  if (!row) return;
+
+  const [reviewer] = await db
+    .select({ name: displayNameSql<string>(users) })
+    .from(users)
+    .where(eq(users.id, row.reviewerId))
+    .limit(1);
+
+  const title = `*${escapeSlack(row.title)}*`;
+  const review = REVIEW_NAME[row.kind];
+  const design = row.kind === "design";
+  const who = `${title} by ${escapeSlack(row.maker)}`;
+  const paragraphs: string[] = [];
+  let staffLine: string;
+
+  if (row.result === "approved") {
+    paragraphs.push(
+      design
+        ? `:tada: The design for ${title} is approved! Your parts grant is *${formatUSD(row.grantCents)}*.`
+        : `:airplane: ${title} is officially airborne! You earned *${row.fuel} fuel*.`,
+    );
+    // Say so when the numbers changed, rather than leaving people to work it out.
+    const submitted = formatHoursExact(row.hoursSubmitted);
+    const approved = formatHoursExact(row.hoursOverride ?? row.hoursSubmitted);
+    const changes = [
+      ...(approved !== submitted ? [`You logged ${submitted}, and the reviewer approved ${approved}.`] : []),
+      ...(row.tierOverride && row.tierOverride !== row.tier
+        ? [`They also changed the tier from ${row.tier} to ${row.tierOverride}.`]
+        : []),
+    ];
+    if (changes.length) paragraphs.push(changes.join(" "));
+    staffLine = design
+      ? `:white_check_mark: ${who} passed ${review}. There's a *${formatUSD(row.grantCents)}* grant to send.`
+      : `:airplane: ${who} passed ${review} and earned ${row.fuel} fuel.`;
+  } else if (row.result === "returned") {
+    paragraphs.push(`:wrench: ${title} needs a few changes before it can pass ${review}. Fix them and send it in again.`);
+    staffLine = `:wrench: ${who} was sent back in ${review}.`;
+  } else {
+    paragraphs.push(`${title} was rejected in ${review}, so it can't go any further in Throttle.`);
+    staffLine = `:x: ${who} was rejected in ${review}.`;
+  }
+
+  const feedback = row.feedback ? quoteSlack(row.feedback) : null;
+  if (feedback) paragraphs.push("*From your reviewer:*", feedback);
+  paragraphs.push(
+    row.result === "approved" && design
+      ? `The grant comes as an HCB card. We'll DM you when it's sent. ${projectLink(row.projectId, "See your project")}`
+      : `${projectLink(row.projectId, "See your project")}. Questions? Ask in #throttle-help.`,
+  );
+
+  await runAll(
+    "review notice",
+    dmMaker(row, paragraphs, {
+      targetType: "review",
+      targetId: reviewId,
+      projectId: row.projectId,
+      title: row.title,
+    }),
+    dmStaff([
+      `${staffLine} Reviewed by ${escapeSlack(reviewer?.name ?? "someone")}. ${reviewLink(row.submissionId, "See the review")}`,
+      ...(feedback ? [feedback] : []),
+    ]),
+  );
+}
+
+export async function notifyGrantSent(reviewId: string): Promise<void> {
+  const db = await getDb();
+  const [row] = await db
+    .select({
+      grantCents: reviews.grantCents,
+      projectId: projects.id,
+      title: projects.title,
+      slackId: users.slackId,
+      email: users.email,
+    })
+    .from(reviews)
+    .innerJoin(projects, eq(reviews.projectId, projects.id))
+    .innerJoin(users, eq(projects.ownerId, users.id))
+    .where(eq(reviews.id, reviewId))
+    .limit(1);
+  if (!row) return;
+  await runAll(
+    "grant notice",
+    dmMaker(
+      row,
+      [
+        `:credit_card: Your *${formatUSD(row.grantCents)}* grant for *${escapeSlack(row.title)}* has been sent! Check your email for the HCB card.`,
+        `Order your parts, then journal your build as you go. ${projectLink(row.projectId, "See your project")}`,
+      ],
+      { targetType: "review", targetId: reviewId, projectId: row.projectId, title: row.title },
+    ),
+    dmStaff([
+      `:credit_card: The *${formatUSD(row.grantCents)}* grant for *${escapeSlack(row.title)}* was marked as sent. ${projectLink(row.projectId, "See the project")}`,
+    ]),
+  );
+}
