@@ -18,6 +18,7 @@ const SHOP_PHOTOS = [
   "https://cdn-shop.adafruit.com/970x728/**",
   "https://cdn11.bigcommerce.com/s-m5qljysoqy/products/**", // ASA, pilot supplies
   "https://cdn11.bigcommerce.com/s-s0bffw770m/images/stencil/1280x1280/products/**", // WWII Museum
+  "https://cdn11.bigcommerce.com/s-46jufh/images/stencil/1280x1280/products/**", // SPW Industrial
   "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/macbook-neo-color-unselect-202603-gallery-1?wid=1200&hei=630&fmt=jpeg&qlt=95",
   "https://se-cdn.djiits.com/tpc/uploads/spu/cover/**",
   "https://store.bblcdn.com/s7/default/**", // Bambu Lab

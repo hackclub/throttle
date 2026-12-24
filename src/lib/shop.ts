@@ -319,15 +319,6 @@ export const SHOP: ShopSection[] = [
     name: "Checked bag",
     items: [
       {
-        id: "meteor75-pro",
-        name: "BETAFPV Meteor75 Pro",
-        blurb: "a tiny brushless FPV drone you can fly inside your house",
-        note: "you need your own controller and goggles",
-        fuel: 245,
-        picture: shopify("1778/6615/files/Meteor75_Pro_Brushless_Whoop_Quadcopter_2022.jpg"),
-        wide: true,
-      },
-      {
         id: "t-beam",
         name: "LilyGO T-Beam",
         blurb: "LoRa and GPS on one board, so you can find your plane if it flies away",
@@ -406,12 +397,30 @@ export const SHOP: ShopSection[] = [
         picture: dji("46d6ae0d3fd11d0f5d06751336ed022c"),
       },
       {
+        id: "meteor75-pro",
+        name: "BETAFPV Meteor75 Pro",
+        blurb: "a tiny brushless FPV drone you can fly inside your house",
+        note: "you need your own controller and goggles",
+        fuel: 245,
+        picture: shopify("1778/6615/files/Meteor75_Pro_Brushless_Whoop_Quadcopter_2022.jpg"),
+      },
+      {
         id: "raspberry-pi-5",
         name: "Raspberry Pi 5, 4 GB",
         blurb: "a small computer for cameras or running code on your aircraft",
         note: "its just the board",
         fuel: 245,
         picture: shopify("0195/1344/2404/files/raspberry-pi-5-board-main.jpg"),
+      },
+      {
+        id: "korad-ka3005d",
+        name: "Korad KA3005D power supply",
+        blurb: "a proper bench one, it plugs into the wall and does up to 30 V and 5 A",
+        fuel: 260,
+        picture: {
+          kind: "photo",
+          src: "https://cdn11.bigcommerce.com/s-46jufh/images/stencil/1280x1280/products/176968/4901026/371238932600__02755-500__28227.1795962486.jpg",
+        },
       },
       {
         id: "ie-200",
