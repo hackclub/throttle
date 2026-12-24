@@ -81,8 +81,8 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
   if (!row) return { error: "That submission doesn't exist." };
   const { submission, project } = row;
   // Reviewers can build too, but never approve their own aircraft: that would
-  // let a staff member pay themselves a grant.
-  if (project.ownerId === user.id) {
+  // let them pay themselves a grant. Admins are trusted to review their own.
+  if (project.ownerId === user.id && user.role !== "admin") {
     return { error: "You can't review your own aircraft. Ask another reviewer." };
   }
   if (submission.status !== "pending") return { error: "This submission was already decided." };
