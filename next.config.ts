@@ -1,5 +1,31 @@
 import type { NextConfig } from "next";
 
+// Product photos in src/lib/shop.ts. One line per shop, down to its own folder,
+// so our image route can't be used to resize anyone else's pictures.
+const SHOP_PHOTOS = [
+  "https://cdn.shopify.com/s/files/1/0723/6871/7869/files/**", // Flite Test
+  "https://cdn.shopify.com/s/files/1/1778/6615/files/**", // BETAFPV
+  "https://cdn.shopify.com/s/files/1/0701/8066/7584/files/**", // RadioMaster
+  "https://cdn.shopify.com/s/files/1/1285/4651/files/**", // RaceDayQuads
+  "https://cdn.shopify.com/s/files/1/0322/0783/1175/files/**", // Progressive RC
+  "https://cdn.shopify.com/s/files/1/0617/7190/7253/files/**", // LilyGO
+  "https://cdn.shopify.com/s/files/1/0565/3066/5546/files/**", // Megahobby
+  "https://cdn.shopify.com/s/files/1/0506/1689/3647/files/**", // Arduino
+  "https://cdn.shopify.com/s/files/1/0661/4856/5211/files/**", // TOMLOV
+  "https://cdn.shopify.com/s/files/1/0694/8310/2426/files/**", // FNIRSI
+  "https://cdn.shopify.com/s/files/1/0195/1344/2404/files/**", // Vilros
+  "https://cdn.shopify.com/s/files/1/0781/7248/7963/files/**", // Sennheiser
+  "https://cdn-shop.adafruit.com/970x728/**",
+  "https://cdn11.bigcommerce.com/s-m5qljysoqy/products/**", // ASA, pilot supplies
+  "https://cdn11.bigcommerce.com/s-s0bffw770m/images/stencil/1280x1280/products/**", // WWII Museum
+  "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/macbook-neo-color-unselect-202603-gallery-1?wid=1200&hei=630&fmt=jpeg&qlt=95",
+  "https://se-cdn.djiits.com/tpc/uploads/spu/cover/**",
+  "https://store.bblcdn.com/s7/default/**", // Bambu Lab
+  "https://pine64.com/wp-content/uploads/**",
+  "https://img.bricklink.com/ItemImage/**",
+  "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/410340/**",
+];
+
 const nextConfig: NextConfig = {
   // The Dockerfile sets BUILD_STANDALONE for a small self-contained server
   // (Coolify, Orchard). Vercel and `next start` use the normal output.
@@ -7,6 +33,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  images: {
+    remotePatterns: SHOP_PHOTOS.map((url) => new URL(url)),
+  },
   async headers() {
     return [
       {

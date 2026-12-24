@@ -1,0 +1,68 @@
+"use client";
+
+import { useState } from "react";
+import { buttonClass } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { GRANT_MAX, GRANT_STEP, snapGrant } from "@/lib/shop";
+
+/** How big a grant to get: $5 at a time with the buttons, or type an amount. */
+export function GrantAmount({
+  dollars,
+  name,
+  onChange,
+}: {
+  dollars: number;
+  name: string;
+  onChange: (dollars: number) => void;
+}) {
+  // What's being typed. It only counts once they leave the box.
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = draft ?? String(dollars);
+  const step = (by: number) => {
+    setDraft(null);
+    onChange(snapGrant(dollars + by));
+  };
+  const stepButton = buttonClass({ variant: "secondary", size: "sm", className: "w-8 shrink-0 px-0!" });
+
+  return (
+    <div role="group" aria-label={`${name} amount`} className="mt-3 flex gap-1.5">
+      <button
+        type="button"
+        aria-label={`$${GRANT_STEP} less`}
+        disabled={dollars <= GRANT_STEP}
+        onClick={() => step(-GRANT_STEP)}
+        className={stepButton}
+      >
+        <Icon name="minus" size={14} />
+      </button>
+      <label className="flex h-8 min-w-0 flex-1 cursor-text items-center justify-center rounded-lg border border-line bg-mist font-mono font-semibold tabular-nums focus-within:border-hc-blue focus-within:ring-2 focus-within:ring-hc-blue/40">
+        <span aria-hidden>$</span>
+        <input
+          aria-label="Dollars"
+          inputMode="numeric"
+          autoComplete="off"
+          value={text}
+          onChange={(e) => setDraft(e.target.value.replace(/\D/g, "").slice(0, 4))}
+          onBlur={() => {
+            if (draft) onChange(snapGrant(Number(draft)));
+            setDraft(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+          }}
+          style={{ width: `${Math.max(text.length, 1)}ch` }}
+          className="bg-transparent text-base outline-none"
+        />
+      </label>
+      <button
+        type="button"
+        aria-label={`$${GRANT_STEP} more`}
+        disabled={dollars >= GRANT_MAX}
+        onClick={() => step(GRANT_STEP)}
+        className={stepButton}
+      >
+        <Icon name="plus" size={14} />
+      </button>
+    </div>
+  );
+}

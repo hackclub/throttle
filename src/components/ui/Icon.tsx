@@ -4,6 +4,7 @@ const paths = {
   "chevron-right": <path d="m9 18 6-6-6-6" />,
   "chevron-left": <path d="m15 18-6-6 6-6" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
   check: <path d="M20 6 9 17l-5-5" />,
   upload: (
     <>

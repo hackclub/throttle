@@ -1,0 +1,116 @@
+"use client";
+
+import { useState } from "react";
+import { Fuel } from "@/components/ui/Fuel";
+import { Icon } from "@/components/ui/Icon";
+import { buttonClass } from "@/components/ui/Button";
+import { cx } from "@/components/ui/cx";
+import { stackGrant, type ShopItem } from "@/lib/shop";
+import { GrantAmount } from "./GrantAmount";
+import { ItemPicture } from "./ItemPicture";
+import { setGoal, useGoal } from "./goal";
+import type { Viewer } from "./ShopFloor";
+
+/** Card layouts: picture on top, picture on the left, or on the left from tablets up. */
+const SHAPES = {
+  tall: {
+    card: "flex-col",
+    picture: "p-4",
+    frame: "aspect-[4/3]",
+    text: "pt-0 sm:pt-0",
+    name: "",
+    price: "mt-auto",
+  },
+  wide: {
+    card: "",
+    picture: "w-1/2 p-2 sm:p-3",
+    frame: "h-full min-h-40",
+    text: "justify-center",
+    name: "text-lg sm:text-xl",
+    price: "",
+  },
+  "wide-sm": {
+    card: "flex-col sm:flex-row",
+    picture: "p-4 sm:w-3/5",
+    frame: "aspect-[4/3] sm:aspect-auto sm:h-full sm:min-h-56",
+    text: "pt-0 sm:justify-center sm:pt-4",
+    name: "text-lg sm:text-xl",
+    price: "mt-auto sm:mt-0",
+  },
+};
+
+export type CardShape = keyof typeof SHAPES;
+
+export function ItemCard({
+  item,
+  viewer,
+  sizes,
+  shape = "tall",
+  className,
+}: {
+  item: ShopItem;
+  viewer: Viewer;
+  sizes: string;
+  shape?: CardShape;
+  className?: string;
+}) {
+  const s = SHAPES[shape];
+  const goal = useGoal();
+  const isGoal = goal?.id === item.id;
+  const [picked, setPicked] = useState(item.grant);
+  // What this card is offering: a grant changes with the amount, and the goal's amount wins.
+  const offer = isGoal ? goal : item.grant && picked ? stackGrant(item, picked) : item;
+  const enough = viewer.state === "in" && viewer.fuel >= offer.fuel;
+
+  return (
+    <li
+      className={cx(
+        "relative flex overflow-hidden rounded-lg border bg-white",
+        isGoal ? "border-hc-red" : "border-line",
+        s.card,
+        className,
+      )}
+    >
+      <div className={cx("@container", s.picture)}>
+        <div className={cx("relative", s.frame)}>
+          <ItemPicture picture={item.picture} sizes={sizes} />
+        </div>
+      </div>
+
+      <div className={cx("flex flex-1 flex-col p-3 sm:p-4", s.text)}>
+        <h3 className={cx("font-bold leading-snug", s.name)}>{item.name}</h3>
+        <p className="mt-1 text-sm text-hc-dark/80">{item.blurb}</p>
+        {item.note && <p className="mt-1 text-sm text-hc-muted">{item.note}</p>}
+        {offer.grant && (
+          <GrantAmount
+            dollars={offer.grant}
+            name={item.name}
+            onChange={(dollars) => {
+              setPicked(dollars);
+              if (isGoal) setGoal(stackGrant(item, dollars));
+            }}
+          />
+        )}
+
+        <div className={cx("flex flex-wrap items-baseline justify-between gap-x-3 pt-3", s.price)}>
+          <Fuel amount={offer.fuel} size="md" className="-ml-1 text-lg font-semibold" />
+          {enough && <span className="text-sm text-hc-muted">You have enough</span>}
+        </div>
+        <button
+          type="button"
+          aria-pressed={isGoal}
+          onClick={() => setGoal(isGoal ? null : offer)}
+          className={buttonClass({
+            variant: isGoal ? "primary" : "secondary",
+            size: "sm",
+            className: "mt-3 w-full",
+          })}
+        >
+          {isGoal && <Icon name="check" size={14} />}
+          {isGoal ? "Your goal" : "Set as goal"}
+          <span className="sr-only">: {offer.name}</span>
+        </button>
+      </div>
+    </li>
+  );
+}

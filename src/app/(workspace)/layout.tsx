@@ -78,6 +78,7 @@ function NavLinks({ role }: { role?: User["role"] }) {
           Hangar
         </SectionLink>
       )}
+      <SectionLink href="/shop">Shop</SectionLink>
       {(role === "admin" || role === "reviewer") && (
         <SectionLink href={role === "admin" ? "/admin" : "/admin/reviews"}>
           <span className="inline-flex items-center gap-1.5">
@@ -106,8 +107,8 @@ async function UserMenu() {
         {displayNameOf(user)}
       </span>
       <Link
-        href="/hangar"
-        title="Your fuel"
+        href="/shop"
+        title="Your fuel. Spend it in the shop"
         className="inline-flex h-8 items-center rounded-md bg-mist px-2.5 text-sm text-hc-dark transition-colors hover:bg-line focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40"
       >
         <Fuel amount={user.fuel} />
