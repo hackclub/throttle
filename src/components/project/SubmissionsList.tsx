@@ -5,7 +5,7 @@ import type { PublicReview } from "@/lib/projects";
 
 const KIND_LABEL: Record<Submission["kind"], string> = {
   design: "Design Review",
-  flight: "Flight Review",
+  flight: "Build Review",
 };
 
 type Props = {

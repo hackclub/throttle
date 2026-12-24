@@ -7,7 +7,7 @@ Here's the whole thing in a paragraph. You design an aircraft and log the hours 
 3. Submit for Design Review. You need at least one design entry, a repo link, a description and a cover image.
 4. Get the grant. A reviewer reads your journal and looks over the design. If it passes, the cost of your project lands on an HCB card for parts, up to your design hours × your tier rate.
 5. Build it. Order parts, build, test, crash, fix. Build hours count separately from design hours, so keep writing entries.
-6. Submit for Flight Review. Film the first real flight and send the video with a final photo.
+6. Submit for Build Review. Film the first real flight and send the video with a final photo.
 7. Collect your fuel. Once the flight is approved, your build hours turn into fuel for the shop and the aircraft is marked Airborne, which means it's shipped.
 
 What reviewers look at in each review is on [Submitting and review](/docs/submitting).
@@ -20,8 +20,8 @@ Every aircraft is in one of these:
 - In design review: a reviewer has it, and your journal is locked until it comes back.
 - Design sent back: the reviewer wants changes. Read the feedback, fix things and resubmit.
 - Parts funded: the grant is approved. Go build, and log your build hours.
-- In flight review: a reviewer is watching your maiden flight.
-- Flight sent back: something's missing, or the flight needs another go. The feedback says which.
+- In build review: a reviewer is watching your maiden flight.
+- Build sent back: something's missing, or the flight needs another go. The feedback says which.
 - Airborne: shipped. Your fuel is on its way.
 - Rejected: this one won't go any further. The feedback explains why.
 

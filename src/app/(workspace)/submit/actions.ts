@@ -223,7 +223,7 @@ export async function submitFlight(_prev: SubmitState, formData: FormData): Prom
 
   const own = await loadOwnProject(projectId, user.id);
   if (!own || !SUBMIT_FROM.flight.includes(own.project.status)) {
-    return { error: "This aircraft can't go to Flight Review right now." };
+    return { error: "This aircraft can't go to Build Review right now." };
   }
   const { project, entries } = own;
 
@@ -237,7 +237,7 @@ export async function submitFlight(_prev: SubmitState, formData: FormData): Prom
   const data: FlightSubmissionData = { videoUrl, finalPhotoUrl, learned };
 
   if (!(await lockForReview(project.id, user.id, SUBMIT_FROM.flight, "flight_review"))) {
-    return { error: "This aircraft can't go to Flight Review right now." };
+    return { error: "This aircraft can't go to Build Review right now." };
   }
 
   const db = await getDb();

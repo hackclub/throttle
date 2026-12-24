@@ -157,7 +157,7 @@ export function NextStep({ project, entries, submissions, reviews, canAct }: Pro
   ];
   const ready = checks.every((c) => c.ok);
   return (
-    <Panel title="Next: Flight Review">
+    <Panel title="Next: Build Review">
       {feedback && <Feedback text={feedback} />}
       <Checklist checks={checks} />
       <p className="mt-3 text-sm text-hc-muted">

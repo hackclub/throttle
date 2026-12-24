@@ -157,7 +157,7 @@ async function Stats({ searchParams }: Props) {
         Devlogs: work.posts,
         "Hours logged": hours(work.design + work.build),
         "Design approvals": design?.approved ?? 0,
-        "Flight approvals": flight?.approved ?? 0,
+        "Build approvals": flight?.approved ?? 0,
         "Hours approved": formatHoursExact((design?.hours ?? 0) + (flight?.hours ?? 0)),
         "Fuel awarded": flight?.fuel ?? 0,
       }} />
@@ -186,7 +186,7 @@ async function Stats({ searchParams }: Props) {
               </tr>
             </thead>
             <tbody>
-              {([["Design", design], ["Flight", flight]] as const).map(([label, row]) => (
+              {([["Design", design], ["Build", flight]] as const).map(([label, row]) => (
                 <tr key={label}>
                   <th className={td}>{label}</th>
                   <td className={td}>

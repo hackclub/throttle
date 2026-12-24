@@ -339,7 +339,7 @@ export function minutesByPhase(entries: Pick<LogEntry, "phase" | "minutes">[]): 
 
 /**
  * Minutes a submission can claim: entries of the matching phase (design for
- * Design Review, build for Flight Review) logged before it was created. A
+ * Design Review, build for Build Review) logged before it was created. A
  * phase closes once its review is approved, so nothing is counted twice.
  */
 export function reviewableMinutes(

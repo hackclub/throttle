@@ -52,7 +52,7 @@ async function Overview() {
 
   const statItems = [
     { label: "Pending design", value: stats.pendingDesign },
-    { label: "Pending flight", value: stats.pendingFlight },
+    { label: "Pending build", value: stats.pendingFlight },
     {
       label: "Oldest wait",
       value: stats.oldestSeconds === null ? "-" : formatDuration(stats.oldestSeconds),

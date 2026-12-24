@@ -187,7 +187,7 @@ export function ReviewWorkspace(props: Props) {
           </span>
           {props.makerIdv}
           <span className="rounded border border-line px-1.5 py-px text-xs text-hc-muted">
-            {kind === "design" ? "Design" : "Flight"}
+            {kind === "design" ? "Design" : "Build"}
           </span>
           <span className="inline-flex items-center gap-1 font-mono text-xs tabular-nums text-hc-dark/80">
             <Icon name="clock" size={14} />

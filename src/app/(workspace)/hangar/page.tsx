@@ -204,7 +204,7 @@ function PickUp({ project }: { project: ProjectSummary }) {
   );
 }
 
-const REVIEW_NAME = { design: "Design Review", flight: "Flight Review" } as const;
+const REVIEW_NAME = { design: "Design Review", flight: "Build Review" } as const;
 
 function NeedsYou({ items }: { items: ReturnedItem[] }) {
   return (

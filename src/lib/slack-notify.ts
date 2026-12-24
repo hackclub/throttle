@@ -16,7 +16,7 @@ import { formatHoursExact, formatUSD, fuelFor } from "@/lib/tiers";
 
 const REVIEW_NAME: Record<Submission["kind"], string> = {
   design: "Design Review",
-  flight: "Flight Review",
+  flight: "Build Review",
 };
 
 type Recipient = { slackId: string | null; email: string };

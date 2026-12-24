@@ -276,7 +276,7 @@ export function SubmissionPanel({ submission }: { submission: Submission }) {
 
 const KIND_LABEL: Record<Submission["kind"], string> = {
   design: "Design Review",
-  flight: "Flight Review",
+  flight: "Build Review",
 };
 
 function Equation({ review }: { review: HistoryReview }) {

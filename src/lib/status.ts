@@ -8,8 +8,8 @@ export const STATUS_LABEL: Record<ProjectStatus, string> = {
   design_review: "In design review",
   design_returned: "Design sent back",
   parts_funded: "Parts funded",
-  flight_review: "In flight review",
-  flight_returned: "Flight sent back",
+  flight_review: "In build review",
+  flight_returned: "Build sent back",
   airborne: "Airborne",
   rejected: "Rejected",
 };
@@ -28,7 +28,7 @@ export const STEPS = [
   "Drafting",
   "Design review",
   "Parts funded",
-  "Flight review",
+  "Build review",
   "Airborne",
 ] as const;
 
@@ -93,10 +93,10 @@ export function nextStepSentence(
       return "A reviewer has your design. Your journal is locked until they're done.";
     case "parts_funded":
       return phaseMinutes > 0
-        ? "Get it in the air, film the maiden flight, then send it to Flight Review."
+        ? "Get it in the air, film the maiden flight, then send it to Build Review."
         : "Your parts are funded. Go order them and log your first build session.";
     case "flight_returned":
-      return "Your flight came back with notes. Read them, fix what they flagged, and resubmit.";
+      return "Your build came back with notes. Read them, fix what they flagged, and resubmit.";
     case "flight_review":
       return "A reviewer is watching your flight video. Your journal is locked until they're done.";
     case "airborne":

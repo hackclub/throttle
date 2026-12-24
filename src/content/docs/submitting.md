@@ -22,7 +22,7 @@ It doesn't need to be polished, but a stranger should be able to see what you ma
 - a wiring diagram, if you wired anything by hand
 - the BOM, linked from the README
 
-## Flight Review
+## Build Review
 
 This one turns your build hours into fuel. You send in a video of the first real flight, a final photo of the finished aircraft, and a short note on what you learned.
 

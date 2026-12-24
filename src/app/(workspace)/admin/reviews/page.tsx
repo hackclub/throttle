@@ -42,7 +42,7 @@ function QueueSkeleton() {
   );
 }
 
-const KIND_LABEL: Record<SubmissionKind, string> = { design: "Design", flight: "Flight" };
+const KIND_LABEL: Record<SubmissionKind, string> = { design: "Design", flight: "Build" };
 
 async function Queue({ searchParams }: Props) {
   const user = await requireReviewer();
