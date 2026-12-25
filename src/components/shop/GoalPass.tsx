@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Fuel } from "@/components/ui/Fuel";
 import { cx } from "@/components/ui/cx";
-import { FUEL_PER_HOUR, formatHours } from "@/lib/tiers";
+import { FUEL_PER_HOUR } from "@/lib/tiers";
 import { FuelGauge } from "./FuelGauge";
 import { ItemPicture } from "./ItemPicture";
 import { goalKey } from "@/lib/shop";
@@ -33,7 +33,7 @@ export function GoalPass({ viewer }: { viewer: Viewer }) {
       >
         <h2 className="font-mono text-xl font-semibold">Pick a goal</h2>
         <p className="mt-1 max-w-[46ch] text-hc-dark/80">
-          set anything below as your goal and you can see how many hours you have left
+          set anything below as your goal and you can see how much fuel you have left to go
         </p>
       </Pass>
     );
@@ -47,16 +47,15 @@ export function GoalPass({ viewer }: { viewer: Viewer }) {
       stub={
         left > 0 ? (
           <>
-            <p className={label}>Hours to go</p>
-            {/* Millions only fit the stub a size smaller. */}
-            <p
+            <p className={label}>Fuel to go</p>
+            {/* Long numbers only fit the stub in a smaller size. */}
+            <Fuel
+              amount={left}
               className={cx(
-                "mt-1 font-mono font-semibold tabular-nums",
-                left < 1_000_000 ? "text-3xl" : "text-2xl",
+                "-ml-1.5 mt-1 block font-semibold",
+                left < 1_000_000 ? "text-3xl" : left < 100_000_000 ? "text-2xl" : "text-lg",
               )}
-            >
-              {formatHours(left / FUEL_PER_HOUR)}
-            </p>
+            />
             {viewer.state === "out" && (
               <Button href="/signin" size="sm" className="mt-3">
                 Sign in to start
