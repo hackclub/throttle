@@ -86,17 +86,26 @@ export type FlightSubmissionData = {
 export const idvStatuses = ["verified", "over_18", "pending", "needs_submission", "rejected", "not_found"] as const;
 export type IdvStatus = (typeof idvStatuses)[number];
 
+/** Hands out profile numbers: 1, 2, 3 and so on. */
+export const profileNumber = pgSequence("profile_number");
+
 export const users = pgTable(
   "users",
   {
     id: id(),
+    // What shows in the profile's URL.
+    number: integer("number").notNull().unique().default(sql`nextval('profile_number')`),
     // Callers lowercase before insert/lookup; the check catches any that forget.
     email: text("email").notNull().unique(),
     // Legal name from Hack Club Auth. Only staff see it (to send grants).
     name: text("name").notNull(),
-    // What the person goes by. Picked on every sign-in; null on older rows
-    // until they sign in again. Show it with displayNameOf().
+    // What the person goes by. Picked on every sign-in, unless they chose their
+    // own; null on older rows until they sign in again. Show it with displayNameOf().
     displayName: text("display_name"),
+    // True once they set a name on their profile, so Slack stops replacing it.
+    nameIsCustom: boolean("name_is_custom").default(false).notNull(),
+    // Shown on their profile.
+    bio: text("bio"),
     slackId: text("slack_id"),
     hcaId: text("hca_id").unique(),
     idvStatus: text("idv_status", { enum: idvStatuses }),

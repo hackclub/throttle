@@ -1,9 +1,9 @@
 import "server-only";
-import { eq, type SQL } from "drizzle-orm";
+import { eq, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { users, type IdvStatus, type User } from "@/lib/db/schema";
 import { fetchIdvStatus } from "@/lib/auth/idv";
-import { slackDisplayName, slackIdForEmail } from "@/lib/slack";
+import { slackIdForEmail, slackProfile, type SlackProfile } from "@/lib/slack";
 
 type Role = User["role"];
 
@@ -53,26 +53,29 @@ async function findUser(by: SQL): Promise<User | undefined> {
  * given_name, then the first word of their legal name, then the part of
  * their email before the @.
  */
-async function pickDisplayName(
+function pickDisplayName(
   profile: SignInProfile,
   email: string,
   existing: User | undefined,
-): Promise<string> {
+  slack: SlackProfile | null,
+): string {
   const forced = profile.displayName?.trim();
   if (forced) return forced;
 
-  const slackId = profile.slackId || existing?.slackId;
-  const slack = slackId ? await slackDisplayName(slackId) : null;
   const legal = profile.name?.trim() || existing?.name.trim() || "";
 
   return (
-    slack?.trim() ||
+    slack?.name ||
     profile.nickname?.trim() ||
     profile.givenName?.trim() ||
     legal.split(/\s+/)[0] ||
     email.split("@")[0]
   );
 }
+
+/** Checked in the database, so it can't undo a name saved while we were asking Slack. */
+const unlessCustom = (name: string) =>
+  sql`case when ${users.nameIsCustom} then ${users.displayName} else ${name} end`;
 
 /** Called on every sign-in: matches by Hack Club id first, then by email. */
 export async function upsertUser(profile: SignInProfile): Promise<User> {
@@ -84,7 +87,11 @@ export async function upsertUser(profile: SignInProfile): Promise<User> {
     ? await findUser(eq(users.hcaId, profile.hcaId))
     : undefined;
   const existing = byHca ?? (await findUser(eq(users.email, email)));
-  const displayName = await pickDisplayName(profile, email, existing);
+  const slackId = profile.displayName?.trim() ? null : profile.slackId || existing?.slackId;
+  const slack = slackId ? await slackProfile(slackId) : null;
+  const displayName = pickDisplayName(profile, email, existing, slack);
+  // Slack's picture first, to go with the Slack name.
+  const avatarUrl = slack?.avatarUrl ?? profile.avatarUrl ?? null;
 
   const idv = profile.idvStatus == null ? {} : { idvStatus: profile.idvStatus, idvCheckedAt: new Date() };
 
@@ -92,13 +99,13 @@ export async function upsertUser(profile: SignInProfile): Promise<User> {
     const [updated] = await db
       .update(users)
       .set({
-        displayName,
+        displayName: unlessCustom(displayName),
         ...idv,
         // Only overwrite with values the provider actually sent.
         ...(profile.name ? { name: profile.name } : {}),
         ...(profile.hcaId ? { hcaId: profile.hcaId } : {}),
         ...(profile.slackId ? { slackId: profile.slackId } : {}),
-        ...(profile.avatarUrl ? { avatarUrl: profile.avatarUrl } : {}),
+        ...(avatarUrl ? { avatarUrl } : {}),
         ...(role ? { role } : {}),
       })
       .where(eq(users.id, existing.id))
@@ -122,7 +129,7 @@ export async function upsertUser(profile: SignInProfile): Promise<User> {
     displayName,
     hcaId: profile.hcaId ?? null,
     slackId: profile.slackId ?? null,
-    avatarUrl: profile.avatarUrl ?? null,
+    avatarUrl,
     role: role ?? "maker",
   };
   // Two first-time sign-ins racing on the same email both end up with one row.
@@ -137,13 +144,16 @@ export async function upsertUser(profile: SignInProfile): Promise<User> {
 // When each user's Slack name was last checked, per server process.
 const nameCheckedAt = new Map<string, number>();
 const NAME_REFRESH_MS = 6 * 60 * 60 * 1000;
+const NAME_RETRY_MS = 10 * 60 * 1000;
 
 /**
- * Keeps signed-in people's names in step with Slack without making them sign
- * in again: at most every few hours, looks up their Slack display name (and
+ * Keeps signed-in people's names and pictures in step with Slack without making
+ * them sign in again: at most every few hours, looks up their Slack profile (and
  * their Slack id, if we never got one) and saves it. Never throws.
  */
-export async function refreshSlackName(user: User): Promise<void> {
+export async function refreshSlackProfile(
+  user: Pick<User, "id" | "hcaId" | "slackId" | "email">,
+): Promise<void> {
   if (!user.hcaId) return; // dev logins keep their fixed names
   const last = nameCheckedAt.get(user.id) ?? 0;
   if (Date.now() - last < NAME_REFRESH_MS) return;
@@ -152,12 +162,18 @@ export async function refreshSlackName(user: User): Promise<void> {
   try {
     const slackId = user.slackId || (await slackIdForEmail(user.email));
     if (!slackId) return;
-    const name = (await slackDisplayName(slackId))?.trim();
-    if (!name && slackId === user.slackId) return;
+    const slack = await slackProfile(slackId);
+    // Slack didn't answer, so don't wait the full time to ask again.
+    if (!slack) nameCheckedAt.set(user.id, Date.now() - NAME_REFRESH_MS + NAME_RETRY_MS);
+    if (!slack && slackId === user.slackId) return;
     const db = await getDb();
     await db
       .update(users)
-      .set({ slackId, ...(name ? { displayName: name } : {}) })
+      .set({
+        slackId,
+        ...(slack ? { displayName: unlessCustom(slack.name) } : {}),
+        ...(slack?.avatarUrl ? { avatarUrl: slack.avatarUrl } : {}),
+      })
       .where(eq(users.id, user.id));
   } catch (err) {
     console.error("[users] Slack name refresh failed", err);

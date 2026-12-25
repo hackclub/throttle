@@ -226,6 +226,7 @@ export type AdminProjectRow = Pick<
   Project,
   "id" | "title" | "category" | "tier" | "status" | "updatedAt"
 > & {
+  ownerNumber: number;
   ownerName: string;
   ownerEmail: string;
   designMinutes: number;
@@ -266,6 +267,7 @@ export async function listAllProjects(opts: {
         tier: projects.tier,
         status: projects.status,
         updatedAt: projects.updatedAt,
+        ownerNumber: owner.number,
         ownerName: displayNameSql<string>(owner),
         ownerEmail: owner.email,
         designMinutes: phaseMinutes("design"),
@@ -291,7 +293,7 @@ export async function listAllProjects(opts: {
 
 export type AdminUserRow = Pick<
   User,
-  "id" | "email" | "slackId" | "idvStatus" | "newToHackClub" | "role" | "fuel" | "createdAt"
+  "id" | "number" | "email" | "slackId" | "idvStatus" | "newToHackClub" | "role" | "fuel" | "createdAt"
 > & {
   displayName: string;
   /** Staff only: needed to send grants. */
@@ -315,6 +317,7 @@ export async function listUsers(opts: { q: string; page: number }): Promise<Page
     db
       .select({
         id: users.id,
+        number: users.number,
         displayName: displayNameSql<string>(users),
         legalName: users.name,
         idvStatus: users.idvStatus,

@@ -19,6 +19,7 @@ import { REPO_EDITABLE_STATUSES } from "@/app/(workspace)/projects/form-state";
 import { StatusPill, TierPill } from "@/components/ui/Pill";
 import { getCurrentUser } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
+import { profileHref } from "@/lib/profiles";
 import { repoEditHref } from "@/lib/submissions";
 import { lapseStatus } from "@/lib/lapse";
 import {
@@ -156,7 +157,16 @@ async function Workspace({ params, searchParams }: Props) {
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-hc-dark/80">
           {isPublic && (
             <>
-              <span>By {owner.name}</span>
+              <span>
+                By{" "}
+                {user ? (
+                  <Link href={profileHref(owner.number)} className="text-hc-blue-dark hover:underline">
+                    {owner.name}
+                  </Link>
+                ) : (
+                  owner.name
+                )}
+              </span>
               <span aria-hidden className="text-hc-muted">
                 ·
               </span>

@@ -13,6 +13,7 @@ import { formatDuration } from "@/lib/format";
 import { parseRepoUrl, repoWebUrl } from "@/lib/github";
 import { journalFacts, journalSummary } from "@/lib/justification";
 import { latestApprovedReview, reviewableEntries, reviewableMinutes } from "@/lib/projects";
+import { profileHref } from "@/lib/profiles";
 import { getReviewDetail, nextPendingId } from "@/lib/reviews";
 import { minutesToHours, toTier } from "@/lib/tiers";
 
@@ -77,6 +78,7 @@ async function Review({ params }: Props) {
         kind={kind}
         title={project.title}
         makerName={owner.name}
+        makerHref={profileHref(owner.number)}
         makerEmail={adminEmail}
         makerIdv={<><IdvPill status={owner.idvStatus} /><NewMemberPill isNew={owner.newToHackClub} /></>}
         waiting={pending ? `waiting ${formatDuration(detail.waitingSeconds)}` : "decided"}

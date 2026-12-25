@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import {
   EmptyPanel,
@@ -20,6 +21,7 @@ import { cx } from "@/components/ui/cx";
 import { listUsers, parsePage, parseQuery, type AdminUserRow } from "@/lib/admin";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
+import { profileHref } from "@/lib/profiles";
 
 export const metadata: Metadata = { title: "Users · Admin · Throttle" };
 
@@ -112,7 +114,9 @@ function UsersTable({
             <tr key={u.id}>
               <td className={cx(td, "max-w-48")}>
                 <span className="block truncate font-medium">
-                  {u.displayName}
+                  <Link href={profileHref(u.number)} className="hover:underline">
+                    {u.displayName}
+                  </Link>
                   {u.id === viewerId && <span className="font-normal text-hc-muted"> (you)</span>}
                 </span>
                 <IdvPill status={u.idvStatus} /> <NewMemberPill isNew={u.newToHackClub} />

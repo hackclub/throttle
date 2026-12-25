@@ -36,6 +36,7 @@ type Props = {
   kind: "design" | "flight";
   title: string;
   makerName: string;
+  makerHref: string;
   makerEmail?: string;
   makerIdv: ReactNode;
   waiting: string;
@@ -184,7 +185,10 @@ export function ReviewWorkspace(props: Props) {
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="truncate text-lg font-bold">{props.title}</h1>
           <span className="truncate font-mono text-xs text-hc-muted">
-            {props.makerName}{props.makerEmail && " · " + props.makerEmail}
+            <Link href={props.makerHref} className="hover:text-hc-dark hover:underline">
+              {props.makerName}
+            </Link>
+            {props.makerEmail && " · " + props.makerEmail}
           </span>
           {props.makerIdv}
           <span className="rounded border border-line px-1.5 py-px text-xs text-hc-muted">

@@ -27,6 +27,7 @@ import {
 import { requireAdmin } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
 import { formatDate } from "@/lib/format";
+import { profileHref } from "@/lib/profiles";
 import { formatHours } from "@/lib/tiers";
 
 export const metadata: Metadata = { title: "Projects · Admin · Throttle" };
@@ -132,7 +133,9 @@ function ProjectsTable({ rows }: { rows: AdminProjectRow[] }) {
                 </Link>
               </td>
               <td className={cx(td, "max-w-52")}>
-                <span className="block truncate">{p.ownerName}</span>
+                <Link href={profileHref(p.ownerNumber)} className="block truncate hover:underline">
+                  {p.ownerName}
+                </Link>
                 <span className="block truncate font-mono text-xs text-hc-muted">{p.ownerEmail}</span>
               </td>
               <td className={cx(td, "whitespace-nowrap text-hc-dark/80")}>

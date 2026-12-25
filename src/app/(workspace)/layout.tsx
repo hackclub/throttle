@@ -3,10 +3,12 @@ import { Suspense, type ReactNode } from "react";
 import { WorkspacePresence } from "@/components/WorkspacePresence";
 import type { User } from "@/lib/db/schema";
 import { NavLink } from "@/components/NavLink";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Fuel } from "@/components/ui/Fuel";
 import { getCurrentUser } from "@/lib/auth/session";
 import { displayNameOf } from "@/lib/names";
+import { profileHref } from "@/lib/profiles";
 
 const navBase =
   "rounded-md px-2 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40";
@@ -100,12 +102,18 @@ async function UserMenu() {
       </Button>
     );
   }
+  const name = displayNameOf(user);
   return (
     <div className="flex shrink-0 items-center gap-3">
       {user.hcaId && <WorkspacePresence />}
-      <span className="hidden max-w-40 truncate text-sm text-hc-dark/80 md:inline">
-        {displayNameOf(user)}
-      </span>
+      <Link
+        href={profileHref(user.number)}
+        aria-label={`${name}, your profile`}
+        className="flex items-center gap-2 rounded-md text-sm text-hc-dark/80 transition-colors hover:text-hc-dark focus-visible:ring-2 focus-visible:ring-hc-blue/40 focus-visible:outline-none"
+      >
+        <Avatar name={name} url={user.avatarUrl} className="size-8 text-sm" />
+        <span className="hidden max-w-40 truncate md:inline">{name}</span>
+      </Link>
       <Link
         href="/shop"
         title="Your fuel. Spend it in the shop"

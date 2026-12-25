@@ -23,7 +23,7 @@ import { OPEN_STATUSES, isClosed, isInReview } from "@/lib/status";
 export type ProjectSummary = Project & { designMinutes: number; buildMinutes: number };
 
 /** `name` is the owner's display name, not their legal name. */
-export type ProjectOwner = Pick<User, "id" | "name" | "avatarUrl">;
+export type ProjectOwner = Pick<User, "id" | "number" | "name" | "avatarUrl">;
 
 /** A review without what's internal to reviewers, safe to render to the maker. */
 export type PublicReview = Omit<Review, "justification" | "technicalFeatures" | "hoursChangeReason">;
@@ -161,8 +161,12 @@ export type LoggedDay = {
   entries: number;
 };
 
-/** Minutes the user logged per UTC day over the last 182 days (26 weeks). */
-export async function loggedDaysForUser(userId: string): Promise<LoggedDay[]> {
+/**
+ * Minutes the user logged per UTC day over the last 182 days (26 weeks). Pass
+ * project ids to count only those.
+ */
+export async function loggedDaysForUser(userId: string, projectIds?: string[]): Promise<LoggedDay[]> {
+  if (projectIds?.length === 0) return [];
   const db = await getDb();
   const day = sql<string>`to_char(date_trunc('day', ${logEntries.createdAt} at time zone 'UTC'), 'YYYY-MM-DD')`;
   return db
@@ -176,6 +180,7 @@ export async function loggedDaysForUser(userId: string): Promise<LoggedDay[]> {
       and(
         eq(logEntries.authorId, userId),
         sql`${logEntries.createdAt} > now() - interval '182 days'`,
+        projectIds ? inArray(logEntries.projectId, projectIds) : undefined,
       ),
     )
     .groupBy(day)
@@ -215,7 +220,7 @@ export const getProject = cache(async (idOrLegacyId: string): Promise<ProjectDet
     .select({
       project: projects,
       // Display name only; project pages never show the legal name.
-      owner: { id: users.id, name: displayNameSql<string>(users), avatarUrl: users.avatarUrl },
+      owner: { id: users.id, number: users.number, name: displayNameSql<string>(users), avatarUrl: users.avatarUrl },
     })
     .from(projects)
     .innerJoin(users, eq(projects.ownerId, users.id))
