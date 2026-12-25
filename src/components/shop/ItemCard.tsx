@@ -5,9 +5,10 @@ import { Fuel } from "@/components/ui/Fuel";
 import { Icon } from "@/components/ui/Icon";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
-import { goalKey, stackGrant, type ShopItem } from "@/lib/shop";
+import { goalKey, pickOption, stackGrant, type ShopItem } from "@/lib/shop";
 import { GrantAmount } from "./GrantAmount";
 import { ItemPicture } from "./ItemPicture";
+import { OPTION_ROW, optionClass } from "./options";
 import { setGoal, useGoal } from "./goal";
 import type { Viewer } from "./ShopFloor";
 
@@ -57,10 +58,14 @@ export function ItemCard({
   const s = SHAPES[shape];
   const goal = useGoal();
   const isGoal = goal?.id === item.id;
-  const [picked, setPicked] = useState(item.grant);
-  // What this card is offering: a grant changes with the amount, and the goal's amount wins.
-  const offer = isGoal ? goal : item.grant && picked ? stackGrant(item, picked) : item;
+  const [picked, setPicked] = useState(item);
+  // What this card is offering: the amount or version they picked, and the goal's wins.
+  const offer = isGoal ? goal : picked;
   const enough = viewer.state === "in" && viewer.fuel >= offer.fuel;
+  const pick = (next: ShopItem) => {
+    setPicked(next);
+    if (isGoal) setGoal(next);
+  };
 
   return (
     <li
@@ -73,24 +78,40 @@ export function ItemCard({
     >
       <div className={cx("@container", s.picture)}>
         <div className={cx("relative", s.frame)}>
-          <ItemPicture picture={item.picture} sizes={sizes} />
+          <ItemPicture picture={offer.picture} sizes={sizes} />
         </div>
       </div>
 
       <div className={cx("flex flex-1 flex-col p-3 sm:p-4", s.text)}>
         <h3 className={cx("font-bold leading-snug", s.name)}>{item.name}</h3>
-        <p className="mt-1 text-sm text-hc-dark/80">{item.blurb}</p>
-        {item.note && <p className="mt-1 text-sm text-hc-muted">{item.note}</p>}
+        <p className="mt-1 text-sm text-hc-dark/80">{offer.blurb}</p>
+        {offer.note && <p className="mt-1 text-sm text-hc-muted">{offer.note}</p>}
         {item.grant && offer.grant && (
           <GrantAmount
             dollars={offer.grant}
             step={item.grant}
             name={item.name}
-            onChange={(dollars) => {
-              setPicked(dollars);
-              if (isGoal) setGoal(stackGrant(item, dollars));
-            }}
+            onChange={(dollars) => pick(stackGrant(item, dollars))}
           />
+        )}
+        {item.options && (
+          <div role="group" aria-label={`${item.name} version`} className={OPTION_ROW}>
+            {item.options.map((option) => {
+              const version = pickOption(item, option.id);
+              const chosen = version.option === offer.option;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={chosen}
+                  onClick={() => pick(version)}
+                  className={optionClass(chosen)}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
         )}
 
         <div className={cx("pt-3", s.price)}>

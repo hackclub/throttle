@@ -8,7 +8,7 @@ import { logAudit } from "@/lib/audit";
 import { getDb } from "@/lib/db";
 import { displayNameSql } from "@/lib/db/names";
 import { shopOrders, users, type ShopOrder } from "@/lib/db/schema";
-import type { ShopItem } from "@/lib/shop";
+import { goalKey, type ShopItem } from "@/lib/shop";
 
 class NotEnoughFuel extends Error {}
 
@@ -32,7 +32,8 @@ export async function placeOrder(input: {
         .insert(shopOrders)
         .values({
           userId,
-          itemId: item.id,
+          // With the version, so the order keeps the right photo. A grant's size is in its name.
+          itemId: item.option ? goalKey(item) : item.id,
           itemName: item.name,
           fuel: item.fuel,
           makerNote: note || null,

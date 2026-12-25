@@ -16,6 +16,14 @@ export type ShopPicture =
   /** Lettering, painted like the side of a plane. */
   | { kind: "tail"; text: string };
 
+/** One version of an item. Whatever it leaves out is the same as the item's. */
+export type ShopOption = {
+  /** Saved with goals and orders, like the item's id. */
+  id: string;
+  /** What its button says. */
+  label: string;
+} & Partial<Pick<ShopItem, "name" | "blurb" | "fuel" | "picture" | "note">>;
+
 export type ShopItem = {
   /** Saved in people's browsers as their goal, so don't rename these. */
   id: string;
@@ -27,6 +35,10 @@ export type ShopItem = {
   note?: string;
   /** Gets a double-width card. */
   wide?: boolean;
+  /** Versions to pick from. The first is the item as it's listed. */
+  options?: ShopOption[];
+  /** The version that was picked, unless it's the first. */
+  option?: string;
   /** A grant people can stack, in dollars. Listed at its smallest, which is also the step. */
   grant?: number;
   /** Cents of grant for 1 fuel, when it isn't GRANT_RATE. */
@@ -66,6 +78,14 @@ export function stackGrant(item: ShopItem, dollars: number): ShopItem {
   // "Hardware grant" gets a small h here, but "PC parts grant" keeps its capitals.
   const name = item.name.replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase());
   return { ...item, grant, name: `$${grant} ${name}`, fuel: grantFuel(grant, item.grantRate) };
+}
+
+/** An item as one of its versions. Falls back to the first. */
+export function pickOption(item: ShopItem, id: string | undefined): ShopItem {
+  const at = item.options?.findIndex((o) => o.id === id) ?? -1;
+  if (!item.options || at < 1) return item;
+  const { id: option, ...changes } = item.options[at];
+  return { ...item, ...changes, option };
 }
 
 const shopify = (path: string): ShopPicture => ({
@@ -568,6 +588,19 @@ export const SHOP: ShopSection[] = [
         note: "you need your own phone for the screen",
         fuel: 535,
         picture: dji("9243947092552966e3b44f54bf763046"),
+        options: [
+          { id: "normal", label: "Normal" },
+          {
+            // DJI sells this one as the "Neo Motion Fly More Combo".
+            id: "fpv",
+            label: "FPV",
+            name: "DJI Neo Fly More Combo, FPV",
+            blurb: "the Neo with goggles, a motion controller, 3 batteries and a charging hub",
+            note: "you steer by tilting your hand, no sticks",
+            fuel: 820,
+            picture: dji("716de4e51e57a6003f234e1fdecec5cc"),
+          },
+        ],
       },
       {
         id: "a1-mini-combo",
@@ -677,11 +710,15 @@ export const SHOP: ShopSection[] = [
   },
 ];
 
-/** How a goal is saved: the item's id, plus the size if it's a grant ("drone-grant:50"). */
-export const goalKey = (item: ShopItem) => (item.grant ? `${item.id}:${item.grant}` : item.id);
+/** How a goal is saved: the item's id, plus a grant's size or the version ("drone-grant:50"). */
+export function goalKey(item: ShopItem): string {
+  const pick = item.grant ?? item.option;
+  return pick ? `${item.id}:${pick}` : item.id;
+}
 
 export function findShopItem(key: string | null | undefined): ShopItem | undefined {
-  const [id, dollars] = (key ?? "").split(":");
+  const [id, pick] = (key ?? "").split(":");
   const item = SHOP.flatMap((s) => s.items).find((i) => i.id === id);
-  return item?.grant ? stackGrant(item, Number(dollars)) : item;
+  if (!item) return undefined;
+  return item.grant ? stackGrant(item, Number(pick)) : pickOption(item, pick);
 }

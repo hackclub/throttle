@@ -34,9 +34,10 @@ export function setGoal(item: ShopItem | null) {
   listeners.forEach((notify) => notify());
 }
 
-/** Forgets the goal if it's this item, at any size. */
-export function clearGoal(itemId: string) {
-  if (findShopItem(read())?.id === itemId) setGoal(null);
+/** Forgets the goal if it's this item, at any size or version. */
+export function clearGoal(itemKey: string) {
+  const goal = findShopItem(read());
+  if (goal && goal.id === findShopItem(itemKey)?.id) setGoal(null);
 }
 
 /** undefined until the browser has been asked, null when there is no goal. */

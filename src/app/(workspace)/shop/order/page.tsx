@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Pass } from "@/components/shop/GoalPass";
 import { ItemPicture } from "@/components/shop/ItemPicture";
 import { OrderForm } from "@/components/shop/OrderForm";
+import { OPTION_ROW, optionClass } from "@/components/shop/options";
 import { IdvHint } from "@/components/submit/IdvChecklist";
 import { Button } from "@/components/ui/Button";
 import { Fuel } from "@/components/ui/Fuel";
@@ -82,6 +84,26 @@ async function Order({ searchParams }: Props) {
         <h2 className="font-mono text-xl font-semibold">{item.name}</h2>
         <p className="mt-1 text-hc-dark/80">{item.blurb}</p>
         {item.note && <p className="mt-1 text-sm text-hc-muted">{item.note}</p>}
+        {item.options && (
+          <nav aria-label="Version" className={cx(OPTION_ROW, "max-w-60")}>
+            {item.options.map((option) => {
+              const version = findShopItem(`${item.id}:${option.id}`) ?? item;
+              const chosen = version.option === item.option;
+              return (
+                <Link
+                  key={option.id}
+                  href={`/shop/order?item=${goalKey(version)}`}
+                  replace
+                  scroll={false}
+                  aria-current={chosen || undefined}
+                  className={optionClass(chosen)}
+                >
+                  {option.label}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
         {item.digital && (
           <p className="mt-2 text-sm text-hc-dark/80">
             {item.grant
