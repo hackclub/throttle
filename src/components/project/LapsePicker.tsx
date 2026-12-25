@@ -28,8 +28,6 @@ type Props = {
   attached: LapseInfo[];
   selected: LapseInfo[];
   onChange: (lapses: LapseInfo[]) => void;
-  /** Runs before leaving for Lapse, so the form can keep what's typed. */
-  onLeave?: () => void;
   disabled: boolean;
   error?: string;
 };
@@ -41,7 +39,6 @@ export function LapsePicker({
   attached,
   selected,
   onChange,
-  onLeave,
   disabled,
   error,
 }: Props) {
@@ -122,7 +119,6 @@ export function LapsePicker({
           {/* A plain link: this leaves the site, so it mustn't be prefetched. */}
           <a
             href={`/api/lapse/connect?project=${projectId}`}
-            onClick={onLeave}
             className={buttonClass({ variant: "secondary", size: "sm" })}
           >
             Connect Lapse

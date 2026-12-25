@@ -27,6 +27,8 @@ export type LogEntryState = {
   fieldErrors?: FieldErrors;
   /** id of the last saved entry; the composer remounts (clears) when it changes. */
   savedId?: string;
+  /** The site was updated after this page was opened, so it can't save until it's refreshed. */
+  outdated?: boolean;
 };
 
 export const MIN_BODY_CHARS = 50;

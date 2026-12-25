@@ -6,6 +6,7 @@ import type { LogEntryState } from "@/app/(workspace)/projects/form-state";
 import { Button } from "@/components/ui/Button";
 import type { EntryWithLapses, LapseStatus } from "@/lib/lapse-time";
 import { ComposerForm } from "./FlightLogComposer";
+import { draftKey, saveEntry, writeDraft } from "./journal-draft";
 
 export function EditableLogEntry({ entry, lapse, children }: {
   entry: EntryWithLapses;
@@ -38,13 +39,18 @@ export function EditableLogEntry({ entry, lapse, children }: {
 }
 
 function EditForm({ entry, lapse, onDone }: { entry: EntryWithLapses; lapse: LapseStatus; onDone: () => void }) {
+  const key = draftKey(entry.projectId, entry.id);
   const [state, formAction, pending] = useActionState(async (prev: LogEntryState, data: FormData) => {
-    const result = await updateLogEntry(prev, data);
+    const result = await saveEntry(key, prev, () => updateLogEntry(prev, data));
     if (result.savedId) onDone();
     return result;
   }, {});
+  function onCancel() {
+    writeDraft(key, null);
+    onDone();
+  }
   return (
     <ComposerForm projectId={entry.projectId} phase={entry.phase} entry={entry} lapse={lapse}
-      state={state} formAction={formAction} pending={pending} onCancel={onDone} />
+      state={state} formAction={formAction} pending={pending} onCancel={onCancel} />
   );
 }

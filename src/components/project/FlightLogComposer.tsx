@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea, describedBy } from "@/components/ui/Field";
 import { cx } from "@/components/ui/cx";
 import { LapsePicker } from "@/components/project/LapsePicker";
+import { draftKey, readDraft, saveEntry, writeDraft } from "@/components/project/journal-draft";
 import { formatDuration } from "@/lib/format";
 import { lapseMinutes, type EntryWithLapses, type LapseInfo, type LapseStatus } from "@/lib/lapse-time";
 import type { LogPhase } from "@/lib/status";
@@ -37,10 +38,12 @@ type Props = {
   lapseResult?: "connected" | "failed";
 };
 
-const draftKey = (projectId: string) => `throttle-draft-${projectId}`;
-
 export function FlightLogComposer({ projectId, phase, lapse, lapseResult }: Props) {
-  const [state, formAction, pending] = useActionState(addLogEntry, initial);
+  const [state, formAction, pending] = useActionState(
+    (prev: LogEntryState, data: FormData) =>
+      saveEntry(draftKey(projectId), prev, () => addLogEntry(prev, data)),
+    initial,
+  );
   const anchor = useRef<HTMLDivElement>(null);
 
   // The composer streams in after navigation, so the browser's own #log jump
@@ -90,13 +93,20 @@ export function ComposerForm({
   const [lapses, setLapses] = useState<LapseInfo[]>(entry?.lapses ?? []);
   // The time fields hold what isn't covered by a Lapse.
   const untracked = entry ? entry.minutes - lapseMinutes(entry.lapses) : null;
-  const [typedHours, setHours] = useState(untracked === null ? null : String(Math.floor(untracked / 60)));
-  const [minutes, setMinutes] = useState(String((untracked ?? 0) % 60));
+  // What the form opens with. Anything else is worth keeping as a draft.
+  const [fresh] = useState({
+    body: entry?.body ?? "",
+    hours: untracked === null ? null : String(Math.floor(untracked / 60)),
+    minutes: String((untracked ?? 0) % 60),
+    photos: entry?.photos ?? [],
+  });
+  const [typedHours, setHours] = useState(fresh.hours);
+  const [minutes, setMinutes] = useState(fresh.minutes);
   // A new entry suggests 1 h, until a Lapse fills in the time.
   const hours = typedHours ?? (lapses.length > 0 ? "0" : "1");
-  const [body, setBody] = useState(entry?.body ?? "");
+  const [body, setBody] = useState(fresh.body);
   const [mode, setMode] = useState<"write" | "preview">("write");
-  const [existing, setExisting] = useState(entry?.photos ?? []);
+  const [existing, setExisting] = useState(fresh.photos);
   const prefix = entry ? `log-${entry.id}` : "log";
   const [files, setFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
@@ -113,14 +123,35 @@ export function ComposerForm({
   const tooManyFiles = photoCount > MAX_PHOTOS;
   const busy = pending || uploading !== null;
 
-  // Connecting Lapse leaves the page. Bring back the notes afterwards.
+  // Notes are kept in the browser as they're typed, so a refresh, an error or
+  // connecting Lapse can't lose them.
+  const key = draftKey(projectId, entry?.id);
+  const [draft, setDraft] = useState<"unread" | "none" | "restored">("unread");
   useEffect(() => {
-    if (entry || !lapseResult) return;
-    const draft = sessionStorage.getItem(draftKey(projectId));
-    if (!draft) return;
-    sessionStorage.removeItem(draftKey(projectId));
-    startTransition(() => setBody((typed) => typed || draft));
-  }, [entry, lapseResult, projectId]);
+    if (draft !== "unread") return;
+    const kept = readDraft(key);
+    startTransition(() => {
+      setDraft(kept ? "restored" : "none");
+      if (!kept) return;
+      setBody((typed) => (typed === fresh.body ? kept.body : typed));
+      setHours(kept.hours);
+      setMinutes(kept.minutes);
+      setExisting(kept.photos);
+    });
+  }, [draft, fresh, key]);
+  useEffect(() => {
+    if (draft === "unread") return;
+    const now = { body, hours: typedHours, minutes, photos: existing };
+    writeDraft(key, JSON.stringify(now) === JSON.stringify(fresh) ? null : now);
+  }, [draft, fresh, key, body, typedHours, minutes, existing]);
+
+  function startOver() {
+    setDraft("none");
+    setBody(fresh.body);
+    setHours(fresh.hours);
+    setMinutes(fresh.minutes);
+    setExisting(fresh.photos);
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -151,6 +182,9 @@ export function ComposerForm({
     }
 
     for (const url of urls) data.append("photos", url);
+    // They're uploaded now, so the draft can keep them too.
+    setExisting(urls);
+    setFiles([]);
     startTransition(() => formAction(data));
   }
 
@@ -177,6 +211,15 @@ export function ComposerForm({
         </span>
       </div>
 
+      {draft === "restored" && !lapseResult && (
+        <p className="text-sm text-hc-muted">
+          We kept what you typed last time.{" "}
+          <button type="button" disabled={busy} className="underline hover:text-hc-dark" onClick={startOver}>
+            Start over
+          </button>
+        </p>
+      )}
+
       <LapsePicker
         projectId={projectId}
         status={lapse}
@@ -184,7 +227,6 @@ export function ComposerForm({
         attached={entry?.lapses ?? []}
         selected={lapses}
         onChange={setLapses}
-        onLeave={entry ? undefined : () => sessionStorage.setItem(draftKey(projectId), body)}
         disabled={busy}
         error={fe.lapses}
       />
@@ -367,6 +409,19 @@ export function ComposerForm({
       </Field>
 
       {state.error && <p className="text-sm text-cherry">{state.error}</p>}
+      {state.outdated && (
+        <div className="space-y-2 rounded-lg border border-line bg-mist px-4 py-3 text-sm">
+          <p>
+            Throttle was updated while you had this page open, so it needs a refresh before it can save.{" "}
+            {readDraft(key)
+              ? `Your notes and photos will still be here${lapses.length > 0 ? ", just tick your Lapses again" : ""}.`
+              : "Copy your notes first, because your browser isn't letting us keep them."}
+          </p>
+          <Button variant="secondary" size="sm" onClick={() => window.location.reload()}>
+            Refresh
+          </Button>
+        </div>
+      )}
 
       <div className="flex justify-end gap-2">
         {onCancel && <Button variant="ghost" onClick={onCancel} disabled={busy}>Cancel</Button>}
