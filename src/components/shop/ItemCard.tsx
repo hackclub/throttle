@@ -81,9 +81,10 @@ export function ItemCard({
         <h3 className={cx("font-bold leading-snug", s.name)}>{item.name}</h3>
         <p className="mt-1 text-sm text-hc-dark/80">{item.blurb}</p>
         {item.note && <p className="mt-1 text-sm text-hc-muted">{item.note}</p>}
-        {offer.grant && (
+        {item.grant && offer.grant && (
           <GrantAmount
             dollars={offer.grant}
+            step={item.grant}
             name={item.name}
             onChange={(dollars) => {
               setPicked(dollars);

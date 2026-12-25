@@ -3,7 +3,8 @@
 //
 // Fuel price = (what it sells for now + shipping) × 2.2222, to the nearest 5.
 // Grants are at face value. That keeps an hour of fuel worth $4.50 of prize
-// whatever someone picks. Things that cost us nothing are priced by hand.
+// whatever someone picks. PC parts cost a bit more on purpose ($4 an hour), and
+// things that cost us nothing are priced by hand.
 
 export type ShopPicture =
   /** A photo on white, from the product's maker or shop. */
@@ -26,8 +27,10 @@ export type ShopItem = {
   note?: string;
   /** Gets a double-width card. */
   wide?: boolean;
-  /** A grant people can stack, in dollars. Listed at its smallest. */
+  /** A grant people can stack, in dollars. Listed at its smallest, which is also the step. */
   grant?: number;
+  /** Cents of grant for 1 fuel, when it isn't GRANT_RATE. */
+  grantRate?: number;
   /** Sent on Slack or by email, so we don't ask for an address. */
   digital?: boolean;
   /** Something we have to know to send it. Asked, and required, when ordering. */
@@ -41,22 +44,28 @@ export type ShopSection = {
   items: ShopItem[];
 };
 
-export const GRANT_STEP = 5;
+const GRANT_STEP = 5;
 export const GRANT_MAX = 1000;
+/** Cents of grant for 1 fuel, so $4.50 for every 10. */
+const GRANT_RATE = 45;
+const PC_GRANT_STEP = 10;
+const PC_GRANT_RATE = 40;
 
-/** $4.50 of grant for every 10 fuel, to the nearest fuel. */
-const grantFuel = (dollars: number) => Math.round((dollars * 100) / 45);
+/** To the nearest fuel. */
+const grantFuel = (dollars: number, rate = GRANT_RATE) => Math.round((dollars * 100) / rate);
 
 /** The nearest amount we sell. */
-export function snapGrant(dollars: number): number {
-  const stacked = Math.round((dollars || 0) / GRANT_STEP) * GRANT_STEP;
-  return Math.min(Math.max(stacked, GRANT_STEP), GRANT_MAX);
+export function snapGrant(dollars: number, step: number): number {
+  const stacked = Math.round((dollars || 0) / step) * step;
+  return Math.min(Math.max(stacked, step), GRANT_MAX);
 }
 
-/** The same grant at another size, with the amount in its name. */
+/** A grant from the shop at another size, with the amount in its name. */
 export function stackGrant(item: ShopItem, dollars: number): ShopItem {
-  const grant = snapGrant(dollars);
-  return { ...item, grant, name: `$${grant} ${item.name.toLowerCase()}`, fuel: grantFuel(grant) };
+  const grant = snapGrant(dollars, item.grant ?? GRANT_STEP);
+  // "Hardware grant" gets a small h here, but "PC parts grant" keeps its capitals.
+  const name = item.name.replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase());
+  return { ...item, grant, name: `$${grant} ${name}`, fuel: grantFuel(grant, item.grantRate) };
 }
 
 const shopify = (path: string): ShopPicture => ({
@@ -207,7 +216,20 @@ export const SHOP: ShopSection[] = [
         grant: GRANT_STEP,
         fuel: grantFuel(GRANT_STEP),
         picture: { kind: "art", src: "/art/build-and-fly.png" },
-        wide: true,
+      },
+      {
+        id: "pc-grant",
+        digital: true,
+        name: "PC parts grant",
+        blurb: "for a GPU, RAM, a motherboard or any other PC part, you can stack it $10 at a time",
+        note: "goes on your grant card",
+        grant: PC_GRANT_STEP,
+        grantRate: PC_GRANT_RATE,
+        fuel: grantFuel(PC_GRANT_STEP, PC_GRANT_RATE),
+        picture: {
+          kind: "photo",
+          src: "https://storage-asset.msi.com/global/picture/product/product_1736159752ecbe58fc0b17cab0844af3fc70a5b3f8.webp",
+        },
       },
       {
         id: "solder-practice",
@@ -388,6 +410,17 @@ export const SHOP: ShopSection[] = [
         blurb: "a small controller, it works with sims too",
         fuel: 185,
         picture: shopify("0701/8066/7584/files/POCKET-1000x1000-Charcoal-1.jpg"),
+        wide: true,
+      },
+      {
+        id: "corsair-rm750e",
+        name: "Corsair RM750e PC power supply",
+        blurb: "a 750 W one for your PC, you only plug in the cables you need",
+        fuel: 200,
+        picture: {
+          kind: "photo",
+          src: "https://assets.corsair.com/image/upload/c_pad,q_85,h_1280,w_1280,f_auto/products/rme-series-2025/Gallery/CP-9020295-NA_01.webp",
+        },
       },
       {
         id: "dji-o4",
@@ -403,6 +436,7 @@ export const SHOP: ShopSection[] = [
         note: "you need your own controller and goggles",
         fuel: 245,
         picture: shopify("1778/6615/files/Meteor75_Pro_Brushless_Whoop_Quadcopter_2022.jpg"),
+        wide: true,
       },
       {
         id: "raspberry-pi-5",
@@ -446,6 +480,7 @@ export const SHOP: ShopSection[] = [
         blurb: "a bigger controller with full size sticks",
         fuel: 375,
         picture: shopify("0701/8066/7584/files/BOXER-001.jpg"),
+        wide: true,
       },
     ],
   },
@@ -528,7 +563,17 @@ export const SHOP: ShopSection[] = [
         blurb: "you get DJI's FPV drone, the goggles and the controller",
         fuel: 1375,
         picture: dji("7820c86b51011167f9a8221353e20518"),
-        wide: true,
+      },
+      {
+        id: "p2s-combo",
+        name: "Bambu Lab P2S Combo",
+        blurb: "a bigger 3D printer thats fully enclosed, it comes with an AMS so you can print in 4 colors",
+        note: "filament not included",
+        fuel: 1440,
+        picture: {
+          kind: "scene",
+          src: "https://store.bblcdn.com/s7/default/714a547594a340f985aa7f6b097c0d98/4.jpg",
+        },
       },
       {
         id: "macbook-neo",

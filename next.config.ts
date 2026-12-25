@@ -19,6 +19,8 @@ const SHOP_PHOTOS = [
   "https://cdn11.bigcommerce.com/s-m5qljysoqy/products/**", // ASA, pilot supplies
   "https://cdn11.bigcommerce.com/s-s0bffw770m/images/stencil/1280x1280/products/**", // WWII Museum
   "https://cdn11.bigcommerce.com/s-46jufh/images/stencil/1280x1280/products/**", // SPW Industrial
+  "https://assets.corsair.com/image/upload/c_pad,q_85,h_1280,w_1280,f_auto/products/**",
+  "https://storage-asset.msi.com/global/picture/product/**",
   "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/macbook-neo-color-unselect-202603-gallery-1?wid=1200&hei=630&fmt=jpeg&qlt=95",
   "https://se-cdn.djiits.com/tpc/uploads/spu/cover/**",
   "https://store.bblcdn.com/s7/default/**", // Bambu Lab
