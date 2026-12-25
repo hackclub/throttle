@@ -182,15 +182,13 @@ function trackingText(facts: JournalFacts, claimed: number, approved: number): s
   ];
 }
 
-/** Everything a spot-checker needs in one text, laid out like the example Hack Club gives reviewers. */
-function writeUp(review: ApprovedReview, { facts, sentBack, design, reviewUrl }: Context): string {
-  const claimed = review.hoursSubmitted;
-  const approved = review.hoursOverride ?? claimed;
-  const phase = review.kind === "design" ? "design" : "build";
-  const { commits } = review;
+/** What Hack Club's Forge example has that the other fields don't: when, who, the evidence and the reasoning. */
+function additionalJustification(review: ApprovedReview, { facts, sentBack, design, reviewUrl }: Context): string {
+  const approved = review.hoursOverride ?? review.hoursSubmitted;
+  const { commits, repoUrl } = review;
 
   const ship = [
-    `This is the ${phase} ship of ${review.projectTitle} for Throttle. Submitted ${formatTimestamp(review.submittedAt)}.`,
+    `This is the ${review.kind === "design" ? "design" : "build"} ship of ${review.projectTitle} for Throttle. Submitted ${formatTimestamp(review.submittedAt)}.`,
     ...(sentBack > 0 ? [`It was sent back for changes ${plural(sentBack, "time", "times")} before this.`] : []),
     `Approved ${formatTimestamp(review.createdAt)}${review.reviewerName ? ` by ${review.reviewerName}, a Throttle reviewer` : ""}.`,
     ...(design
@@ -200,39 +198,22 @@ function writeUp(review: ApprovedReview, { facts, sentBack, design, reviewUrl }:
       : []),
   ];
 
-  const time = [
-    `The maker logged each work session in a public journal on Throttle. ${trackingText(facts, claimed, approved).join(" ")}`,
-    `${journalSummary(review.kind, facts)}.`,
-    ...(commits ? [`${commitSummary(commits)}: ${commits.url}`] : []),
-    ...(facts.hackatimeProjects.length > 0
-      ? [`Hackatime projects: ${facts.hackatimeProjects.join(", ")}`, `Hackatime ID: ${facts.hackatimeIds.join(", ")}`]
-      : []),
-    ...(facts.lapseUrls.length > 0 ? ["Lapses:", ...facts.lapseUrls.map((url) => `- ${url}`)] : []),
-  ];
-
+  // Links go last on their line where they can, so they stay clickable.
   const evidence = [
-    ...(review.repoUrl ? [`- Code repository: ${review.repoUrl}`] : []),
+    "Supporting evidence:",
+    ...(commits ? [`- ${commitSummary(commits)}: ${commits.url}`] : repoUrl ? [`- Commits: ${repoUrl}/commits`] : []),
+    ...(repoUrl ? [`- README: ${repoUrl}#readme`] : []),
     `- Public project page and journal: ${facts.url}`,
     ...(review.proof ?? []).map((p) => `- ${facts.url}#${entryAnchor(p.entryId)} - ${p.shows}`),
   ];
 
-  const hours = [
-    `Hours claimed: ${formatHoursExact(claimed)}. Hours approved: ${formatHoursExact(approved)}.`,
-    sameHours(approved, claimed) ? "No hours were deflated." : hoursChange(review),
-  ];
-
-  const sections: [string | null, string[]][] = [
-    [null, ship],
-    ["Time evidence:", time],
-    ["Specific technical features:", review.technicalFeatures ? [review.technicalFeatures] : []],
-    ["Supporting evidence:", evidence],
-    [null, hours],
-    ["Why these hours are right:", [review.justification]],
-    [null, [`The full review, which only Throttle staff can open: ${reviewUrl}`]],
-  ];
-  return sections
-    .filter(([, lines]) => lines.length > 0)
-    .map(([title, lines]) => [...(title ? [title] : []), ...lines].join("\n"))
+  return [
+    ship,
+    evidence,
+    [`Why ${formatHoursExact(approved)} is right:`, review.justification],
+    [`The full review, which only Throttle staff can open: ${reviewUrl}`],
+  ]
+    .map((lines) => lines.join("\n"))
     .join("\n\n");
 }
 
@@ -246,44 +227,42 @@ function hoursChange(review: ApprovedReview): string {
 
 /**
  * An approved review as the fields of the "YSWS Project Submission" table, in
- * its order and with its names. Empty ones are left out. Hack Club gets the
- * write-up, which replaces the separate fields. Those are filled in too, so the
- * row can be filtered and still works if someone clears the write-up.
+ * its order and with its names. Empty ones are left out. "Optional - Override
+ * Hours Spent Justification" is never filled in: Airtable joins the separate
+ * fields for Hack Club, and anything in that one would replace them.
  */
 export function airtableFields(review: ApprovedReview, context: Context): AirtableField[] {
-  const { facts, design, reviewUrl } = context;
+  const { facts, design } = context;
   const claimed = review.hoursSubmitted;
   const approved = review.hoursOverride ?? claimed;
+  const phase = review.kind === "design" ? "design" : "build";
 
   const tracking = [
-    `The maker logged their time in a journal on Throttle: ${journalSummary(review.kind, facts)}.`,
+    `The maker logged each work session in a public journal on Throttle: ${journalSummary(review.kind, facts)}.`,
     ...trackingText(facts, claimed, approved),
     `Claimed: ${formatHoursExact(claimed)}. Approved: ${formatHoursExact(approved)}.`,
+    "The reviewer's reasons for trusting them are in the additional justification.",
   ].join(" ");
-
-  // Links go last on their line with nothing after them, so they stay clickable.
-  const extra = [
-    `The journal for this project can be found here: ${facts.url}`,
-    `The review, which only Throttle staff can open: ${reviewUrl}`,
-  ];
-  let duplicate = "";
-  if (design) {
-    extra.unshift(
-      `This is an update to a project previously submitted to Throttle. Its design was approved for ${formatHoursExact(design.hours)} on ${formatDate(design.approvedAt)}. This update is the finished build, and only the ${formatHoursExact(approved)} of new build work is counted here.`,
-    );
-    duplicate = `The design and the finished build of an aircraft are submitted to Throttle separately, and both use the same repo. The design was approved for ${formatHoursExact(design.hours)} on ${formatDate(design.approvedAt)}. This is the build, and none of those hours are counted again.`;
-  }
 
   return [
     { name: "Optional - Override Hours Spent", value: String(Math.round(approved * 100) / 100) },
-    { name: "Optional - Override Hours Spent Justification", value: writeUp(review, context) },
     { name: "Justification - Hackatime Project Name(s) + Date Range(s)", value: facts.hackatimeProjects.join(", ") },
     { name: "Justification - Submitter Hackatime ID", value: facts.hackatimeIds.join(", ") },
     { name: "Justification - Lapse Links, comma-separated", value: facts.lapseUrls.join(", ") },
     { name: "Justification - Specific Technical Features", value: review.technicalFeatures ?? "" },
-    { name: "Justification - Deflation Justification", value: sameHours(approved, claimed) ? "" : hoursChange(review) },
-    { name: "Justification - Alternate Tracking Method", value: `${tracking}\nWhy these hours are believable: ${review.justification}` },
-    { name: "Justification - Additional Justification", value: extra.join("\n") },
-    { name: "Optional - Override Duplicate Justification", value: duplicate },
+    {
+      name: "Justification - Deflation Justification",
+      value: sameHours(approved, claimed)
+        ? `No deflation. All ${formatHoursExact(approved)} of ${phase} work was approved, for the reasons in the additional justification.`
+        : hoursChange(review),
+    },
+    { name: "Justification - Alternate Tracking Method", value: tracking },
+    { name: "Justification - Additional Justification", value: additionalJustification(review, context) },
+    {
+      name: "Optional - Override Duplicate Justification",
+      value: design
+        ? `The design and the finished build of an aircraft are submitted to Throttle separately, and both use the same repo. The design was approved for ${formatHoursExact(design.hours)} on ${formatDate(design.approvedAt)}. This is the build, and none of those hours are counted again.`
+        : "",
+    },
   ].filter((f) => f.value !== "");
 }

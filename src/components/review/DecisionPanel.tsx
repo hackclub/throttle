@@ -443,9 +443,9 @@ export function DecisionPanel({
       </fieldset>
 
       <Field
-        label="Why the hours are believable (internal)"
+        label="Additional justification (internal)"
         htmlFor="justification"
-        hint="For Return or Reject, say what you checked."
+        hint="Why the hours are right. For Return or Reject, say what you checked."
         error={fe.justification}
       >
         <Textarea
@@ -454,7 +454,7 @@ export function DecisionPanel({
           name="justification"
           value={justification}
           onChange={(e) => setJustification(e.target.value)}
-          placeholder="Which work took the time, and what shows it? Say how experienced they are. Don't just sum up the journal."
+          placeholder="Which work took the time and what shows it, what the README covers, how someone could rebuild it, and how experienced they are. Don't just sum up the journal."
           className="min-h-24"
           invalid={!!fe.justification}
           aria-describedby={describedBy("justification", { hint: true, error: fe.justification })}
