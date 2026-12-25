@@ -173,7 +173,21 @@ function legalName(details: HackClubDetails, user: Pick<User, "name">) {
   return { first, last: rest.join(" ") };
 }
 
-async function buildRow(submissionId: string, reviewId: string): Promise<Fields> {
+/** Columns that come from the maker's Hack Club account. Only ever read while sending. */
+export const PERSONAL_COLUMNS = [
+  "First Name",
+  "Last Name",
+  "Address (Line 1)",
+  "Address (Line 2)",
+  "City",
+  "State / Province",
+  "Country",
+  "ZIP / Postal Code",
+  "Birthday",
+] as const;
+
+/** Everything in a row except the personal columns. Sending and the preview both use it, so they can't differ. */
+async function projectPart(submissionId: string, reviewId: string) {
   const detail = await getReviewDetail(submissionId, false);
   const review = detail?.history.find((r) => r.id === reviewId);
   const fromReview = detail && review && reviewFields(review, { ...detail, reviews: detail.history });
@@ -191,6 +205,28 @@ async function buildRow(submissionId: string, reviewId: string): Promise<Fields>
     .from(users)
     .where(eq(users.id, project.ownerId))
     .limit(1);
+
+  const fields: AirtableField[] = [
+    { name: "Code URL", value: repoWebUrl(repo) },
+    {
+      name: "Playable URL",
+      // A design has nothing to try yet, so it's the repo. A build has its video.
+      value:
+        submission.kind === "flight"
+          ? fullUrl((submission.data as FlightSubmissionData).videoUrl)
+          : repoWebUrl(repo),
+    },
+    { name: "Description", value: project.pitch },
+    { name: "GitHub Username", value: repo.owner },
+    { name: "Email", value: maker.email },
+    ...fromReview,
+  ].filter((f) => f.value !== "");
+  return { fields, screenshot, maker, hours: Math.round(reviewedHours(review) * 100) / 100 };
+}
+
+async function buildRow(submissionId: string, reviewId: string): Promise<Fields> {
+  const { fields, screenshot, maker, hours } = await projectPart(submissionId, reviewId);
+
   const found = await fetchDetails(maker).catch(() => {
     throw new AirtableProblem("Couldn't get the maker's details from Hack Club. Try again in a minute.", true);
   });
@@ -204,19 +240,9 @@ async function buildRow(submissionId: string, reviewId: string): Promise<Fields>
   }
   const { address, birthday } = found.details;
   const name = legalName(found.details, maker);
-
-  const text = {
-    "Code URL": repoWebUrl(repo),
-    // A design has nothing to try yet, so it's the repo. A build has its video.
-    "Playable URL":
-      submission.kind === "flight"
-        ? fullUrl((submission.data as FlightSubmissionData).videoUrl)
-        : repoWebUrl(repo),
+  const personal: Record<(typeof PERSONAL_COLUMNS)[number], string> = {
     "First Name": name.first,
     "Last Name": name.last,
-    Email: maker.email,
-    Description: project.pitch,
-    "GitHub Username": repo.owner,
     "Address (Line 1)": address.line1,
     "Address (Line 2)": address.line2,
     City: address.city,
@@ -224,14 +250,28 @@ async function buildRow(submissionId: string, reviewId: string): Promise<Fields>
     Country: address.country,
     "ZIP / Postal Code": address.postalCode,
     Birthday: birthday,
-    ...Object.fromEntries(fromReview.map((f) => [f.name, f.value])),
   };
+
   return {
-    ...Object.fromEntries(Object.entries(text).filter(([, value]) => value !== "")),
+    ...Object.fromEntries(fields.map((f) => [f.name, f.value])),
+    ...Object.fromEntries(Object.entries(personal).filter(([, value]) => value !== "")),
     // The one number column.
-    "Optional - Override Hours Spent": Math.round(reviewedHours(review) * 100) / 100,
+    "Optional - Override Hours Spent": hours,
     Screenshot: [{ url: screenshot }],
   };
+}
+
+export type RowPreview = { fields: AirtableField[]; screenshot: string } | { problem: string };
+
+/** What sending an approved review would put in Airtable, without the personal columns. */
+export async function previewRow(submissionId: string, reviewId: string): Promise<RowPreview> {
+  try {
+    const { fields, screenshot } = await projectPart(submissionId, reviewId);
+    return { fields, screenshot };
+  } catch (err) {
+    if (err instanceof AirtableProblem) return { problem: err.message };
+    throw err;
+  }
 }
 
 // ---- Sending ----------------------------------------------------------------

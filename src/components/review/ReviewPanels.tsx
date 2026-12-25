@@ -264,7 +264,7 @@ export function SubmissionPanel({ submission }: { submission: Submission }) {
             controls
             preload="metadata"
             src={f.videoUrl}
-            className="w-full rounded-lg border border-line bg-hc-dark"
+            className="w-full rounded-lg border border-line bg-black"
           />
         ) : (
           <a
@@ -273,7 +273,7 @@ export function SubmissionPanel({ submission }: { submission: Submission }) {
             rel="noopener noreferrer"
             className="flex items-center gap-4 rounded-lg border border-hc-blue px-5 py-5 transition-colors hover:bg-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40"
           >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-hc-blue text-white">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-hc-blue text-on-color">
               <Icon name="play" size={18} />
             </span>
             <span className="min-w-0">
@@ -482,12 +482,12 @@ export function HistoryPanel({
                     </div>
                   )}
                   <div className="space-y-1">
-                    <p className={label}>Justification (internal)</p>
+                    <p className={label}>Additional justification (internal)</p>
                     <p className="text-sm whitespace-pre-line text-hc-dark">{r.justification}</p>
                   </div>
                   {r.hoursChangeReason && (
                     <div className="space-y-1">
-                      <p className={label}>Why the hours changed (internal)</p>
+                      <p className={label}>Deflation justification (internal)</p>
                       <p className="text-sm whitespace-pre-line text-hc-dark">{r.hoursChangeReason}</p>
                     </div>
                   )}

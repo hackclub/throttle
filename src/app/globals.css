@@ -48,6 +48,8 @@
   --color-mist: #f7fafc;
   --color-line: #e3e9f0;
   --color-paper: #cfe4f8;
+  /* Text on red and blue. "white" is the panel colour, so the dark theme changes it. */
+  --color-on-color: #ffffff;
 
   --font-sans: "Phantom Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 
@@ -88,9 +90,13 @@ body {
  * Logbook theme for the maker pages: warm parchment, tan hairlines, square
  * corners and mono headings, in the spirit of the other Hack Club hardware
  * programs. It only redefines tokens, so every panel inside picks it up.
+ *
+ * After a link is clicked, Next.js keeps the last page in the document with an
+ * inline "display: none", so :has() skips those. Otherwise its theme stays on.
  */
 .logbook {
   --color-white: #f7f2e4;
+  --color-on-color: #f7f2e4;
   --color-mist: #ece4ce;
   --color-line: #cbbd9b;
   --color-hc-muted: #6a5d44;
@@ -99,16 +105,45 @@ body {
   --radius-lg: 3px;
   --radius-xl: 4px;
 }
-.blueprint:has(.logbook) {
+.blueprint:has(.logbook:not([style*="display: none"], [style*="display: none"] *)) {
   background-color: #e6dcc3;
   background-image: none;
 }
-.blueprint:has(.logbook) > header {
+.blueprint:has(.logbook:not([style*="display: none"], [style*="display: none"] *)) > header {
   background-color: #f7f2e4;
   border-color: #cbbd9b;
 }
-body:has(.logbook) {
+body:has(.logbook:not([style*="display: none"], [style*="display: none"] *)) {
   background: #e6dcc3;
+}
+
+/*
+ * Dark theme for the admin pages, which people look at for hours. Like the
+ * logbook, it only redefines tokens. "white" is panels and "hc-dark" is text.
+ */
+:root:has([data-wide]:not([style*="display: none"], [style*="display: none"] *)) {
+  color-scheme: dark;
+  --color-paper: #0f131a;
+  --color-white: #181d27;
+  --color-mist: #222936;
+  --color-line: #323c4d;
+  --color-hc-dark: #e4e8ee;
+  --color-hc-muted: #9aa7b9;
+  --color-cherry: #ff8a9a;
+  --color-hc-blue-dark: #7fbaf0;
+}
+.blueprint:has([data-wide]:not([style*="display: none"], [style*="display: none"] *)) {
+  background-image:
+    linear-gradient(rgba(127, 186, 240, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(127, 186, 240, 0.06) 1px, transparent 1px),
+    linear-gradient(rgba(127, 186, 240, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(127, 186, 240, 0.03) 1px, transparent 1px);
+}
+
+/* They also use the whole screen instead of the centered column. */
+.blueprint:has([data-wide]:not([style*="display: none"], [style*="display: none"] *)) > header > div,
+.blueprint:has([data-wide]:not([style*="display: none"], [style*="display: none"] *)) > main {
+  max-width: none;
 }
 
 /* A thin airmail stripe down the left edge of the one aircraft you're working on. */

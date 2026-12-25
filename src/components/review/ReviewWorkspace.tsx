@@ -236,13 +236,13 @@ export function ReviewWorkspace(props: Props) {
 
       {props.banner}
 
-      <div className="grid items-start gap-6 lg:grid-cols-3">
-        <div className="min-w-0 space-y-5 lg:col-span-2">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_clamp(20rem,36%,38rem)]">
+        <div className="min-w-0 space-y-5">
           {props.about}
           <div
             role="tablist"
             aria-label="Review sections"
-            className="flex gap-6 overflow-x-auto border-b border-line"
+            className="flex gap-6 overflow-x-auto overflow-y-hidden border-b border-line"
           >
             {TABS.map((t, i) => {
               const current = t.key === tab;
@@ -300,7 +300,7 @@ export function ReviewWorkspace(props: Props) {
 
       {sheetOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-hc-dark/20 px-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
           onClick={() => setSheetOpen(false)}
         >
           <div

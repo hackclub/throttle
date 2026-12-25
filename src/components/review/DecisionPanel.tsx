@@ -13,11 +13,9 @@ import {
 import { decide } from "@/app/(workspace)/admin/reviews/actions";
 import {
   MAX_OVERRIDE_HOURS,
-  MAX_PROOF_CHARS,
   MIN_FEATURES_CHARS,
   MIN_HOURS_REASON_CHARS,
   MIN_JUSTIFICATION_CHARS,
-  proofField,
   type DecideState,
   type ReviewResult,
 } from "@/app/(workspace)/admin/reviews/form-state";
@@ -80,7 +78,7 @@ export type DecisionHandle = {
   focusJustification: () => void;
 };
 
-/** What Hack Club gets without the reviewer typing it, and the entries to pick proof from. */
+/** What Hack Club gets without the reviewer typing it. */
 export type JournalEvidence = {
   url: string;
   summary: string;
@@ -89,8 +87,6 @@ export type JournalEvidence = {
   aiHours: number;
   /** Null when GitHub couldn't tell us. */
   commits: CommitEvidence | null;
-  /** Oldest first. */
-  entries: { id: string; url: string; label: string; start: string }[];
 };
 
 type Props = {
@@ -184,7 +180,6 @@ export function DecisionPanel({
   const [justification, setJustification] = useState("");
   const [hoursChangeReason, setHoursChangeReason] = useState("");
   const [feedback, setFeedback] = useState("");
-  const [proof, setProof] = useState<Record<string, string>>({});
   const [localErrors, setLocalErrors] = useState<DecideState["fieldErrors"]>({});
 
   const formRef = useRef<HTMLFormElement>(null);
@@ -203,12 +198,10 @@ export function DecisionPanel({
   const hoursChanged = !sameHours(hours, hoursSubmitted);
   const aiProblem = aiWarning(hoursSubmitted, hours, journal.aiHours);
   const mostHours = maxHoursWithAi(hoursSubmitted, journal.aiHours);
-  const hasProof = Object.values(proof).some((shows) => shows.trim() !== "");
   const warnings = [
     commitsWarning(journal.commits, hours),
-    hasProof ? null : "Say what at least one journal entry shows, so a spot-checker can open it and check the hours.",
     fullHoursWarning(hoursSubmitted, hours, journal.lapseHours + journal.hackatimeHours),
-    vagueWarning(`${justification}\n${hoursChanged ? hoursChangeReason : ""}`),
+    vagueWarning(`${justification}\n${hoursChangeReason}`),
   ].filter((w) => w !== null);
 
   const fe = { ...state.fieldErrors, ...localErrors };
@@ -231,8 +224,8 @@ export function DecisionPanel({
     }
     setLocalErrors(errors);
     if (errors.technicalFeatures) featuresRef.current?.focus();
-    else if (errors.justification) justificationRef.current?.focus();
     else if (errors.hoursChangeReason) hoursReasonRef.current?.focus();
+    else if (errors.justification) justificationRef.current?.focus();
     else if (errors.feedback) feedbackRef.current?.focus();
     return Object.keys(errors).length === 0;
   }
@@ -412,35 +405,32 @@ export function DecisionPanel({
         />
       </Field>
 
-      <fieldset className="min-w-0 space-y-2">
-        <legend className="text-sm font-medium text-hc-dark">Journals that prove the hours (internal)</legend>
-        <p className="text-sm text-hc-muted">
-          Say what the best ones show, like &quot;CAD of the wing&quot;. Leave the rest empty.
-        </p>
-        <ul className="max-h-80 divide-y divide-line overflow-y-auto rounded-lg border border-line">
-          {journal.entries.map((e) => (
-            <li key={e.id} className="space-y-1.5 px-3 py-2.5">
-              <a
-                href={e.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-mono text-xs text-hc-blue-dark hover:underline"
-              >
-                {e.label}
-              </a>
-              <p className="truncate text-xs text-hc-muted">{e.start}</p>
-              <Input
-                name={proofField(e.id)}
-                value={proof[e.id] ?? ""}
-                onChange={(ev) => setProof((p) => ({ ...p, [e.id]: ev.target.value }))}
-                maxLength={MAX_PROOF_CHARS}
-                placeholder="What it shows"
-                aria-label={`What the entry from ${e.label} shows`}
-              />
-            </li>
-          ))}
-        </ul>
-      </fieldset>
+      <Field
+        label="Deflation justification (internal)"
+        htmlFor="hoursChangeReason"
+        hint={
+          hoursChanged
+            ? `Required, because ${formatHoursExact(hoursSubmitted)} became ${formatHoursExact(hours)}`
+            : "Optional while you approve every hour"
+        }
+        error={fe.hoursChangeReason}
+      >
+        <Textarea
+          ref={hoursReasonRef}
+          id="hoursChangeReason"
+          name="hoursChangeReason"
+          value={hoursChangeReason}
+          onChange={(e) => setHoursChangeReason(e.target.value)}
+          placeholder={
+            hoursChanged
+              ? "What you deflated, by how much, and what showed it."
+              : "Why nothing needed deflating."
+          }
+          className="min-h-24"
+          invalid={!!fe.hoursChangeReason}
+          aria-describedby={describedBy("hoursChangeReason", { hint: true, error: fe.hoursChangeReason })}
+        />
+      </Field>
 
       <Field
         label="Additional justification (internal)"
@@ -455,32 +445,11 @@ export function DecisionPanel({
           value={justification}
           onChange={(e) => setJustification(e.target.value)}
           placeholder="Which work took the time and what shows it, what the README covers, how someone could rebuild it, and how experienced they are. Don't just sum up the journal."
-          className="min-h-24"
+          className="min-h-36"
           invalid={!!fe.justification}
           aria-describedby={describedBy("justification", { hint: true, error: fe.justification })}
         />
       </Field>
-
-      {hoursChanged && (
-        <Field
-          label={`Why ${formatHoursExact(hoursSubmitted)} became ${formatHoursExact(hours)} (internal)`}
-          htmlFor="hoursChangeReason"
-          hint="Required to approve"
-          error={fe.hoursChangeReason}
-        >
-          <Textarea
-            ref={hoursReasonRef}
-            id="hoursChangeReason"
-            name="hoursChangeReason"
-            value={hoursChangeReason}
-            onChange={(e) => setHoursChangeReason(e.target.value)}
-            placeholder="Which entries you cut, by how much, and what showed it."
-            className="min-h-20"
-            invalid={!!fe.hoursChangeReason}
-            aria-describedby={describedBy("hoursChangeReason", { hint: true, error: fe.hoursChangeReason })}
-          />
-        </Field>
-      )}
 
       <Field
         label="Feedback to the builder"
@@ -557,7 +526,7 @@ function DecisionButton({
       <kbd
         className={cx(
           "rounded border px-1 font-mono text-[11px] leading-4",
-          variant === "primary" ? "border-white/40 text-white/80" : "border-line text-hc-muted",
+          variant === "primary" ? "border-on-color/40 text-on-color/80" : "border-line text-hc-muted",
         )}
       >
         {hint}

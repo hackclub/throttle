@@ -16,7 +16,7 @@ export function parseTab(value: string | string[] | undefined, isPublic: boolean
 
 export function ProjectTabs({ projectId, active }: { projectId: string; active: TabKey }) {
   return (
-    <nav aria-label="Project sections" className="flex gap-6 overflow-x-auto border-b border-line">
+    <nav aria-label="Project sections" className="flex gap-6 overflow-x-auto overflow-y-hidden border-b border-line">
       {TABS.map((t) => {
         const current = t.key === active;
         return (

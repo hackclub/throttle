@@ -22,9 +22,6 @@ export const MIN_JUSTIFICATION_CHARS: Record<ReviewResult, number> = {
 };
 export const MIN_FEATURES_CHARS = 40;
 export const MIN_HOURS_REASON_CHARS = 30;
-/** What a journal entry shows, one line each. */
-export const MAX_PROOF_CHARS = 200;
-export const proofField = (entryId: string) => `proof:${entryId}`;
 export const MAX_REVIEW_TEXT_CHARS = 5_000;
 export const MAX_OVERRIDE_HOURS = 500;
 

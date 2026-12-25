@@ -22,7 +22,7 @@ const base =
   "disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
 
 const variants: Record<Variant, string> = {
-  primary: "border-transparent bg-hc-red text-white hover:bg-hc-red/90",
+  primary: "border-transparent bg-hc-red text-on-color hover:bg-hc-red/90",
   secondary: "border-line bg-white text-hc-dark hover:bg-mist",
   // No text colour, so it inherits and a className can recolour it.
   ghost: "border-transparent bg-transparent hover:bg-mist",

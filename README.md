@@ -105,11 +105,11 @@ An admin can ban a maker at the bottom of their page in **Admin → Users**. It 
 
 ## Airtable
 
-Approving a project doesn't send it anywhere. An admin sends it to the **YSWS Project Submission** table in Throttle's Airtable base with the button on **Admin → Approved**: one row for the design, and another for the build. Each row has the project, the approved hours and why, and the maker's legal name, birthday and address, which are read from Hack Club Auth at that moment and not stored here.
+Approving a project doesn't send it anywhere. An admin sends it to the **YSWS Project Submission** table in Throttle's Airtable base with the button on **Admin → Approved**: one row for the design, and another for the build. Each row has the project, the approved hours and why, and the maker's legal name, birthday and address, which are read from Hack Club Auth at that moment and not stored here. **Preview** next to the button shows everything else the row will say.
 
 The site never submits anything to Hack Club's Unified Database. Someone checks the row in Airtable and ticks **Automation - Submit to Unified YSWS**.
 
-The hours are explained in the separate **Justification** columns, the way Expedition fills them in: technical features, deflation, how the time was tracked, and an additional justification with the dates, commits, README, journal entries that prove the hours and the reviewer's reasons. **Optional - Override Hours Spent Justification** stays empty, because Airtable joins the other columns for Hack Club and anything in that one would replace them. The commits and picked entries are saved when a review is approved. Set `GITHUB_TOKEN` if GitHub stops answering, which it does after 60 requests an hour without one.
+The hours are explained in the separate **Justification** columns, the way Expedition fills them in: technical features, deflation, how the time was tracked, and an additional justification with the dates, commits, README and the reviewer's reasons. **Optional - Override Hours Spent Justification** stays empty, because Airtable joins the other columns for Hack Club and anything in that one would replace them. The commits are saved when a review is approved. Set `GITHUB_TOKEN` if GitHub stops answering, which it does after 60 requests an hour without one.
 
 To set it up:
 

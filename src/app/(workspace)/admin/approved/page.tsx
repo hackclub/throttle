@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import {
   BannedPill,
   EmptyPanel,
   FilterTabs,
   PageTitle,
   TableSkeleton,
+  hrefWith,
   panel,
   td,
   th,
   theadRow,
 } from "@/components/admin/AdminUI";
+import { AirtablePreview } from "@/components/review/AirtablePreview";
 import { SendAllToAirtable, SendToAirtable } from "@/components/review/SendToAirtable";
 import { cx } from "@/components/ui/cx";
 import {
@@ -21,6 +23,7 @@ import {
   airtableRecordUrl,
   listApproved,
   parseApprovedFilter,
+  type ApprovedFilter,
   type ApprovedRow,
 } from "@/lib/airtable";
 import { requireAdmin } from "@/lib/auth/session";
@@ -45,7 +48,8 @@ export default function ApprovedPage({ searchParams }: Props) {
 
 async function Approved({ searchParams }: Props) {
   await requireAdmin();
-  const filter = parseApprovedFilter((await searchParams).filter);
+  const params = await searchParams;
+  const filter = parseApprovedFilter(params.filter);
   const rows = await listApproved(filter);
   const connected = airtableEnabled();
   const toSend = filter === "to_send" ? rows.filter((r) => !r.ownerBanned).length : 0;
@@ -86,13 +90,31 @@ async function Approved({ searchParams }: Props) {
           {filter === "to_send" ? "Nothing to send right now" : "Nothing here yet"}
         </EmptyPanel>
       ) : (
-        <ApprovedTable rows={rows} connected={connected} />
+        <ApprovedTable
+          rows={rows}
+          connected={connected}
+          filter={filter}
+          openId={typeof params.preview === "string" ? params.preview : null}
+        />
       )}
     </div>
   );
 }
 
-function ApprovedTable({ rows, connected }: { rows: ApprovedRow[]; connected: boolean }) {
+function ApprovedTable({
+  rows,
+  connected,
+  filter,
+  openId,
+}: {
+  rows: ApprovedRow[];
+  connected: boolean;
+  filter: ApprovedFilter;
+  /** The review whose preview is open. */
+  openId: string | null;
+}) {
+  const href = (preview?: string) =>
+    hrefWith("/admin/approved", { filter: filter === "to_send" ? undefined : filter, preview });
   return (
     <div className={cx(panel, "overflow-x-auto")}>
       <table className="w-full min-w-[44rem] text-sm">
@@ -117,42 +139,67 @@ function ApprovedTable({ rows, connected }: { rows: ApprovedRow[]; connected: bo
         </thead>
         <tbody className="divide-y divide-line">
           {rows.map((r) => (
-            <tr key={r.reviewId}>
-              <td className={cx(td, "max-w-72")}>
-                <Link
-                  href={`/admin/reviews/${r.submissionId}`}
-                  className="block truncate font-medium hover:underline"
-                >
-                  {r.title}
-                </Link>
-                <span className="block truncate text-xs text-hc-muted">{r.ownerName}</span>
-                {r.ownerBanned && <BannedPill />}
-                {!r.recordId && r.problem && (
-                  <span className="mt-1 block text-xs text-cherry">{r.problem}</span>
-                )}
-              </td>
-              <td className={td}>{r.kind === "design" ? "Design" : "Build"}</td>
-              <td className={cx(td, "text-right font-mono tabular-nums")}>
-                {formatHoursExact(reviewedHours(r))}
-              </td>
-              <td className={cx(td, "whitespace-nowrap font-mono text-xs text-hc-muted")}>
-                <time dateTime={r.approvedAt.toISOString()}>{formatDate(r.approvedAt)}</time>
-              </td>
-              <td className={cx(td, "text-right whitespace-nowrap")}>
-                {r.recordId ? (
-                  <a
-                    href={airtableRecordUrl(r.recordId)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-hc-blue-dark hover:underline"
+            <Fragment key={r.reviewId}>
+              <tr>
+                <td className={cx(td, "max-w-72")}>
+                  <Link
+                    href={`/admin/reviews/${r.submissionId}`}
+                    className="block truncate font-medium hover:underline"
                   >
-                    Open in Airtable
-                  </a>
-                ) : (
-                  connected && <SendToAirtable reviewId={r.reviewId} />
-                )}
-              </td>
-            </tr>
+                    {r.title}
+                  </Link>
+                  <span className="block truncate text-xs text-hc-muted">{r.ownerName}</span>
+                  {r.ownerBanned && <BannedPill />}
+                  {!r.recordId && r.problem && (
+                    <span className="mt-1 block text-xs text-cherry">{r.problem}</span>
+                  )}
+                </td>
+                <td className={td}>{r.kind === "design" ? "Design" : "Build"}</td>
+                <td className={cx(td, "text-right font-mono tabular-nums")}>
+                  {formatHoursExact(reviewedHours(r))}
+                </td>
+                <td className={cx(td, "whitespace-nowrap font-mono text-xs text-hc-muted")}>
+                  <time dateTime={r.approvedAt.toISOString()}>{formatDate(r.approvedAt)}</time>
+                </td>
+                <td className={cx(td, "text-right whitespace-nowrap")}>
+                  {r.recordId ? (
+                    <a
+                      href={airtableRecordUrl(r.recordId)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-hc-blue-dark hover:underline"
+                    >
+                      Open in Airtable
+                    </a>
+                  ) : (
+                    <div className="flex items-center justify-end gap-3">
+                      <Link
+                        href={href(r.reviewId === openId ? undefined : r.reviewId)}
+                        scroll={false}
+                        aria-expanded={r.reviewId === openId}
+                        className="text-hc-blue-dark hover:underline"
+                      >
+                        {r.reviewId === openId ? "Hide" : "Preview"}
+                      </Link>
+                      {connected && <SendToAirtable reviewId={r.reviewId} />}
+                    </div>
+                  )}
+                </td>
+              </tr>
+              {r.reviewId === openId && !r.recordId && (
+                <tr>
+                  <td colSpan={5} className="bg-mist p-4">
+                    {/* On a phone the table scrolls sideways, but this stays put. */}
+                    <div className="sticky left-4 w-[min(100%,calc(100vw-5rem))] rounded-lg border border-line bg-white">
+                      <p className="border-b border-line px-4 py-3 text-sm font-medium">What goes to Airtable</p>
+                      <Suspense fallback={<p className="px-4 py-3 text-sm text-hc-muted">Loading…</p>}>
+                        <AirtablePreview submissionId={r.submissionId} reviewId={r.reviewId} />
+                      </Suspense>
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </Fragment>
           ))}
         </tbody>
       </table>

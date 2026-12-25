@@ -18,7 +18,8 @@ const navActive = "font-bold text-hc-dark";
 
 // The frame is static and prerenders into the shell; only the parts that read
 // the session cookie stream in behind <Suspense>. Docs are public, so the
-// fallbacks match what a signed-out visitor sees.
+// fallbacks match what a signed-out visitor sees. A page with data-wide in it
+// (admin) is dark and uses the whole screen instead of the centered column (globals.css).
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   return (
     <div className="blueprint min-h-screen text-hc-dark">

@@ -1,4 +1,4 @@
-import type { CommitEvidence, EntryProof } from "@/lib/db/schema";
+import type { CommitEvidence } from "@/lib/db/schema";
 import { formatDate, formatTimestamp } from "@/lib/format";
 import { aiMinutes, hackatimeMinutes, type HackatimeTime } from "@/lib/hackatime-time";
 import { lapseMinutes, lapseUrl, type EntryWithLapses } from "@/lib/lapse-time";
@@ -27,9 +27,6 @@ export type JournalFacts = {
   hackatimeProjects: string[];
   hackatimeIds: number[];
 };
-
-/** The id of an entry on its project page, so a link can jump to it. */
-export const entryAnchor = (entryId: string) => `entry-${entryId}`;
 
 /** Like 7/20/2026. Hackatime's days are in UTC. */
 const usDate = (d: Date) => `${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()}`;
@@ -148,7 +145,6 @@ type ApprovedReview = {
   technicalFeatures: string | null;
   hoursChangeReason: string | null;
   commits: CommitEvidence | null;
-  proof: EntryProof[] | null;
 };
 
 type Context = {
@@ -198,13 +194,12 @@ function additionalJustification(review: ApprovedReview, { facts, sentBack, desi
       : []),
   ];
 
-  // Links go last on their line where they can, so they stay clickable.
+  // Links go last on their line, so they stay clickable.
   const evidence = [
     "Supporting evidence:",
     ...(commits ? [`- ${commitSummary(commits)}: ${commits.url}`] : repoUrl ? [`- Commits: ${repoUrl}/commits`] : []),
     ...(repoUrl ? [`- README: ${repoUrl}#readme`] : []),
     `- Public project page and journal: ${facts.url}`,
-    ...(review.proof ?? []).map((p) => `- ${facts.url}#${entryAnchor(p.entryId)} - ${p.shows}`),
   ];
 
   return [
@@ -218,11 +213,17 @@ function additionalJustification(review: ApprovedReview, { facts, sentBack, desi
 }
 
 /** "Deflated from 10 h to 8 h of design work. The reviewer's reason." */
-function hoursChange(review: ApprovedReview): string {
+function deflationText(review: ApprovedReview): string {
   const claimed = review.hoursSubmitted;
   const approved = review.hoursOverride ?? claimed;
   const phase = review.kind === "design" ? "design" : "build";
-  return `${approved < claimed ? "Deflated" : "Raised"} from ${formatHoursExact(claimed)} to ${formatHoursExact(approved)} of ${phase} work.${review.hoursChangeReason ? ` ${review.hoursChangeReason}` : ""}`;
+  const reason = review.hoursChangeReason ?? "";
+  // Already written out in full, like on Expedition.
+  if (/^(?:no deflation|(?:deflated|raised) from)\b/i.test(reason)) return reason;
+  if (sameHours(approved, claimed)) {
+    return `No deflation. All ${formatHoursExact(approved)} of ${phase} work was approved${reason ? `. ${reason}` : ", for the reasons in the additional justification."}`;
+  }
+  return `${approved < claimed ? "Deflated" : "Raised"} from ${formatHoursExact(claimed)} to ${formatHoursExact(approved)} of ${phase} work.${reason ? ` ${reason}` : ""}`;
 }
 
 /**
@@ -235,7 +236,6 @@ export function airtableFields(review: ApprovedReview, context: Context): Airtab
   const { facts, design } = context;
   const claimed = review.hoursSubmitted;
   const approved = review.hoursOverride ?? claimed;
-  const phase = review.kind === "design" ? "design" : "build";
 
   const tracking = [
     `The maker logged each work session in a public journal on Throttle: ${journalSummary(review.kind, facts)}.`,
@@ -250,12 +250,7 @@ export function airtableFields(review: ApprovedReview, context: Context): Airtab
     { name: "Justification - Submitter Hackatime ID", value: facts.hackatimeIds.join(", ") },
     { name: "Justification - Lapse Links, comma-separated", value: facts.lapseUrls.join(", ") },
     { name: "Justification - Specific Technical Features", value: review.technicalFeatures ?? "" },
-    {
-      name: "Justification - Deflation Justification",
-      value: sameHours(approved, claimed)
-        ? `No deflation. All ${formatHoursExact(approved)} of ${phase} work was approved, for the reasons in the additional justification.`
-        : hoursChange(review),
-    },
+    { name: "Justification - Deflation Justification", value: deflationText(review) },
     { name: "Justification - Alternate Tracking Method", value: tracking },
     { name: "Justification - Additional Justification", value: additionalJustification(review, context) },
     {

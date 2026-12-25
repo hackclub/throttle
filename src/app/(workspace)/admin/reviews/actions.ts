@@ -22,19 +22,17 @@ import {
 } from "@/lib/db/schema";
 import { sameHours } from "@/lib/justification";
 import { listHackatime } from "@/lib/hackatime";
-import { latestApprovedReview, reviewableEntries, reviewableMinutes } from "@/lib/projects";
+import { latestApprovedReview, reviewableMinutes } from "@/lib/projects";
 import { CLAIM_MINUTES, nextPendingId } from "@/lib/reviews";
 import { notifyGrantSent, notifyReviewed } from "@/lib/slack-notify";
 import { fuelFor, grantFor, isTier, minutesToHours, toTier } from "@/lib/tiers";
 import {
   MAX_OVERRIDE_HOURS,
-  MAX_PROOF_CHARS,
   MAX_REVIEW_TEXT_CHARS,
   MIN_FEATURES_CHARS,
   MIN_HOURS_REASON_CHARS,
   MIN_JUSTIFICATION_CHARS,
   RESULTS,
-  proofField,
   type DecideState,
   type ReviewResult,
 } from "./form-state";
@@ -104,7 +102,7 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
 
   // Recomputed here so the panel can't send a different number.
   const entries = await db
-    .select({ id: logEntries.id, phase: logEntries.phase, minutes: logEntries.minutes, createdAt: logEntries.createdAt })
+    .select({ phase: logEntries.phase, minutes: logEntries.minutes, createdAt: logEntries.createdAt })
     .from(logEntries)
     .where(eq(logEntries.projectId, project.id));
   const hoursSubmitted = minutesToHours(reviewableMinutes(entries, await listHackatime(project.id), submission));
@@ -140,8 +138,8 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
     fieldErrors.technicalFeatures = `Keep it under ${MAX_REVIEW_TEXT_CHARS.toLocaleString("en-US")} characters.`;
   }
 
-  // Dropped when the hours didn't change, even if something was typed.
-  const hoursChangeReason = hoursOverride === null ? "" : str(formData, "hoursChangeReason").trim();
+  // Needed when the hours changed. Otherwise it can say why nothing was deflated.
+  const hoursChangeReason = str(formData, "hoursChangeReason").trim();
   if (result === "approved" && hoursOverride !== null && hoursChangeReason.length < MIN_HOURS_REASON_CHARS) {
     fieldErrors.hoursChangeReason = `Write at least ${MIN_HOURS_REASON_CHARS} characters: why this number?`;
   } else if (hoursChangeReason.length > MAX_REVIEW_TEXT_CHARS) {
@@ -156,15 +154,6 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
   }
 
   if (Object.keys(fieldErrors).length > 0) return { fieldErrors };
-
-  // Only entries this submission claims, in the order they were written.
-  const proof = reviewableEntries(entries, submission)
-    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-    .map((e) => ({
-      entryId: e.id,
-      shows: str(formData, proofField(e.id)).replace(/\s+/g, " ").trim().slice(0, MAX_PROOF_CHARS),
-    }))
-    .filter((p) => p.shows !== "");
 
   const hours = hoursOverride ?? hoursSubmitted;
   const tier = tierOverride ?? projectTier;
@@ -211,7 +200,6 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
       technicalFeatures: technicalFeatures || null,
       hoursChangeReason: hoursChangeReason || null,
       commits,
-      proof: proof.length > 0 ? proof : null,
       feedback: feedback || null,
     })
     .returning({ id: reviews.id });
