@@ -3,11 +3,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Checklist, type CheckItem } from "@/components/submit/Checklist";
+import { DetailsHint, detailsChecklistItems } from "@/components/submit/DetailsChecklist";
 import { FlightSubmitForm } from "@/components/submit/FlightSubmitForm";
 import { Fuel, FuelIcon } from "@/components/ui/Fuel";
 import { IdvHint, idvChecklistItem } from "@/components/submit/IdvChecklist";
 import { idvMessage, refreshIdv } from "@/lib/auth/idv";
 import { requireUser } from "@/lib/auth/session";
+import { detailsMessage, detailsStatus } from "@/lib/hca-details";
 import { latestApprovedReview } from "@/lib/projects";
 import {
   NO_REPO_MESSAGE,
@@ -55,15 +57,16 @@ async function FlightSubmit({ searchParams }: Props) {
   }
   const { project, entries } = own;
 
-  const idv = await refreshIdv(user);
+  const [idv, details] = await Promise.all([refreshIdv(user), detailsStatus(user)]);
   const checks = flightChecks(project, entries);
   const hours = minutesToHours(checks.minutes);
   const unused = (await latestApprovedReview(project.id, "design"))?.unusedHours ?? 0;
 
   const idvItem = idvChecklistItem(idv);
-  const idvBlock = idvItem.ok ? null : idvMessage(idv.status, idv.fresh);
+  const accountBlock = idvItem.ok ? detailsMessage(details) : idvMessage(idv.status, idv.fresh);
   const items: CheckItem[] = [
     idvItem,
+    ...detailsChecklistItems(details),
     {
       ok: checks.hasRepo,
       label: "GitHub repo added",
@@ -116,6 +119,7 @@ async function FlightSubmit({ searchParams }: Props) {
       <h2 className="mt-8 mb-2 text-sm text-hc-muted">Checklist</h2>
       <Checklist items={items} />
       <IdvHint {...idv} />
+      <DetailsHint status={details} />
       {!checks.hasRepo && (
         <p className="mt-3 text-sm text-hc-dark/70">
           <Link
@@ -132,7 +136,7 @@ async function FlightSubmit({ searchParams }: Props) {
         <FlightSubmitForm
           projectId={project.id}
           blockedReason={
-            idvBlock ?? (!checks.hasRepo
+            accountBlock ?? (!checks.hasRepo
               ? NO_REPO_MESSAGE
               : checks.ready
                 ? null

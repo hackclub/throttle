@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { markGrantSent } from "@/app/(workspace)/admin/reviews/actions";
 import { FlightLogFeed } from "@/components/project/FlightLogFeed";
+import { AirtableText } from "@/components/review/AirtableText";
 import { Fuel } from "@/components/ui/Fuel";
 import { Icon } from "@/components/ui/Icon";
 import { SubmissionPill } from "@/components/ui/Pill";
@@ -13,8 +14,9 @@ import type {
   Submission,
 } from "@/lib/db/schema";
 import { formatDate } from "@/lib/format";
+import { airtableFields, journalFacts } from "@/lib/justification";
 import { lapseMinutes, type EntryWithLapses } from "@/lib/lapse-time";
-import { reviewedHours, reviewedTier } from "@/lib/projects";
+import { reviewableEntries, reviewedHours, reviewedTier } from "@/lib/projects";
 import type { AuditRow, HistoryReview } from "@/lib/reviews";
 import {
   FUEL_PER_HOUR,
@@ -320,12 +322,32 @@ function auditMeta(meta: Record<string, unknown> | null): string {
     .join(" ");
 }
 
+/** Null unless the review was approved, since nothing else goes to Airtable. */
+function airtableText(
+  review: HistoryReview,
+  { reviews, entries, journalUrl }: { reviews: HistoryReview[]; entries: EntryWithLapses[]; journalUrl: string },
+) {
+  if (review.result !== "approved") return null;
+  const claimed = reviewableEntries(entries, { kind: review.kind, createdAt: review.submittedAt });
+  const design = reviews.find((r) => r.kind === "design" && r.result === "approved");
+  return airtableFields(
+    review,
+    journalFacts(claimed, journalUrl),
+    design ? { hours: reviewedHours(design), approvedAt: design.createdAt } : null,
+  );
+}
+
 export function HistoryPanel({
   reviews,
+  entries,
+  journalUrl,
   audit,
   ownerEmail,
 }: {
   reviews: HistoryReview[];
+  /** All of the project's entries. */
+  entries: EntryWithLapses[];
+  journalUrl: string;
   audit: AuditRow[] | null;
   ownerEmail?: string;
 }) {
@@ -339,6 +361,7 @@ export function HistoryPanel({
           <ol className={cx(panel, "divide-y divide-line")}>
             {reviews.map((r) => {
               const tier = reviewedTier(r);
+              const airtable = airtableText(r, { reviews, entries, journalUrl });
               const needsGrant = r.kind === "design" && r.result === "approved" && r.grantCents > 0;
               return (
                 <li key={r.id} className="space-y-3 px-5 py-4">
@@ -403,16 +426,29 @@ export function HistoryPanel({
                     </div>
                   )}
 
+                  {r.technicalFeatures && (
+                    <div className="space-y-1">
+                      <p className={label}>Technical features (internal)</p>
+                      <p className="text-sm whitespace-pre-line text-hc-dark">{r.technicalFeatures}</p>
+                    </div>
+                  )}
                   <div className="space-y-1">
                     <p className={label}>Justification (internal)</p>
                     <p className="text-sm whitespace-pre-line text-hc-dark">{r.justification}</p>
                   </div>
+                  {r.hoursChangeReason && (
+                    <div className="space-y-1">
+                      <p className={label}>Why the hours changed (internal)</p>
+                      <p className="text-sm whitespace-pre-line text-hc-dark">{r.hoursChangeReason}</p>
+                    </div>
+                  )}
                   {r.feedback && (
                     <div className="space-y-1">
                       <p className={label}>Feedback to builder</p>
                       <p className="text-sm whitespace-pre-line text-hc-dark">{r.feedback}</p>
                     </div>
                   )}
+                  {airtable && <AirtableText fields={airtable} missingFeatures={!r.technicalFeatures} />}
                 </li>
               );
             })}

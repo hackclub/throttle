@@ -133,6 +133,8 @@ export const sessions = pgTable("sessions", {
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  // Whether this sign-in asked Hack Club for a birthday and address. See lib/hca-details.ts.
+  askedForDetails: boolean("asked_for_details").default(false).notNull(),
   createdAt: createdAt(),
 });
 
@@ -193,6 +195,20 @@ export const lapseAccounts = pgTable("lapse_accounts", {
   connectedAt: timestamp("connected_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+/**
+ * Permission to read a maker's birthday and address from Hack Club Auth. We keep
+ * the token, not the details, and look them up when they're needed. In its own
+ * table so the token never travels with a User.
+ */
+export const hcaDetailsAccess = pgTable("hca_details_access", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  // Encrypted. See lib/hca-details.ts.
+  token: text("token").notNull(),
+  sharedAt: timestamp("shared_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 /** Lapses attached to journal entries. The entry's minutes already include them. */
 export const logEntryLapses = pgTable(
   "log_entry_lapses",
@@ -247,7 +263,11 @@ export const reviews = pgTable("reviews", {
   // the build (flight) review that pays them out as fuel.
   unusedHours: real("unused_hours").default(0).notNull(),
   fuel: integer("fuel").default(0).notNull(),
-  justification: text("justification").notNull(), // internal only
+  // Internal only, all three. What was built is asked for on approval, and the
+  // reason only when the hours changed. Null on reviews from before that.
+  justification: text("justification").notNull(),
+  technicalFeatures: text("technical_features"),
+  hoursChangeReason: text("hours_change_reason"),
   feedback: text("feedback"), // shown to the maker
   createdAt: createdAt(),
 });

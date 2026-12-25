@@ -17,6 +17,7 @@ import {
   type DesignSubmissionData,
   type Project,
 } from "@/lib/db/schema";
+import { sameHours } from "@/lib/justification";
 import { latestApprovedReview, reviewableMinutes } from "@/lib/projects";
 import { CLAIM_MINUTES, nextPendingId } from "@/lib/reviews";
 import { notifyGrantSent, notifyReviewed } from "@/lib/slack-notify";
@@ -24,6 +25,8 @@ import { fuelFor, grantFor, isTier, minutesToHours, toTier } from "@/lib/tiers";
 import {
   MAX_OVERRIDE_HOURS,
   MAX_REVIEW_TEXT_CHARS,
+  MIN_FEATURES_CHARS,
+  MIN_HOURS_REASON_CHARS,
   MIN_JUSTIFICATION_CHARS,
   RESULTS,
   type DecideState,
@@ -105,7 +108,7 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
       fieldErrors.hoursOverride = `Hours must be between 0 and ${MAX_OVERRIDE_HOURS}.`;
     } else {
       const rounded = Math.round(n * 100) / 100;
-      hoursOverride = rounded === hoursSubmitted ? null : rounded;
+      hoursOverride = sameHours(rounded, hoursSubmitted) ? null : rounded;
     }
   }
 
@@ -115,10 +118,25 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
   const tierOverride = isTier(rawTier) && rawTier !== projectTier ? rawTier : null;
 
   const justification = str(formData, "justification").trim();
-  if (justification.length < MIN_JUSTIFICATION_CHARS) {
-    fieldErrors.justification = `Write at least ${MIN_JUSTIFICATION_CHARS} characters: what did you check?`;
+  if (justification.length < MIN_JUSTIFICATION_CHARS[result]) {
+    fieldErrors.justification = `Write at least ${MIN_JUSTIFICATION_CHARS[result]} characters: what did you check?`;
   } else if (justification.length > MAX_REVIEW_TEXT_CHARS) {
     fieldErrors.justification = `Keep it under ${MAX_REVIEW_TEXT_CHARS.toLocaleString("en-US")} characters.`;
+  }
+
+  const technicalFeatures = str(formData, "technicalFeatures").trim();
+  if (result === "approved" && technicalFeatures.length < MIN_FEATURES_CHARS) {
+    fieldErrors.technicalFeatures = `Write at least ${MIN_FEATURES_CHARS} characters: what did they make?`;
+  } else if (technicalFeatures.length > MAX_REVIEW_TEXT_CHARS) {
+    fieldErrors.technicalFeatures = `Keep it under ${MAX_REVIEW_TEXT_CHARS.toLocaleString("en-US")} characters.`;
+  }
+
+  // Dropped when the hours didn't change, even if something was typed.
+  const hoursChangeReason = hoursOverride === null ? "" : str(formData, "hoursChangeReason").trim();
+  if (result === "approved" && hoursOverride !== null && hoursChangeReason.length < MIN_HOURS_REASON_CHARS) {
+    fieldErrors.hoursChangeReason = `Write at least ${MIN_HOURS_REASON_CHARS} characters: why this number?`;
+  } else if (hoursChangeReason.length > MAX_REVIEW_TEXT_CHARS) {
+    fieldErrors.hoursChangeReason = `Keep it under ${MAX_REVIEW_TEXT_CHARS.toLocaleString("en-US")} characters.`;
   }
 
   const feedback = str(formData, "feedback").trim();
@@ -168,6 +186,8 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
       unusedHours,
       fuel,
       justification,
+      technicalFeatures: technicalFeatures || null,
+      hoursChangeReason: hoursChangeReason || null,
       feedback: feedback || null,
     })
     .returning({ id: reviews.id });

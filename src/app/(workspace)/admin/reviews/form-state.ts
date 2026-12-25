@@ -3,10 +3,25 @@
 
 export type DecideState = {
   error?: string;
-  fieldErrors?: Partial<Record<"hoursOverride" | "tier" | "justification" | "feedback", string>>;
+  fieldErrors?: Partial<Record<ReviewField, string>>;
 };
 
-export const MIN_JUSTIFICATION_CHARS = 20;
+export type ReviewField =
+  | "hoursOverride"
+  | "tier"
+  | "technicalFeatures"
+  | "justification"
+  | "hoursChangeReason"
+  | "feedback";
+
+/** Approved hours go to Hack Club, so they need more than a return or reject does. */
+export const MIN_JUSTIFICATION_CHARS: Record<ReviewResult, number> = {
+  approved: 100,
+  returned: 20,
+  rejected: 20,
+};
+export const MIN_FEATURES_CHARS = 40;
+export const MIN_HOURS_REASON_CHARS = 30;
 export const MAX_REVIEW_TEXT_CHARS = 5_000;
 export const MAX_OVERRIDE_HOURS = 500;
 

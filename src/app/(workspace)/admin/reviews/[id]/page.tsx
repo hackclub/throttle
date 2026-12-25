@@ -6,11 +6,13 @@ import { ClaimOnOpen } from "@/components/review/ClaimOnOpen";
 import { AboutProject, HistoryPanel, JournalPanel, SubmissionPanel } from "@/components/review/ReviewPanels";
 import { ReviewWorkspace } from "@/components/review/ReviewWorkspace";
 import { IdvPill, NewMemberPill, SubmissionPill } from "@/components/ui/Pill";
+import { appUrl } from "@/lib/auth/hackclub";
 import { requireReviewer } from "@/lib/auth/session";
 import type { DesignSubmissionData } from "@/lib/db/schema";
 import { formatDuration } from "@/lib/format";
 import { parseRepoUrl, repoWebUrl } from "@/lib/github";
-import { latestApprovedReview, reviewableMinutes } from "@/lib/projects";
+import { journalFacts, journalSummary } from "@/lib/justification";
+import { latestApprovedReview, reviewableEntries, reviewableMinutes } from "@/lib/projects";
 import { getReviewDetail, nextPendingId } from "@/lib/reviews";
 import { minutesToHours, toTier } from "@/lib/tiers";
 
@@ -48,12 +50,10 @@ async function Review({ params }: Props) {
   const adminEmail = user.role === "admin" ? owner.email : undefined;
   const kind = submission.kind;
   const pending = submission.status === "pending";
-  const phase = kind === "design" ? "design" : "build";
 
-  // Same entries reviewableMinutes counts: this phase, logged before submitting.
-  const phaseEntries = detail.entries.filter(
-    (e) => e.phase === phase && e.createdAt < submission.createdAt,
-  );
+  const phaseEntries = reviewableEntries(detail.entries, submission);
+  const journalUrl = `${appUrl()}/projects/${project.id}`;
+  const facts = journalFacts(phaseEntries, journalUrl);
   const hoursSubmitted = minutesToHours(reviewableMinutes(detail.entries, submission));
 
   const costCents =
@@ -102,7 +102,13 @@ async function Review({ params }: Props) {
           ),
           submission: <SubmissionPanel submission={submission} />,
           history: (
-            <HistoryPanel reviews={detail.history} audit={detail.audit} ownerEmail={adminEmail} />
+            <HistoryPanel
+              reviews={detail.history}
+              entries={detail.entries}
+              journalUrl={journalUrl}
+              audit={detail.audit}
+              ownerEmail={adminEmail}
+            />
           ),
         }}
         decidedNote={
@@ -110,12 +116,14 @@ async function Review({ params }: Props) {
             <div className="space-y-2 rounded-lg border border-line bg-white px-5 py-4 text-sm">
               <SubmissionPill status={submission.status} />
               <p className="text-hc-dark/80">
-                This submission has already been decided. See History for the review.
+                This submission has already been decided. See History for the review
+                {submission.status === "approved" && " and the text for Airtable"}.
               </p>
             </div>
           )
         }
         hoursSubmitted={hoursSubmitted}
+        journal={{ url: journalUrl, summary: journalSummary(kind, facts), lapseHours: facts.lapseHours }}
         projectTier={toTier(project.tier)}
         costCents={costCents}
         unusedHours={unusedHours}

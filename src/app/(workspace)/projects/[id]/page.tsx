@@ -136,6 +136,9 @@ async function Workspace({ params, searchParams }: Props) {
   const openRepoForm = repoEditable && editParam === "repo";
 
   const rejected = project.status === "rejected";
+  // Once a design is approved, Hack Club's record of it links to this journal,
+  // so it stays up even if the build is rejected later.
+  const journalPublic = !rejected || approvedDesign !== null;
   const shownStatus = isPublic ? publicStatus(project.status) : project.status;
 
   return (
@@ -212,7 +215,7 @@ async function Workspace({ params, searchParams }: Props) {
             className="mt-4 aspect-video w-full max-w-2xl rounded-lg border border-line object-cover"
           />
         )}
-        {isOwner && <ShareBar projectId={project.id} rejected={rejected} />}
+        {isOwner && <ShareBar projectId={project.id} journalPublic={journalPublic} />}
       </header>
 
       {editingDetails && (
@@ -266,9 +269,9 @@ async function Workspace({ params, searchParams }: Props) {
                   lapseResult={lapseResult}
                 />
               )}
-              {isPublic && (rejected || entries.length === 0) ? (
+              {isPublic && (!journalPublic || entries.length === 0) ? (
                 <div className="rounded-lg border border-line bg-white px-5 py-10 text-center text-sm text-hc-dark/80">
-                  {rejected ? "This journal isn't public." : "Nothing logged yet."}
+                  {journalPublic ? "Nothing logged yet." : "This journal isn't public."}
                 </div>
               ) : (
                 <FlightLogFeed entries={entries} deletable={deletable} lapse={lapse} />

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
 import { getCurrentUser } from "@/lib/auth/session";
+import { detailsEnabled } from "@/lib/hca-details";
 
 export const metadata: Metadata = { title: "Sign in · Throttle" };
 
@@ -35,6 +37,10 @@ export default function SignInPage({ searchParams }: Props) {
 
           <Suspense fallback={null}>
             <HackClubError searchParams={searchParams} />
+          </Suspense>
+
+          <Suspense fallback={null}>
+            <DetailsNote />
           </Suspense>
 
           {/* Plain <a>: a route handler, so it must not be prefetched like a page. */}
@@ -71,6 +77,18 @@ export default function SignInPage({ searchParams }: Props) {
         </div>
       </div>
     </main>
+  );
+}
+
+/** Read at request time, so the switch works without a rebuild. */
+async function DetailsNote() {
+  await connection();
+  if (!detailsEnabled()) return null;
+  return (
+    <p className="mt-3 text-sm text-hc-dark/80">
+      We ask Hack Club for your birthday and address, because every approved project needs them.
+      Reviewers and other makers can&apos;t see them.
+    </p>
   );
 }
 

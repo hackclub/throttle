@@ -25,8 +25,8 @@ export type ProjectSummary = Project & { designMinutes: number; buildMinutes: nu
 /** `name` is the owner's display name, not their legal name. */
 export type ProjectOwner = Pick<User, "id" | "name" | "avatarUrl">;
 
-/** A review without the internal justification, safe to render to the maker. */
-export type PublicReview = Omit<Review, "justification">;
+/** A review without what's internal to reviewers, safe to render to the maker. */
+export type PublicReview = Omit<Review, "justification" | "technicalFeatures" | "hoursChangeReason">;
 
 export type ProjectDetail = {
   project: Project;
@@ -338,18 +338,23 @@ export function minutesByPhase(entries: Pick<LogEntry, "phase" | "minutes">[]): 
 }
 
 /**
- * Minutes a submission can claim: entries of the matching phase (design for
+ * What a submission can claim: entries of the matching phase (design for
  * Design Review, build for Build Review) logged before it was created. A
  * phase closes once its review is approved, so nothing is counted twice.
  */
+export function reviewableEntries<E extends Pick<LogEntry, "phase" | "createdAt">>(
+  entries: E[],
+  submission: Pick<Submission, "kind" | "createdAt">,
+): E[] {
+  const phase: LogEntry["phase"] = submission.kind === "design" ? "design" : "build";
+  return entries.filter((e) => e.phase === phase && e.createdAt < submission.createdAt);
+}
+
 export function reviewableMinutes(
   entries: Pick<LogEntry, "phase" | "minutes" | "createdAt">[],
   submission: Pick<Submission, "kind" | "createdAt">,
 ): number {
-  const phase: LogEntry["phase"] = submission.kind === "design" ? "design" : "build";
-  return entries
-    .filter((e) => e.phase === phase && e.createdAt < submission.createdAt)
-    .reduce((sum, e) => sum + e.minutes, 0);
+  return reviewableEntries(entries, submission).reduce((sum, e) => sum + e.minutes, 0);
 }
 
 /** Hours a review settled on (the reviewer's override wins). */

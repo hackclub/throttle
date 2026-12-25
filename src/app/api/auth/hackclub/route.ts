@@ -9,6 +9,7 @@ import {
   redirectUri,
 } from "@/lib/auth/hackclub";
 import { randomToken, sha256Base64Url } from "@/lib/auth/crypto";
+import { DETAILS_SCOPE, detailsEnabled } from "@/lib/hca-details";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
     response_type: "code",
     client_id: clientId,
     redirect_uri: redirectUri(),
-    scope: "openid email profile slack_id verification_status",
+    scope: `openid email profile slack_id verification_status${detailsEnabled() ? ` ${DETAILS_SCOPE}` : ""}`,
     state,
     code_challenge: sha256Base64Url(verifier),
     code_challenge_method: "S256",

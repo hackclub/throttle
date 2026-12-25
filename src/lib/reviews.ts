@@ -208,6 +208,7 @@ export type HistoryReview = Review & {
   kind: SubmissionKind;
   reviewerName: string | null;
   grantSent: boolean;
+  submittedAt: Date;
 };
 
 export type AuditRow = {
@@ -263,6 +264,7 @@ export async function getReviewDetail(submissionId: string, includeAudit: boolea
         kind: submissions.kind,
         reviewerName: displayNameSql<string | null>(reviewer),
         grantSent,
+        submittedAt: submissions.createdAt,
       })
       .from(reviews)
       .innerJoin(submissions, eq(reviews.submissionId, submissions.id))
@@ -302,6 +304,7 @@ export async function getReviewDetail(submissionId: string, includeAudit: boolea
       kind: r.kind,
       reviewerName: r.reviewerName,
       grantSent: r.grantSent === true,
+      submittedAt: r.submittedAt,
     })),
     audit,
   };

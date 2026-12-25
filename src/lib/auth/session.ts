@@ -6,6 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { sessions, users, type User } from "@/lib/db/schema";
+import { detailsEnabled } from "@/lib/hca-details";
 import { randomToken, sha256Hex } from "./crypto";
 import { refreshSlackName } from "./users";
 
@@ -18,7 +19,12 @@ export async function createSession(userId: string): Promise<void> {
   const expiresAt = new Date(Date.now() + SESSION_MS);
   const db = await getDb();
 
-  await db.insert(sessions).values({ id: sha256Hex(token), userId, expiresAt });
+  await db.insert(sessions).values({
+    id: sha256Hex(token),
+    userId,
+    expiresAt,
+    askedForDetails: detailsEnabled(),
+  });
   // Opportunistic cleanup so the table doesn't grow forever.
   await db.delete(sessions).where(lt(sessions.expiresAt, new Date()));
 
@@ -49,7 +55,12 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
     .innerJoin(users, eq(sessions.userId, users.id))
     .where(
       // DB clock, not `new Date()`: render-time Date is disallowed under prefetching.
-      and(eq(sessions.id, sha256Hex(token)), gt(sessions.expiresAt, sql`now()`)),
+      and(
+        eq(sessions.id, sha256Hex(token)),
+        gt(sessions.expiresAt, sql`now()`),
+        // Anyone who signed in before we asked for a birthday and address has to sign in again.
+        detailsEnabled() ? eq(sessions.askedForDetails, true) : undefined,
+      ),
     )
     .limit(1);
 

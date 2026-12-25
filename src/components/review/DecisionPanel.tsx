@@ -13,6 +13,8 @@ import {
 import { decide } from "@/app/(workspace)/admin/reviews/actions";
 import {
   MAX_OVERRIDE_HOURS,
+  MIN_FEATURES_CHARS,
+  MIN_HOURS_REASON_CHARS,
   MIN_JUSTIFICATION_CHARS,
   type DecideState,
   type ReviewResult,
@@ -21,6 +23,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea, describedBy } from "@/components/ui/Field";
 import { Fuel } from "@/components/ui/Fuel";
 import { cx } from "@/components/ui/cx";
+import { fullHoursWarning, sameHours, vagueWarning } from "@/lib/justification";
 import {
   FUEL_PER_HOUR,
   TIERS,
@@ -37,14 +40,18 @@ const TIER_KEYS = [1, 2, 3] as const satisfies readonly Tier[];
 
 const CHECKLIST: Record<"design" | "flight", string[]> = {
   design: [
-    "Repo has source/CAD for what's described",
-    "BOM matches the design and prices look right",
+    "README says what it is and how to build it",
+    "BOM lists every part by its exact name, and prices look right",
+    "3D-printed parts have editable CAD (.STEP or .F3D), not just .STL",
+    "Electronics have a wiring diagram, and any PCB has its schematic and project files",
     "Journal hours are believable for the work shown",
     "Tier fits the difficulty",
   ],
   flight: [
     "Video shows a sustained, controlled flight",
     "Aircraft in the video matches the project",
+    "README, BOM, CAD and wiring match what was built",
+    "Code is in the repo, if it needs any to fly",
     "Build journal hours are believable",
   ],
 };
@@ -67,6 +74,8 @@ type Props = {
   submissionId: string;
   kind: "design" | "flight";
   hoursSubmitted: number;
+  /** What Airtable gets on its own: the journal link and how much is in it. */
+  journal: { url: string; summary: string; lapseHours: number };
   projectTier: Tier;
   /** Design only: what the maker says it costs. Missing on older submissions. */
   costCents?: number;
@@ -140,6 +149,7 @@ export function DecisionPanel({
   submissionId,
   kind,
   hoursSubmitted,
+  journal,
   projectTier,
   costCents,
   unusedHours,
@@ -147,12 +157,16 @@ export function DecisionPanel({
   const [state, formAction, pending] = useActionState(decide, initial);
   const [override, setOverride] = useState("");
   const [tier, setTier] = useState<Tier>(projectTier);
+  const [technicalFeatures, setTechnicalFeatures] = useState("");
   const [justification, setJustification] = useState("");
+  const [hoursChangeReason, setHoursChangeReason] = useState("");
   const [feedback, setFeedback] = useState("");
   const [localErrors, setLocalErrors] = useState<DecideState["fieldErrors"]>({});
 
   const formRef = useRef<HTMLFormElement>(null);
+  const featuresRef = useRef<HTMLTextAreaElement>(null);
   const justificationRef = useRef<HTMLTextAreaElement>(null);
+  const hoursReasonRef = useRef<HTMLTextAreaElement>(null);
   const feedbackRef = useRef<HTMLTextAreaElement>(null);
 
   const overrideNum = override.trim() === "" ? null : Number(override);
@@ -162,6 +176,11 @@ export function DecisionPanel({
   const hours = overrideNum !== null && overrideValid ? overrideNum : hoursSubmitted;
   const payout: Payout = { kind, hours, tier, costCents, unusedHours };
   const line = payoutLine(payout);
+  const hoursChanged = !sameHours(hours, hoursSubmitted);
+  const warnings = [
+    fullHoursWarning(hoursSubmitted, hours, journal.lapseHours),
+    vagueWarning(`${justification}\n${hoursChanged ? hoursChangeReason : ""}`),
+  ].filter((w) => w !== null);
 
   const fe = { ...state.fieldErrors, ...localErrors };
 
@@ -169,14 +188,22 @@ export function DecisionPanel({
   function validate(result: ReviewResult): boolean {
     const errors: NonNullable<DecideState["fieldErrors"]> = {};
     if (!overrideValid) errors.hoursOverride = `Hours must be between 0 and ${MAX_OVERRIDE_HOURS}.`;
-    if (justification.trim().length < MIN_JUSTIFICATION_CHARS) {
-      errors.justification = `Write at least ${MIN_JUSTIFICATION_CHARS} characters: what did you check?`;
+    if (result === "approved" && technicalFeatures.trim().length < MIN_FEATURES_CHARS) {
+      errors.technicalFeatures = `Write at least ${MIN_FEATURES_CHARS} characters: what did they make?`;
+    }
+    if (justification.trim().length < MIN_JUSTIFICATION_CHARS[result]) {
+      errors.justification = `Write at least ${MIN_JUSTIFICATION_CHARS[result]} characters: what did you check?`;
+    }
+    if (result === "approved" && hoursChanged && hoursChangeReason.trim().length < MIN_HOURS_REASON_CHARS) {
+      errors.hoursChangeReason = `Write at least ${MIN_HOURS_REASON_CHARS} characters: why this number?`;
     }
     if (result !== "approved" && feedback.trim().length === 0) {
       errors.feedback = "Tell the builder what to change.";
     }
     setLocalErrors(errors);
-    if (errors.justification) justificationRef.current?.focus();
+    if (errors.technicalFeatures) featuresRef.current?.focus();
+    else if (errors.justification) justificationRef.current?.focus();
+    else if (errors.hoursChangeReason) hoursReasonRef.current?.focus();
     else if (errors.feedback) feedbackRef.current?.focus();
     return Object.keys(errors).length === 0;
   }
@@ -200,7 +227,7 @@ export function DecisionPanel({
   useImperativeHandle(ref, () => ({
     trigger(result) {
       if (pending || !validate(result)) return;
-      const note = result === "approved" ? line : `${line} (not paid on ${VERB[result].toLowerCase()})`;
+      const note = result === "approved" ? [line, ...warnings].join("\n\n") : `${line} (not paid on ${VERB[result].toLowerCase()})`;
       if (!window.confirm(`${VERB[result]} this submission?\n\n${note}`)) return;
       submit(result);
     },
@@ -284,19 +311,85 @@ export function DecisionPanel({
         <p className="text-xs text-hc-muted">Just for you. Not saved.</p>
       </fieldset>
 
-      <Field label="Justification (internal)" htmlFor="justification" error={fe.justification}>
+      <div className="space-y-1 rounded-lg border border-line bg-mist px-3 py-2.5 text-sm">
+        <p className="font-medium text-hc-dark">Added for Airtable</p>
+        <p className="text-hc-dark/80">{journal.summary}</p>
+        <p className="text-hc-dark/80">
+          {formatHoursExact(hoursSubmitted)} claimed, {formatHoursExact(hours)} approved
+          {journal.lapseHours > 0 && `, ${formatHoursExact(journal.lapseHours)} on Lapse`}
+        </p>
+        <a
+          href={journal.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block break-all text-hc-blue-dark hover:underline"
+        >
+          {journal.url}
+        </a>
+      </div>
+
+      <Field
+        label="Technical features (internal)"
+        htmlFor="technicalFeatures"
+        hint="Required to approve"
+        error={fe.technicalFeatures}
+      >
+        <Textarea
+          ref={featuresRef}
+          id="technicalFeatures"
+          name="technicalFeatures"
+          value={technicalFeatures}
+          onChange={(e) => setTechnicalFeatures(e.target.value)}
+          placeholder={
+            kind === "design"
+              ? "What they designed: wing and airfoil, printed parts, wiring, code."
+              : "What's new since the design: what they built, wired, coded and fixed."
+          }
+          className="min-h-24"
+          invalid={!!fe.technicalFeatures}
+          aria-describedby={describedBy("technicalFeatures", { hint: true, error: fe.technicalFeatures })}
+        />
+      </Field>
+
+      <Field
+        label="Why the hours are believable (internal)"
+        htmlFor="justification"
+        hint="For Return or Reject, say what you checked."
+        error={fe.justification}
+      >
         <Textarea
           ref={justificationRef}
           id="justification"
           name="justification"
           value={justification}
           onChange={(e) => setJustification(e.target.value)}
-          placeholder="Cite what you checked: journal pace, commits, photos. Another reviewer should reach the same call."
+          placeholder="Name the entries, commits and photos you checked, and how experienced they are. Another reviewer should reach the same call."
           className="min-h-24"
           invalid={!!fe.justification}
-          aria-describedby={describedBy("justification", { error: fe.justification })}
+          aria-describedby={describedBy("justification", { hint: true, error: fe.justification })}
         />
       </Field>
+
+      {hoursChanged && (
+        <Field
+          label={`Why ${formatHoursExact(hoursSubmitted)} became ${formatHoursExact(hours)} (internal)`}
+          htmlFor="hoursChangeReason"
+          hint="Required to approve"
+          error={fe.hoursChangeReason}
+        >
+          <Textarea
+            ref={hoursReasonRef}
+            id="hoursChangeReason"
+            name="hoursChangeReason"
+            value={hoursChangeReason}
+            onChange={(e) => setHoursChangeReason(e.target.value)}
+            placeholder="Which entries you cut, by how much, and what showed it."
+            className="min-h-20"
+            invalid={!!fe.hoursChangeReason}
+            aria-describedby={describedBy("hoursChangeReason", { hint: true, error: fe.hoursChangeReason })}
+          />
+        </Field>
+      )}
 
       <Field
         label="Feedback to the builder"
@@ -318,6 +411,16 @@ export function DecisionPanel({
       </Field>
 
       {state.error && <p className="text-sm text-cherry">{state.error}</p>}
+
+      <div aria-live="polite">
+        {warnings.length > 0 && (
+          <ul className="space-y-2 rounded-lg border border-hc-yellow bg-hc-yellow/15 px-3 py-2.5 text-sm text-hc-dark">
+            {warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       <div className="space-y-2 border-t border-line pt-4">
         <DecisionButton result="approved" variant="primary" hint="A" disabled={pending} />

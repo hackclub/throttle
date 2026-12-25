@@ -1,10 +1,11 @@
 import { cookies } from "next/headers";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, after, type NextRequest } from "next/server";
 import { AuthStepError, OAUTH_COOKIE, appUrl, exchangeCode } from "@/lib/auth/hackclub";
 import { safeEqual } from "@/lib/auth/crypto";
 import { createSession, getCurrentUser } from "@/lib/auth/session";
 import { upsertUser } from "@/lib/auth/users";
 import { ADDRESS_OAUTH_COOKIE, importHackClubAddress } from "@/lib/address";
+import { detailsEnabled, saveDetailsAccess } from "@/lib/hca-details";
 
 // Sends people back to /signin with a short reason code, and logs the details
 // server-side (Vercel → Logs, search "[auth]").
@@ -66,16 +67,25 @@ export async function GET(request: NextRequest) {
   if (!savedState || !verifier) return fail("cookie_missing", `host=${request.nextUrl.host} app=${appUrl()}`);
   if (!safeEqual(state, savedState)) return fail("state_mismatch");
 
-  let profile;
+  let signIn;
   try {
-    profile = await exchangeCode(code, verifier);
+    signIn = await exchangeCode(code, verifier);
   } catch (err) {
     return fail(err instanceof AuthStepError ? err.step : "token", err);
   }
 
   try {
-    const user = await upsertUser(profile);
+    const user = await upsertUser(signIn.profile);
     await createSession(user.id);
+    if (detailsEnabled()) {
+      // Signing in works without this. The submit page sends them back here if it's missing.
+      const { accessToken } = signIn;
+      after(() =>
+        saveDetailsAccess(user, accessToken).catch((err) =>
+          console.error("[details] sign-in didn't share details", err),
+        ),
+      );
+    }
   } catch (err) {
     return fail("database", err);
   }

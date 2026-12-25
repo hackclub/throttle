@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 
 /** Shown to the owner: what others can see, and a button to copy the link. */
-export function ShareBar({ projectId, rejected }: { projectId: string; rejected: boolean }) {
+export function ShareBar({ projectId, journalPublic }: { projectId: string; journalPublic: boolean }) {
   const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
 
   async function copy() {
@@ -24,9 +24,9 @@ export function ShareBar({ projectId, rejected }: { projectId: string; rejected:
       <p className="text-sm text-hc-muted" aria-live="polite">
         {copied === "failed"
           ? "Couldn't copy it. Copy the link from your address bar instead."
-          : rejected
-            ? "Anyone with the link can see this page, but not your journal, Lapses or reviews."
-            : "Anyone with the link can see this page and your journal. Lapses and reviews stay private."}
+          : journalPublic
+            ? "Anyone with the link can see this page and your journal. Lapses and reviews stay private."
+            : "Anyone with the link can see this page, but not your journal, Lapses or reviews."}
       </p>
     </div>
   );

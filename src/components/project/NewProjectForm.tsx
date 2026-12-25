@@ -218,7 +218,7 @@ export function NewProjectForm({ project }: Props) {
       <Field
         label={project ? "Cover image" : "Cover image (optional)"}
         htmlFor="cover"
-        hint="A photo, render or CAD screenshot of your aircraft. You'll need one before Design Review. JPEG, PNG, WebP or GIF, up to 10 MB."
+        hint="A photo, render or CAD screenshot of your aircraft. You'll need one before Design Review. JPEG, PNG or WebP, up to 10 MB."
         error={coverProblem}
       >
         {cover && (

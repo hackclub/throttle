@@ -4,10 +4,12 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Checklist, type CheckItem } from "@/components/submit/Checklist";
+import { DetailsHint, detailsChecklistItems } from "@/components/submit/DetailsChecklist";
 import { DesignSubmitForm } from "@/components/submit/DesignSubmitForm";
 import { IdvHint, idvChecklistItem } from "@/components/submit/IdvChecklist";
 import { idvMessage, refreshIdv } from "@/lib/auth/idv";
 import { requireUser } from "@/lib/auth/session";
+import { detailsMessage, detailsStatus } from "@/lib/hca-details";
 import {
   NO_REPO_MESSAGE,
   SUBMIT_FROM,
@@ -57,15 +59,16 @@ async function DesignSubmit({ searchParams }: Props) {
 
   await connection();
   const checks = designChecks(project, entries);
-  const idv = await refreshIdv(user);
+  const [idv, details] = await Promise.all([refreshIdv(user), detailsStatus(user)]);
   const tier = toTier(project.tier);
   const hours = minutesToHours(checks.minutes);
 
   const editRepo = repoEditHref(project.id);
   const idvItem = idvChecklistItem(idv);
-  const idvBlock = idvItem.ok ? null : idvMessage(idv.status, idv.fresh);
+  const accountBlock = idvItem.ok ? detailsMessage(details) : idvMessage(idv.status, idv.fresh);
   const items: CheckItem[] = [
     idvItem,
+    ...detailsChecklistItems(details),
     {
       ok: checks.hasRepo,
       label: "GitHub repo added",
@@ -131,6 +134,7 @@ async function DesignSubmit({ searchParams }: Props) {
       <h2 className="mt-8 mb-2 text-sm text-hc-muted">Checklist</h2>
       <Checklist items={items} />
       <IdvHint {...idv} />
+      <DetailsHint status={details} />
       {(!checks.hasRepo || !checks.repo) && (
         <p className="mt-3 text-sm text-hc-dark/70">
           <Link href={editRepo} className="text-hc-blue-dark underline underline-offset-2 hover:text-hc-dark">
@@ -157,7 +161,7 @@ async function DesignSubmit({ searchParams }: Props) {
           projectId={project.id}
           defaultTier={tier}
           designMinutes={checks.minutes}
-          blockedReason={idvBlock ?? checklistReason}
+          blockedReason={accountBlock ?? checklistReason}
         />
       </div>
     </>

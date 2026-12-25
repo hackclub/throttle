@@ -17,6 +17,7 @@ import {
   type FlightSubmissionData,
 } from "@/lib/db/schema";
 import { rawFileUrl } from "@/lib/github";
+import { detailsMessage, detailsStatus } from "@/lib/hca-details";
 import { notifySubmitted } from "@/lib/slack-notify";
 import type { ProjectStatus } from "@/lib/status";
 import {
@@ -99,6 +100,8 @@ export async function submitDesign(_prev: SubmitState, formData: FormData): Prom
 
   const idv = await refreshIdv(user);
   if (!isIdvVerified(idv.status)) return { error: idvMessage(idv.status, idv.fresh) };
+  const detailsReason = detailsMessage(await detailsStatus(user));
+  if (detailsReason) return { error: detailsReason };
 
   const own = await loadOwnProject(projectId, user.id);
   if (!own || !SUBMIT_FROM.design.includes(own.project.status)) {
@@ -220,6 +223,8 @@ export async function submitFlight(_prev: SubmitState, formData: FormData): Prom
 
   const idv = await refreshIdv(user);
   if (!isIdvVerified(idv.status)) return { error: idvMessage(idv.status, idv.fresh) };
+  const detailsReason = detailsMessage(await detailsStatus(user));
+  if (detailsReason) return { error: detailsReason };
 
   const own = await loadOwnProject(projectId, user.id);
   if (!own || !SUBMIT_FROM.flight.includes(own.project.status)) {

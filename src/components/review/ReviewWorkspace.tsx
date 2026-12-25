@@ -50,6 +50,7 @@ type Props = {
   /** Null while pending; otherwise the panel shows this instead of the form. */
   decidedNote: ReactNode | null;
   hoursSubmitted: number;
+  journal: { url: string; summary: string; lapseHours: number };
   projectTier: Tier;
   /** Design only: what the maker says it costs. Missing on older submissions. */
   costCents?: number;
@@ -278,13 +279,15 @@ export function ReviewWorkspace(props: Props) {
           ))}
         </div>
 
-        <aside className="lg:sticky lg:top-6">
+        {/* Scrolls on its own, so the buttons are in reach next to a long journal. */}
+        <aside className="lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
           {props.decidedNote ?? (
             <DecisionPanel
               ref={panelRef}
               submissionId={props.submissionId}
               kind={kind}
               hoursSubmitted={props.hoursSubmitted}
+              journal={props.journal}
               projectTier={props.projectTier}
               costCents={props.costCents}
               unusedHours={props.unusedHours}

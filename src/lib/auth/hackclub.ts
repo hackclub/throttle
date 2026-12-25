@@ -150,11 +150,11 @@ export async function fetchAccessToken(code: string, codeVerifier: string): Prom
   return token.data.access_token;
 }
 
-/** Trades an authorization code for the user's profile claims. */
+/** Trades an authorization code for the user's profile claims, and the token that read them. */
 export async function exchangeCode(
   code: string,
   codeVerifier: string,
-): Promise<SignInProfile> {
+): Promise<{ profile: SignInProfile; accessToken: string }> {
   const accessToken = await fetchAccessToken(code, codeVerifier);
   const infoRes = await fetch((await getDiscovery()).userinfo_endpoint, {
     headers: { authorization: `Bearer ${accessToken}`, accept: "application/json" },
@@ -179,13 +179,16 @@ export async function exchangeCode(
   }
 
   return {
-    email: claims.email,
-    name: claims.name,
-    nickname: claims.nickname,
-    givenName: claims.given_name,
-    hcaId: claims.sub,
-    idvStatus: claimStatus(claims),
-    avatarUrl: claims.picture,
-    slackId: claims.slack_id,
+    accessToken,
+    profile: {
+      email: claims.email,
+      name: claims.name,
+      nickname: claims.nickname,
+      givenName: claims.given_name,
+      hcaId: claims.sub,
+      idvStatus: claimStatus(claims),
+      avatarUrl: claims.picture,
+      slackId: claims.slack_id,
+    },
   };
 }
