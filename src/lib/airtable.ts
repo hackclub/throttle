@@ -4,6 +4,7 @@ import { z } from "zod";
 import { logAudit } from "@/lib/audit";
 import { appUrl } from "@/lib/auth/hackclub";
 import { getDb } from "@/lib/db";
+import { isBannedSql } from "@/lib/db/bans";
 import { displayNameSql } from "@/lib/db/names";
 import {
   airtableRecords,
@@ -299,7 +300,8 @@ export const SEND_ALL_MAX = 20;
 
 /** Sends what's on the approved list, oldest first. */
 export async function sendAllToAirtable(adminId: string): Promise<void> {
-  const waiting = await listApproved("to_send");
+  // Ones from banned people are left for someone to look at.
+  const waiting = (await listApproved("to_send")).filter((r) => !r.ownerBanned);
   for (const { reviewId } of waiting.slice(0, SEND_ALL_MAX)) {
     if (!(await sendToAirtable(reviewId, adminId))) return;
   }
@@ -332,6 +334,7 @@ export type ApprovedRow = {
   recordId: string | null;
   /** Why the last try didn't work. Null when it was never tried. */
   problem: string | null;
+  ownerBanned: boolean;
 };
 
 const notSent = isNull(airtableRecords.recordId);
@@ -351,6 +354,7 @@ export async function listApproved(filter: ApprovedFilter): Promise<ApprovedRow[
       approvedAt: reviews.createdAt,
       recordId: airtableRecords.recordId,
       problem: airtableRecords.problem,
+      ownerBanned: isBannedSql(users.id),
     })
     .from(reviews)
     .innerJoin(submissions, eq(reviews.submissionId, submissions.id))

@@ -27,6 +27,54 @@ export function hrefWith(
   return qs ? `${base}?${qs}` : base;
 }
 
+export function adminUserHref(number: number): string {
+  return `/admin/users/${number}`;
+}
+
+export function adminProjectHref(id: string): string {
+  return `/admin/projects/${id}`;
+}
+
+export function BackLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="inline-flex items-center gap-1 text-sm text-hc-muted hover:text-hc-dark">
+      <Icon name="chevron-left" />
+      {children}
+    </Link>
+  );
+}
+
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="min-w-0 space-y-3">
+      <h2 className="text-sm font-medium">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** Label and value rows. Missing values show as a dash. */
+export function DetailList({ items }: { items: [label: string, value: ReactNode][] }) {
+  return (
+    <dl className="grid grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2.5 text-sm">
+      {items.map(([label, value]) => (
+        <div key={label} className="contents">
+          <dt className="text-hc-muted">{label}</dt>
+          <dd className="min-w-0 break-words">{value || <span className="text-hc-muted">-</span>}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function BannedPill() {
+  return (
+    <span className="inline-flex items-center rounded-md bg-hc-dark px-2 py-0.5 text-xs font-medium whitespace-nowrap text-white">
+      Banned
+    </span>
+  );
+}
+
 export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">

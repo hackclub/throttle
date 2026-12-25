@@ -6,6 +6,7 @@ import { openAddress, sealAddress } from "@/lib/address";
 import { PAGE_SIZE, paged, type Paged } from "@/lib/admin";
 import { logAudit } from "@/lib/audit";
 import { getDb } from "@/lib/db";
+import { isBannedSql } from "@/lib/db/bans";
 import { displayNameSql } from "@/lib/db/names";
 import { shopOrders, users, type ShopOrder } from "@/lib/db/schema";
 import { goalKey, type ShopItem } from "@/lib/shop";
@@ -199,6 +200,8 @@ export type AdminOrder = Omit<ShopOrder, "address" | "requestKey" | "handledById
   makerLegalName: string;
   makerEmail: string;
   makerSlackId: string | null;
+  makerNumber: number;
+  makerBanned: boolean;
   handledBy: string | null;
 };
 
@@ -224,6 +227,8 @@ export async function listOrders(opts: { filter: OrderFilter; page: number }): P
         makerLegalName: users.name,
         makerEmail: users.email,
         makerSlackId: users.slackId,
+        makerNumber: users.number,
+        makerBanned: isBannedSql(users.id),
         handledBy: displayNameSql<string | null>(handler),
       })
       .from(shopOrders)

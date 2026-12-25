@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BannedPill, adminUserHref } from "@/components/admin/AdminUI";
 import { ClaimOnOpen } from "@/components/review/ClaimOnOpen";
 import { AboutProject, HistoryPanel, JournalPanel, SubmissionPanel } from "@/components/review/ReviewPanels";
 import { ReviewWorkspace } from "@/components/review/ReviewWorkspace";
@@ -79,9 +80,9 @@ async function Review({ params }: Props) {
         kind={kind}
         title={project.title}
         makerName={owner.name}
-        makerHref={profileHref(owner.number)}
+        makerHref={user.role === "admin" ? adminUserHref(owner.number) : profileHref(owner.number)}
         makerEmail={adminEmail}
-        makerIdv={<><IdvPill status={owner.idvStatus} /><NewMemberPill isNew={owner.newToHackClub} /></>}
+        makerIdv={<>{owner.banned && <BannedPill />}<IdvPill status={owner.idvStatus} /><NewMemberPill isNew={owner.newToHackClub} /></>}
         waiting={pending ? `waiting ${formatDuration(detail.waitingSeconds)}` : "decided"}
         repoUrl={repo ? repoWebUrl(repo) : null}
         queueHref={queueHref}

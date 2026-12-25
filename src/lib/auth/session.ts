@@ -3,8 +3,9 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { after, connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
-import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { and, eq, gt, lt, not, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
+import { isBannedSql } from "@/lib/db/bans";
 import { sessions, users, type User } from "@/lib/db/schema";
 import { detailsEnabled } from "@/lib/hca-details";
 import { randomToken, sha256Hex } from "./crypto";
@@ -58,6 +59,7 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
       and(
         eq(sessions.id, sha256Hex(token)),
         gt(sessions.expiresAt, sql`now()`),
+        not(isBannedSql(users.id)),
         // Anyone who signed in before we asked for a birthday and address has to sign in again.
         detailsEnabled() ? eq(sessions.askedForDetails, true) : undefined,
       ),

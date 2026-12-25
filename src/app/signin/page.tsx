@@ -98,6 +98,11 @@ async function RedirectIfSignedIn() {
   return null;
 }
 
+const ERRORS: Record<string, string | undefined> = {
+  provider_access_denied: "Sign-in was cancelled. Try again when you're ready.",
+  banned: "This account can't use Throttle. If you think that's a mistake, ask in #throttle-help on the Hack Club Slack.",
+};
+
 async function HackClubError({ searchParams }: Pick<Props, "searchParams">) {
   const { error, reason } = await searchParams;
   if (error !== "hackclub") return null;
@@ -106,11 +111,9 @@ async function HackClubError({ searchParams }: Pick<Props, "searchParams">) {
   return (
     <div className="mt-4" role="alert">
       <p className="text-sm text-cherry">
-        {code === "provider_access_denied"
-          ? "Sign-in was cancelled. Try again when you're ready."
-          : "Hack Club sign-in didn't work. Try again."}
+        {(code && ERRORS[code]) || "Hack Club sign-in didn't work. Try again."}
       </p>
-      {code && code !== "provider_access_denied" && (
+      {code && !ERRORS[code] && (
         <p className="mt-1 font-mono text-xs text-hc-muted">reason: {code}</p>
       )}
     </div>

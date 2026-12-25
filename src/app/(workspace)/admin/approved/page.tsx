@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
+  BannedPill,
   EmptyPanel,
   FilterTabs,
   PageTitle,
@@ -47,7 +48,7 @@ async function Approved({ searchParams }: Props) {
   const filter = parseApprovedFilter((await searchParams).filter);
   const rows = await listApproved(filter);
   const connected = airtableEnabled();
-  const toSend = filter === "to_send" ? rows.length : 0;
+  const toSend = filter === "to_send" ? rows.filter((r) => !r.ownerBanned).length : 0;
 
   return (
     <div className="space-y-5">
@@ -125,6 +126,7 @@ function ApprovedTable({ rows, connected }: { rows: ApprovedRow[]; connected: bo
                   {r.title}
                 </Link>
                 <span className="block truncate text-xs text-hc-muted">{r.ownerName}</span>
+                {r.ownerBanned && <BannedPill />}
                 {!r.recordId && r.problem && (
                   <span className="mt-1 block text-xs text-cherry">{r.problem}</span>
                 )}

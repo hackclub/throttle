@@ -373,6 +373,61 @@ export const shopOrders = pgTable(
   ],
 );
 
+/** What admins wrote about a maker or an aircraft. Only admins see it. */
+export const staffNotes = pgTable(
+  "staff_notes",
+  {
+    id: id(),
+    // Exactly one of these is set.
+    userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+    projectId: text("project_id").references(() => projects.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id),
+    body: text("body").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("staff_notes_user_idx").on(t.userId),
+    index("staff_notes_project_idx").on(t.projectId),
+    check("staff_notes_one_target", sql`num_nonnulls(${t.userId}, ${t.projectId}) = 1`),
+  ],
+);
+
+/** Fuel an admin gave or took by hand. The balance itself is users.fuel. */
+export const fuelAdjustments = pgTable(
+  "fuel_adjustments",
+  {
+    /** Made with the form, so sending the same form twice counts once. */
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    adminId: text("admin_id")
+      .notNull()
+      .references(() => users.id),
+    amount: integer("amount").notNull(),
+    reason: text("reason").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("fuel_adjustments_user_idx").on(t.userId),
+    check("fuel_adjustments_not_zero", sql`${t.amount} <> 0`),
+  ],
+);
+
+/** People who can't sign in. In its own table so the reason never travels with a User. */
+export const userBans = pgTable("user_bans", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  reason: text("reason").notNull(),
+  bannedById: text("banned_by_id")
+    .notNull()
+    .references(() => users.id),
+  createdAt: createdAt(),
+});
+
 export const auditLog = pgTable("audit_log", {
   id: id(),
   actorId: text("actor_id").references(() => users.id),

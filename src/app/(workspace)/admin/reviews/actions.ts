@@ -8,6 +8,7 @@ import { sendAllToAirtable, sendToAirtable } from "@/lib/airtable";
 import { logAudit } from "@/lib/audit";
 import { requireAdmin, requireReviewer } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
+import { isBanned } from "@/lib/db/bans";
 import {
   auditLog,
   logEntries,
@@ -92,6 +93,9 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
     return { error: "You can't review your own aircraft. Ask another reviewer." };
   }
   if (submission.status !== "pending") return { error: "This submission was already decided." };
+  if (result === "approved" && (await isBanned(project.ownerId))) {
+    return { error: "This maker is banned, so you can't approve it. You can still send it back or reject it." };
+  }
 
   const fieldErrors: NonNullable<DecideState["fieldErrors"]> = {};
 

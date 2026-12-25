@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
+  BannedPill,
   EmptyPanel,
+  FilterTabs,
   PageTitle,
   Pager,
   RolePill,
   SearchForm,
   TableSkeleton,
+  adminUserHref,
   hrefWith,
   panel,
   td,
@@ -18,10 +21,16 @@ import { RoleSelect } from "@/components/admin/RoleSelect";
 import { IdvPill, NewMemberPill } from "@/components/ui/Pill";
 import { Fuel } from "@/components/ui/Fuel";
 import { cx } from "@/components/ui/cx";
-import { listUsers, parsePage, parseQuery, type AdminUserRow } from "@/lib/admin";
+import {
+  USER_FILTERS,
+  listUsers,
+  parsePage,
+  parseQuery,
+  parseUserFilter,
+  type AdminUserRow,
+} from "@/lib/admin";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
-import { profileHref } from "@/lib/profiles";
 
 export const metadata: Metadata = { title: "Users · Admin · Throttle" };
 
@@ -45,11 +54,22 @@ async function Users({ searchParams }: Props) {
   const params = await searchParams;
   const q = parseQuery(params.q);
   const page = parsePage(params.page);
-  const result = await listUsers({ q, page });
+  const filter = parseUserFilter(params.filter);
+  const result = await listUsers({ filter, q, page });
+  const kept = filter === "all" ? undefined : filter;
 
   return (
     <div className="space-y-5">
-      <SearchForm action={BASE} q={q} placeholder="Name, email or Slack ID" />
+      <SearchForm action={BASE} q={q} placeholder="Name, email or Slack ID" keep={kept ? { filter: kept } : {}} />
+
+      <FilterTabs
+        label="Users"
+        items={USER_FILTERS.map((f) => ({
+          href: hrefWith(BASE, { filter: f.key === "all" ? undefined : f.key, q }),
+          label: f.label,
+          current: f.key === filter,
+        }))}
+      />
 
       {result.rows.length === 0 ? (
         <EmptyPanel>No users match</EmptyPanel>
@@ -66,7 +86,7 @@ async function Users({ searchParams }: Props) {
         pageCount={result.pageCount}
         total={result.total}
         noun={result.total === 1 ? "user" : "users"}
-        hrefFor={(p) => hrefWith(BASE, { q, page: p > 1 ? p : undefined })}
+        hrefFor={(p) => hrefWith(BASE, { filter: kept, q, page: p > 1 ? p : undefined })}
       />
     </div>
   );
@@ -114,12 +134,12 @@ function UsersTable({
             <tr key={u.id}>
               <td className={cx(td, "max-w-48")}>
                 <span className="block truncate font-medium">
-                  <Link href={profileHref(u.number)} className="hover:underline">
+                  <Link href={adminUserHref(u.number)} className="hover:underline">
                     {u.displayName}
                   </Link>
                   {u.id === viewerId && <span className="font-normal text-hc-muted"> (you)</span>}
                 </span>
-                <IdvPill status={u.idvStatus} /> <NewMemberPill isNew={u.newToHackClub} />
+                {u.banned && <BannedPill />} <IdvPill status={u.idvStatus} /> <NewMemberPill isNew={u.newToHackClub} />
                 <span className="block truncate text-xs text-hc-muted">Legal name: {u.legalName}</span>
               </td>
               <td className={cx(td, "max-w-60 truncate font-mono text-xs")}>{u.email}</td>

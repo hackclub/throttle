@@ -1,7 +1,24 @@
 import "server-only";
-import { and, asc, count, desc, eq, gt, ilike, inArray, not, or, sql, type SQLWrapper } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  ilike,
+  inArray,
+  isNotNull,
+  like,
+  ne,
+  not,
+  or,
+  sql,
+  type SQLWrapper,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getDb } from "@/lib/db";
+import { isBannedSql } from "@/lib/db/bans";
 import { hackatimeMinutesSql } from "@/lib/db/hackatime";
 import { displayNameSql } from "@/lib/db/names";
 import {
@@ -10,6 +27,7 @@ import {
   projects,
   reviews,
   submissions,
+  userBans,
   users,
   type Project,
   type Submission,
@@ -144,6 +162,8 @@ export type GrantRow = {
   grantCents: number;
   approvedAt: Date;
   sent: boolean;
+  ownerNumber: number;
+  ownerBanned: boolean;
 };
 
 /** Every approved Design Review. "To send" is oldest first; the others newest first. */
@@ -157,6 +177,8 @@ export async function listGrants(filter: GrantFilter): Promise<GrantRow[]> {
       ownerName: displayNameSql<string>(owner),
       ownerLegalName: owner.name,
       ownerEmail: owner.email,
+      ownerNumber: owner.number,
+      ownerBanned: isBannedSql(owner.id),
       hoursSubmitted: reviews.hoursSubmitted,
       hoursOverride: reviews.hoursOverride,
       tier: reviews.tier,
@@ -235,6 +257,47 @@ export type AdminProjectRow = Pick<
   buildMinutes: number;
 };
 
+const projectRow = {
+  id: projects.id,
+  title: projects.title,
+  category: projects.category,
+  tier: projects.tier,
+  status: projects.status,
+  updatedAt: projects.updatedAt,
+  ownerNumber: owner.number,
+  ownerName: displayNameSql<string>(owner),
+  ownerEmail: owner.email,
+  designMinutes: phaseMinutes("design"),
+  buildMinutes: phaseMinutes("build"),
+};
+
+export type AdminProject = AdminProjectRow &
+  Pick<Project, "pitch" | "coverUrl" | "repoUrl" | "createdAt"> & {
+    ownerBanned: boolean;
+    /** The newest submission, to open its review. */
+    submissionId: string | null;
+  };
+
+export async function getAdminProject(id: string): Promise<AdminProject | null> {
+  const db = await getDb();
+  const [row] = await db
+    .select({
+      ...projectRow,
+      pitch: projects.pitch,
+      coverUrl: projects.coverUrl,
+      repoUrl: projects.repoUrl,
+      createdAt: projects.createdAt,
+      ownerBanned: isBannedSql(owner.id),
+      submissionId: sql<string | null>`(select ${submissions.id} from ${submissions}
+        where ${submissions.projectId} = ${projects.id} order by ${submissions.createdAt} desc limit 1)`,
+    })
+    .from(projects)
+    .innerJoin(owner, eq(projects.ownerId, owner.id))
+    .where(eq(projects.id, id))
+    .limit(1);
+  return row ?? null;
+}
+
 export type Paged<T> = { rows: T[]; total: number; page: number; pageCount: number };
 
 export function paged<T>(rows: T[], total: number, page: number): Paged<T> {
@@ -262,19 +325,7 @@ export async function listAllProjects(opts: {
 
   const [rows, [totals]] = await Promise.all([
     db
-      .select({
-        id: projects.id,
-        title: projects.title,
-        category: projects.category,
-        tier: projects.tier,
-        status: projects.status,
-        updatedAt: projects.updatedAt,
-        ownerNumber: owner.number,
-        ownerName: displayNameSql<string>(owner),
-        ownerEmail: owner.email,
-        designMinutes: phaseMinutes("design"),
-        buildMinutes: phaseMinutes("build"),
-      })
+      .select(projectRow)
       .from(projects)
       .innerJoin(owner, eq(projects.ownerId, owner.id))
       .where(where)
@@ -293,6 +344,18 @@ export async function listAllProjects(opts: {
 
 // ---- Users -------------------------------------------------------------------
 
+export const USER_FILTERS = [
+  { key: "all", label: "All" },
+  { key: "staff", label: "Reviewers and admins" },
+  { key: "banned", label: "Banned" },
+] as const;
+
+export type UserFilter = (typeof USER_FILTERS)[number]["key"];
+
+export function parseUserFilter(value: Param): UserFilter {
+  return USER_FILTERS.find((f) => f.key === first(value))?.key ?? "all";
+}
+
 export type AdminUserRow = Pick<
   User,
   "id" | "number" | "email" | "slackId" | "idvStatus" | "newToHackClub" | "role" | "fuel" | "createdAt"
@@ -301,19 +364,28 @@ export type AdminUserRow = Pick<
   /** Staff only: needed to send grants. */
   legalName: string;
   aircraft: number;
+  banned: boolean;
 };
 
-export async function listUsers(opts: { q: string; page: number }): Promise<Paged<AdminUserRow>> {
+export async function listUsers(opts: {
+  filter: UserFilter;
+  q: string;
+  page: number;
+}): Promise<Paged<AdminUserRow>> {
   const db = await getDb();
   const pattern = contains(opts.q);
-  const where = opts.q
-    ? or(
-        ilike(users.name, pattern),
-        ilike(users.displayName, pattern),
-        ilike(users.email, pattern),
-        ilike(users.slackId, pattern),
-      )
-    : undefined;
+  const where = and(
+    opts.filter === "staff" ? ne(users.role, "maker") : undefined,
+    opts.filter === "banned" ? isNotNull(userBans.userId) : undefined,
+    opts.q
+      ? or(
+          ilike(users.name, pattern),
+          ilike(users.displayName, pattern),
+          ilike(users.email, pattern),
+          ilike(users.slackId, pattern),
+        )
+      : undefined,
+  );
 
   const [rows, [totals]] = await Promise.all([
     db
@@ -329,16 +401,23 @@ export async function listUsers(opts: { q: string; page: number }): Promise<Page
         role: users.role,
         fuel: users.fuel,
         createdAt: users.createdAt,
+        // Without a join in the query, Drizzle drops the table names in here and it counts nothing.
         aircraft: sql<number>`(select count(*) from ${projects} where ${projects.ownerId} = ${users.id})`.mapWith(
           Number,
         ),
+        banned: sql<boolean>`${userBans.userId} is not null`,
       })
       .from(users)
+      .leftJoin(userBans, eq(userBans.userId, users.id))
       .where(where)
       .orderBy(desc(users.createdAt), asc(users.id))
       .limit(PAGE_SIZE)
       .offset((opts.page - 1) * PAGE_SIZE),
-    db.select({ n: count() }).from(users).where(where),
+    db
+      .select({ n: count() })
+      .from(users)
+      .leftJoin(userBans, eq(userBans.userId, users.id))
+      .where(where),
   ]);
 
   return paged(rows, totals?.n ?? 0, opts.page);
@@ -359,7 +438,7 @@ export type ActivityRow = {
   projectTitle: string | null;
   /** Set when the target is a user. */
   targetUserName: string | null;
-  targetUserEmail: string | null;
+  targetUserNumber: number | null;
 };
 
 /** Project the entry points at: the target itself, or meta.projectId. */
@@ -368,13 +447,37 @@ const auditProjectId = sql`coalesce(
   ${auditLog.meta}->>'projectId'
 )`;
 
-/** The audit log, newest first. */
+export const ACTIVITY_FILTERS: { key: string; label: string; actions: string[] | null }[] = [
+  { key: "all", label: "All", actions: null },
+  { key: "reviews", label: "Reviews", actions: ["submission.", "review.", "airtable."] },
+  { key: "grants", label: "Grants", actions: ["grant."] },
+  { key: "orders", label: "Orders", actions: ["order."] },
+  { key: "projects", label: "Projects", actions: ["project.", "log.", "hackatime."] },
+  { key: "users", label: "Users", actions: ["user.", "note.", "slack."] },
+];
+
+export function parseActivityFilter(value: Param) {
+  return ACTIVITY_FILTERS.find((f) => f.key === first(value)) ?? ACTIVITY_FILTERS[0];
+}
+
+/** The audit log, newest first. `userId` keeps what someone did and what was done to them. */
 export async function listActivity(opts: {
   page: number;
   pageSize?: number;
+  actions?: string[] | null;
+  userId?: string;
 }): Promise<Paged<ActivityRow>> {
   const db = await getDb();
   const size = opts.pageSize ?? PAGE_SIZE;
+  const where = and(
+    opts.actions ? or(...opts.actions.map((prefix) => like(auditLog.action, `${prefix}%`))) : undefined,
+    opts.userId
+      ? or(
+          eq(auditLog.actorId, opts.userId),
+          and(eq(auditLog.targetType, "user"), eq(auditLog.targetId, opts.userId)),
+        )
+      : undefined,
+  );
 
   const [rows, [totals]] = await Promise.all([
     db
@@ -389,7 +492,7 @@ export async function listActivity(opts: {
         projectId: projects.id,
         projectTitle: projects.title,
         targetUserName: displayNameSql<string | null>(targetUser),
-        targetUserEmail: targetUser.email,
+        targetUserNumber: targetUser.number,
       })
       .from(auditLog)
       .leftJoin(actor, eq(auditLog.actorId, actor.id))
@@ -398,10 +501,11 @@ export async function listActivity(opts: {
         targetUser,
         and(eq(auditLog.targetType, "user"), eq(auditLog.targetId, targetUser.id)),
       )
+      .where(where)
       .orderBy(desc(auditLog.createdAt), desc(auditLog.id))
       .limit(size)
       .offset((opts.page - 1) * size),
-    db.select({ n: count() }).from(auditLog),
+    db.select({ n: count() }).from(auditLog).where(where),
   ]);
 
   const total = totals?.n ?? 0;

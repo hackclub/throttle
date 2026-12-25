@@ -3,10 +3,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { markGrantSent } from "@/app/(workspace)/admin/reviews/actions";
 import {
+  BannedPill,
   EmptyPanel,
   FilterTabs,
   PageTitle,
   TableSkeleton,
+  adminProjectHref,
+  adminUserHref,
   monoLabel,
   panel,
   td,
@@ -121,12 +124,15 @@ function GrantsTable({ rows, total }: { rows: GrantRow[]; total: number }) {
           {rows.map((r) => (
             <tr key={r.reviewId}>
               <td className={cx(td, "max-w-56")}>
-                <span className="block truncate font-medium">{r.ownerName}</span>
+                <Link href={adminUserHref(r.ownerNumber)} className="block truncate font-medium hover:underline">
+                  {r.ownerName}
+                </Link>
+                {r.ownerBanned && <BannedPill />}
                 <span className="block truncate text-xs text-hc-muted">Legal name: {r.ownerLegalName}</span>
                 <span className="block truncate font-mono text-xs text-hc-muted">{r.ownerEmail}</span>
               </td>
               <td className={cx(td, "max-w-56")}>
-                <Link href={`/projects/${r.projectId}`} className="block truncate hover:underline">
+                <Link href={adminProjectHref(r.projectId)} className="block truncate hover:underline">
                   {r.title}
                 </Link>
               </td>

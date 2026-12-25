@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import {
+  BannedPill,
   EmptyPanel,
   FilterTabs,
   PageTitle,
   Pager,
   TableSkeleton,
+  adminUserHref,
   hrefWith,
   monoLabel,
   panel,
@@ -109,7 +112,12 @@ function OrderCard({ order }: { order: AdminOrder }) {
 
       <div className="grid gap-5 border-t border-line px-5 py-4 sm:grid-cols-2">
         <Detail label="Ordered by">
-          <p className="font-medium">{order.makerName}</p>
+          <p className="font-medium">
+            <Link href={adminUserHref(order.makerNumber)} className="hover:underline">
+              {order.makerName}
+            </Link>{" "}
+            {order.makerBanned && <BannedPill />}
+          </p>
           <p className="text-hc-muted">Legal name: {order.makerLegalName}</p>
           <p className="font-mono text-xs leading-5 text-hc-muted">{order.makerEmail}</p>
           {order.makerSlackId && (

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { markGrantSent } from "@/app/(workspace)/admin/reviews/actions";
+import { BannedPill } from "@/components/admin/AdminUI";
 import { formatDate } from "@/lib/format";
 import type { GrantToSend } from "@/lib/reviews";
 import { formatUSD } from "@/lib/tiers";
@@ -20,7 +21,7 @@ export function GrantsToSend({ grants }: { grants: GrantToSend[] }) {
             <span className="min-w-0 flex-1">
               Send <span className="font-mono font-bold tabular-nums">{formatUSD(g.grantCents)}</span> HCB
               grant to <span className="font-medium">{g.ownerName}</span>{" "}
-              <span className="font-mono">({g.ownerEmail})</span>
+              <span className="font-mono">({g.ownerEmail})</span> {g.ownerBanned && <BannedPill />}
               <span className="text-hc-muted">
                 {" "}
                 ·{" "}

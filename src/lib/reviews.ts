@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, gt, ne, not, or, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getDb } from "@/lib/db";
+import { isBannedSql } from "@/lib/db/bans";
 import { hackatimeMinutesSql } from "@/lib/db/hackatime";
 import { displayNameSql } from "@/lib/db/names";
 import {
@@ -176,6 +177,7 @@ export type GrantToSend = {
   /** Staff only: needed to send the grant. */
   ownerLegalName: string;
   ownerEmail: string;
+  ownerBanned: boolean;
   grantCents: number;
   createdAt: Date;
 };
@@ -191,6 +193,7 @@ export async function listGrantsToSend(): Promise<GrantToSend[]> {
       ownerName: displayNameSql<string>(owner),
       ownerLegalName: owner.name,
       ownerEmail: owner.email,
+      ownerBanned: isBannedSql(owner.id),
       grantCents: reviews.grantCents,
       createdAt: reviews.createdAt,
     })
@@ -230,7 +233,7 @@ export type AuditRow = {
 export type ReviewDetail = {
   submission: Submission;
   project: Project;
-  owner: { id: string; number: number; name: string; email: string; idvStatus: IdvStatus | null; newToHackClub: boolean | null };
+  owner: { id: string; number: number; name: string; email: string; idvStatus: IdvStatus | null; newToHackClub: boolean | null; banned: boolean };
   waitingSeconds: number;
   /** Fresh claim by anyone (including the viewer), else null. */
   claim: Claim | null;
@@ -243,27 +246,11 @@ export type ReviewDetail = {
   audit: AuditRow[] | null;
 };
 
-export async function getReviewDetail(submissionId: string, includeAudit: boolean): Promise<ReviewDetail | null> {
-  const db = await getDb();
-  const [head] = await db
-    .select({
-      submission: submissions,
-      project: projects,
-      // Display name only; the review page never shows the legal name.
-      owner: { id: owner.id, number: owner.number, name: displayNameSql<string>(owner), email: owner.email, idvStatus: owner.idvStatus, newToHackClub: owner.newToHackClub },
-      waitingSeconds: secondsSince(submissions.createdAt),
-      claimerName: displayNameSql<string | null>(claimer),
-      claimAgeSeconds: secondsSince(submissions.claimedAt),
-    })
-    .from(submissions)
-    .innerJoin(projects, eq(submissions.projectId, projects.id))
-    .innerJoin(owner, eq(projects.ownerId, owner.id))
-    .leftJoin(claimer, eq(submissions.claimedById, claimer.id))
-    .where(eq(submissions.id, submissionId))
-    .limit(1);
-  if (!head) return null;
+type ProjectHistory = Pick<ReviewDetail, "entries" | "hackatime" | "history" | "audit">;
 
-  const projectId = head.project.id;
+/** A project's journal, linked Hackatime projects, reviews and (for admins) audit log. */
+export async function getProjectHistory(projectId: string, includeAudit: boolean): Promise<ProjectHistory> {
+  const db = await getDb();
   const [entries, hackatime, historyRows, audit] = await Promise.all([
     listEntries(projectId),
     listHackatime(projectId),
@@ -304,11 +291,6 @@ export async function getReviewDetail(submissionId: string, includeAudit: boolea
   ]);
 
   return {
-    submission: head.submission,
-    project: head.project,
-    owner: head.owner,
-    waitingSeconds: head.waitingSeconds,
-    claim: freshClaim(head.submission.claimedById, head.claimerName, head.claimAgeSeconds),
     entries,
     hackatime,
     history: historyRows.map((r) => ({
@@ -320,6 +302,39 @@ export async function getReviewDetail(submissionId: string, includeAudit: boolea
       airtable: r.airtable,
     })),
     audit,
+  };
+}
+
+export async function getReviewDetail(submissionId: string, includeAudit: boolean): Promise<ReviewDetail | null> {
+  const db = await getDb();
+  const [head] = await db
+    .select({
+      submission: submissions,
+      project: projects,
+      // Display name only; the review page never shows the legal name.
+      owner: { id: owner.id, number: owner.number, name: displayNameSql<string>(owner), email: owner.email, idvStatus: owner.idvStatus, newToHackClub: owner.newToHackClub, banned: isBannedSql(owner.id) },
+      waitingSeconds: secondsSince(submissions.createdAt),
+      claimerName: displayNameSql<string | null>(claimer),
+      claimAgeSeconds: secondsSince(submissions.claimedAt),
+    })
+    .from(submissions)
+    .innerJoin(projects, eq(submissions.projectId, projects.id))
+    .innerJoin(owner, eq(projects.ownerId, owner.id))
+    .leftJoin(claimer, eq(submissions.claimedById, claimer.id))
+    .where(eq(submissions.id, submissionId))
+    .limit(1);
+  if (!head) return null;
+
+  const projectId = head.project.id;
+  const history = await getProjectHistory(projectId, includeAudit);
+
+  return {
+    submission: head.submission,
+    project: head.project,
+    owner: head.owner,
+    waitingSeconds: head.waitingSeconds,
+    claim: freshClaim(head.submission.claimedById, head.claimerName, head.claimAgeSeconds),
+    ...history,
   };
 }
 

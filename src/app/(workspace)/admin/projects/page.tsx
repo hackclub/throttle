@@ -8,6 +8,8 @@ import {
   Pager,
   SearchForm,
   TableSkeleton,
+  adminProjectHref,
+  adminUserHref,
   hrefWith,
   panel,
   td,
@@ -27,7 +29,6 @@ import {
 import { requireAdmin } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
 import { formatDate } from "@/lib/format";
-import { profileHref } from "@/lib/profiles";
 import { formatHours } from "@/lib/tiers";
 
 export const metadata: Metadata = { title: "Projects · Admin · Throttle" };
@@ -128,12 +129,12 @@ function ProjectsTable({ rows }: { rows: AdminProjectRow[] }) {
           {rows.map((p) => (
             <tr key={p.id}>
               <td className={cx(td, "max-w-64")}>
-                <Link href={`/projects/${p.id}`} className="block truncate font-medium hover:underline">
+                <Link href={adminProjectHref(p.id)} className="block truncate font-medium hover:underline">
                   {p.title}
                 </Link>
               </td>
               <td className={cx(td, "max-w-52")}>
-                <Link href={profileHref(p.ownerNumber)} className="block truncate hover:underline">
+                <Link href={adminUserHref(p.ownerNumber)} className="block truncate hover:underline">
                   {p.ownerName}
                 </Link>
                 <span className="block truncate font-mono text-xs text-hc-muted">{p.ownerEmail}</span>

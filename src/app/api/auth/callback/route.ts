@@ -5,6 +5,7 @@ import { safeEqual } from "@/lib/auth/crypto";
 import { createSession, getCurrentUser } from "@/lib/auth/session";
 import { upsertUser } from "@/lib/auth/users";
 import { ADDRESS_OAUTH_COOKIE, importHackClubAddress } from "@/lib/address";
+import { isBanned } from "@/lib/db/bans";
 import { detailsEnabled, saveDetailsAccess } from "@/lib/hca-details";
 
 // Sends people back to /signin with a short reason code, and logs the details
@@ -76,6 +77,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const user = await upsertUser(signIn.profile);
+    if (await isBanned(user.id)) return fail("banned");
     await createSession(user.id);
     if (detailsEnabled()) {
       // Signing in works without this. The submit page sends them back here if it's missing.

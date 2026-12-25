@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cx } from "@/components/ui/cx";
 import type { ActivityRow } from "@/lib/admin";
 import { formatDateTime } from "@/lib/format";
-import { panel, td, th, theadRow } from "./AdminUI";
+import { adminProjectHref, adminUserHref, panel, td, th, theadRow } from "./AdminUI";
 
 const MAX_META_CHARS = 120;
 
@@ -25,12 +25,12 @@ function target(row: ActivityRow): { href: string | null; label: string } {
       return { href: "/admin/fulfilment?filter=all", label: `#${row.targetId}` };
     case "user":
       return {
-        href: row.targetUserEmail ? `/admin/users?q=${encodeURIComponent(row.targetUserEmail)}` : null,
+        href: row.targetUserNumber ? adminUserHref(row.targetUserNumber) : null,
         label: row.targetUserName ?? short,
       };
     default:
       return row.projectId
-        ? { href: `/projects/${row.projectId}`, label: row.projectTitle ?? short }
+        ? { href: adminProjectHref(row.projectId), label: row.projectTitle ?? short }
         : { href: null, label: short };
   }
 }

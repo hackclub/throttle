@@ -99,6 +99,10 @@ Makers can connect [Hackatime](https://hackatime.hackclub.com) and link its proj
 
 Register an app at <https://hackatime.hackclub.com/oauth/applications> with the `read` scope, the redirect URI `<APP_URL>/api/hackatime/callback` and **Confidential** ticked, then set `HACKATIME_CLIENT_ID` and `HACKATIME_CLIENT_SECRET`. Without them the option is hidden. Until Hackatime's team verifies the app, makers see a warning when they connect. Changing the secret means makers have to connect again.
 
+## Banning someone
+
+An admin can ban a maker at the bottom of their page in **Admin → Users**. It signs them out and stops them signing in, and their projects can't be approved. Grants, orders and approved projects they already have stay on their lists with a "Banned" label, and **Send all** skips them.
+
 ## Airtable
 
 Approving a project doesn't send it anywhere. An admin sends it to the **YSWS Project Submission** table in Throttle's Airtable base with the button on **Admin → Approved**: one row for the design, and another for the build. Each row has the project, the approved hours and why, and the maker's legal name, birthday and address, which are read from Hack Club Auth at that moment and not stored here.
