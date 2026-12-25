@@ -1,4 +1,5 @@
 import { formatDate } from "@/lib/format";
+import { aiMinutes, hackatimeMinutes, type HackatimeTime } from "@/lib/hackatime-time";
 import { lapseMinutes, lapseUrl, type EntryWithLapses } from "@/lib/lapse-time";
 import { formatHoursExact, minutesToHours } from "@/lib/tiers";
 
@@ -14,14 +15,23 @@ export type JournalFacts = {
   /** Null when there are no entries. */
   first: Date | null;
   last: Date | null;
-  hours: number;
-  /** The part of `hours` that was recorded with Lapse. */
+  /** The part of the hours that was recorded with Lapse. */
   lapseHours: number;
   lapseUrls: string[];
+  /** The part of the hours that came from linked Hackatime projects. */
+  hackatimeHours: number;
+  /** The part of `hackatimeHours` that was AI coding. */
+  aiHours: number;
+  /** "firmware 12/3/2026-12/5/2026", the way Hack Club wants them written. */
+  hackatimeProjects: string[];
+  hackatimeIds: number[];
 };
 
-/** Takes only the entries the submission claims hours for. */
-export function journalFacts(entries: EntryWithLapses[], url: string): JournalFacts {
+/** Like 7/20/2026. Hackatime's days are in UTC. */
+const usDate = (d: Date) => `${d.getUTCMonth() + 1}/${d.getUTCDate()}/${d.getUTCFullYear()}`;
+
+/** Takes only the entries and Hackatime time the submission claims hours for. */
+export function journalFacts(entries: EntryWithLapses[], hackatime: HackatimeTime[], url: string): JournalFacts {
   const times = entries.map((e) => e.createdAt.getTime());
   const lapses = entries.flatMap((e) => e.lapses);
   return {
@@ -30,9 +40,15 @@ export function journalFacts(entries: EntryWithLapses[], url: string): JournalFa
     photos: entries.reduce((sum, e) => sum + e.photos.length, 0),
     first: times.length ? new Date(Math.min(...times)) : null,
     last: times.length ? new Date(Math.max(...times)) : null,
-    hours: minutesToHours(entries.reduce((sum, e) => sum + e.minutes, 0)),
     lapseHours: minutesToHours(entries.reduce((sum, e) => sum + lapseMinutes(e.lapses), 0)),
     lapseUrls: [...new Set(lapses.map((l) => lapseUrl(l.id)))],
+    hackatimeHours: minutesToHours(hackatimeMinutes(hackatime)),
+    aiHours: minutesToHours(aiMinutes(hackatime)),
+    // The list is separated by commas, so a name can't have one.
+    hackatimeProjects: hackatime.map(
+      (t) => `${t.name.replaceAll(",", " ")} ${usDate(t.startsAt)}-${usDate(new Date(t.endsAt.getTime() - 1))}`,
+    ),
+    hackatimeIds: [...new Set(hackatime.map((t) => t.hackatimeId))],
   };
 }
 
@@ -71,10 +87,24 @@ export function vagueWarning(text: string): string | null {
 export const sameHours = (a: number, b: number) => Math.abs(a - b) < 0.01;
 
 /** Approving every hour the maker wrote down is what gets checked hardest. */
-export function fullHoursWarning(claimed: number, approved: number, lapseHours: number): string | null {
-  const selfReported = claimed - lapseHours;
+export function fullHoursWarning(claimed: number, approved: number, trackedHours: number): string | null {
+  const selfReported = claimed - trackedHours;
   if (selfReported < 0.01 || (approved < claimed && !sameHours(approved, claimed))) return null;
-  return `You're approving every hour they logged, and ${formatHoursExact(selfReported)} of it wasn't recorded with Lapse. Lower the hours if you have doubts. If not, explain exactly why they're right.`;
+  return `You're approving every hour they logged, and ${formatHoursExact(selfReported)} of it wasn't recorded with Lapse or Hackatime. Lower the hours if you have doubts. If not, explain exactly why they're right.`;
+}
+
+/**
+ * The most hours to approve when some of them are AI coding, which Hack Club
+ * counts for a third at most. Makers get their full time, and the reviewer
+ * lowers it here.
+ */
+export const maxHoursWithAi = (claimed: number, aiHours: number) =>
+  Math.max(0, Math.floor((claimed - (aiHours * 2) / 3 + 1e-6) * 100) / 100);
+
+export function aiWarning(claimed: number, approved: number, aiHours: number): string | null {
+  const most = maxHoursWithAi(claimed, aiHours);
+  if (aiHours <= 0 || approved < most || sameHours(approved, most)) return null;
+  return `${formatHoursExact(aiHours)} of the Hackatime time is AI coding. Hack Club counts a third of it at most, so approve ${formatHoursExact(most)} or less.`;
 }
 
 // ---- Airtable ---------------------------------------------------------------
@@ -90,6 +120,27 @@ type ApprovedReview = {
   hoursChangeReason: string | null;
   createdAt: Date;
 };
+
+/** How the hours were measured, as sentences. */
+function trackingText(facts: JournalFacts, claimed: number, approved: number): string[] {
+  const sources = [
+    facts.lapseHours > 0 && `${formatHoursExact(facts.lapseHours)} was recorded with Lapse`,
+    facts.hackatimeHours > 0 && `${formatHoursExact(facts.hackatimeHours)} was tracked by Hackatime`,
+  ].filter((s) => s !== false);
+  if (sources.length === 0) return ["The hours are self-reported."];
+  return [
+    `Of the claimed hours, ${sources.join(" and ")}.`,
+    ...(facts.hackatimeHours > 0 ? ["Lapses synced to Hackatime are left out of its time, so they aren't counted twice."] : []),
+    ...(facts.aiHours > 0
+      ? [
+          `${formatHoursExact(facts.aiHours)} of the Hackatime time was AI coding${
+            aiWarning(claimed, approved, facts.aiHours) ? "" : ", and at most a third of that is in the approved hours"
+          }.`,
+        ]
+      : []),
+    "Anything else is self-reported.",
+  ];
+}
 
 /**
  * An approved review as the fields of the "YSWS Project Submission" table, in
@@ -110,9 +161,7 @@ export function airtableFields(
 
   const tracking = [
     `The maker logged their time in a journal on Throttle: ${journalSummary(review.kind, facts)}.`,
-    facts.lapseHours > 0
-      ? `${formatHoursExact(facts.lapseHours)} of it was recorded with Lapse. The rest is self-reported.`
-      : "The hours are self-reported.",
+    ...trackingText(facts, claimed, approved),
     `Claimed: ${formatHoursExact(claimed)}. Approved: ${formatHoursExact(approved)}.`,
     `\nWhy these hours are believable: ${review.justification}`,
   ];
@@ -132,6 +181,8 @@ export function airtableFields(
 
   return [
     { name: "Optional - Override Hours Spent", value: String(Math.round(approved * 100) / 100) },
+    { name: "Justification - Hackatime Project Name(s) + Date Range(s)", value: facts.hackatimeProjects.join(", ") },
+    { name: "Justification - Submitter Hackatime ID", value: facts.hackatimeIds.join(", ") },
     { name: "Justification - Lapse Links, comma-separated", value: facts.lapseUrls.join(", ") },
     { name: "Justification - Specific Technical Features", value: review.technicalFeatures ?? "" },
     {

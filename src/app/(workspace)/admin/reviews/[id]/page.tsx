@@ -12,7 +12,7 @@ import type { DesignSubmissionData } from "@/lib/db/schema";
 import { formatDuration } from "@/lib/format";
 import { parseRepoUrl, repoWebUrl } from "@/lib/github";
 import { journalFacts, journalSummary } from "@/lib/justification";
-import { latestApprovedReview, reviewableEntries, reviewableMinutes } from "@/lib/projects";
+import { latestApprovedReview, reviewableEntries, reviewableHackatime, reviewableMinutes } from "@/lib/projects";
 import { profileHref } from "@/lib/profiles";
 import { getReviewDetail, nextPendingId } from "@/lib/reviews";
 import { minutesToHours, toTier } from "@/lib/tiers";
@@ -54,8 +54,9 @@ async function Review({ params }: Props) {
 
   const phaseEntries = reviewableEntries(detail.entries, submission);
   const journalUrl = `${appUrl()}/projects/${project.id}`;
-  const facts = journalFacts(phaseEntries, journalUrl);
-  const hoursSubmitted = minutesToHours(reviewableMinutes(detail.entries, submission));
+  const hackatime = reviewableHackatime(detail.hackatime, submission);
+  const facts = journalFacts(phaseEntries, hackatime, journalUrl);
+  const hoursSubmitted = minutesToHours(reviewableMinutes(detail.entries, detail.hackatime, submission));
 
   const costCents =
     kind === "design" ? (submission.data as DesignSubmissionData).costCents : undefined;
@@ -96,12 +97,13 @@ async function Review({ params }: Props) {
         }
         about={<AboutProject project={project} />}
         panels={{
-          journal: <JournalPanel entries={phaseEntries} />,
+          journal: <JournalPanel entries={phaseEntries} hackatime={hackatime} />,
           submission: <SubmissionPanel submission={submission} />,
           history: (
             <HistoryPanel
               reviews={detail.history}
               entries={detail.entries}
+              hackatime={detail.hackatime}
               showAirtable={user.role === "admin" && airtableEnabled()}
               audit={detail.audit}
               ownerEmail={adminEmail}
@@ -120,7 +122,13 @@ async function Review({ params }: Props) {
           )
         }
         hoursSubmitted={hoursSubmitted}
-        journal={{ url: journalUrl, summary: journalSummary(kind, facts), lapseHours: facts.lapseHours }}
+        journal={{
+          url: journalUrl,
+          summary: journalSummary(kind, facts),
+          lapseHours: facts.lapseHours,
+          hackatimeHours: facts.hackatimeHours,
+          aiHours: facts.aiHours,
+        }}
         projectTier={toTier(project.tier)}
         costCents={costCents}
         unusedHours={unusedHours}

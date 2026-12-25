@@ -10,12 +10,13 @@ import { cx } from "@/components/ui/cx";
 import type {
   DesignSubmissionData,
   FlightSubmissionData,
-  LogEntry,
   Project,
   Submission,
 } from "@/lib/db/schema";
 import { airtableRecordUrl, reviewFields } from "@/lib/airtable";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatDuration } from "@/lib/format";
+import type { HackatimeRow } from "@/lib/hackatime";
+import { aiMinutes, hackatimeMinutes, type HackatimeTime } from "@/lib/hackatime-time";
 import { lapseMinutes, type EntryWithLapses } from "@/lib/lapse-time";
 import { reviewedHours, reviewedTier } from "@/lib/projects";
 import type { AuditRow, HistoryReview } from "@/lib/reviews";
@@ -83,31 +84,63 @@ function wordCount(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
 }
 
-function entryFlags(entry: Pick<LogEntry, "minutes" | "body" | "photos">): string[] {
+function entryFlags(entry: Pick<EntryWithLapses, "minutes" | "body" | "photos" | "lapses">): string[] {
   const flags: string[] = [];
   if (entry.minutes > LONG_ENTRY_MINUTES && wordCount(entry.body) < FEW_WORDS) {
     flags.push(`>${LONG_ENTRY_MINUTES / 60} h, <${FEW_WORDS} words`);
   }
-  if (entry.photos.length === 0) flags.push("no photos");
+  // A Lapse can stand in for a photo.
+  if (entry.photos.length === 0 && entry.lapses.length === 0) flags.push("no photos");
   return flags;
 }
 
-/** Entries of the phase under review, newest first. */
-export function JournalPanel({ entries }: { entries: EntryWithLapses[] }) {
+/** Time from the linked Hackatime projects, which counts on top of the journal. */
+function HackatimeCard({ times }: { times: HackatimeTime[] }) {
+  const ai = aiMinutes(times);
+  return (
+    <div className={panel}>
+      <div className="flex items-baseline justify-between gap-3 px-5 pt-3 pb-2">
+        <h3 className="text-sm font-medium">Hackatime, on top of the journal</h3>
+        <p className="font-mono text-xs tabular-nums text-hc-muted">
+          {formatHoursExact(minutesToHours(hackatimeMinutes(times)))}
+          {ai > 0 && ` · ${formatHoursExact(minutesToHours(ai))} of it AI coding`}
+        </p>
+      </div>
+      <ul className="divide-y divide-line border-t border-line">
+        {times.map((t) => (
+          <li key={`${t.hackatimeId} ${t.name}`} className="flex flex-wrap items-baseline gap-x-3 px-5 py-2 text-sm">
+            <span className="min-w-0 flex-1 basis-40 break-words">{t.name}</span>
+            <span className="font-mono text-xs text-hc-muted">
+              {formatDate(t.startsAt)} to {formatDate(t.endsAt)}
+            </span>
+            <span className="font-mono text-xs tabular-nums">
+              {formatDuration(t.seconds)}
+              {t.aiSeconds >= 60 && `, ${formatDuration(t.aiSeconds)} AI`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Entries of the phase under review, newest first, and the Hackatime time that counts with them. */
+export function JournalPanel({ entries, hackatime }: { entries: EntryWithLapses[]; hackatime: HackatimeTime[] }) {
   if (entries.length === 0) return <Empty>No entries in this phase</Empty>;
 
   const totalMinutes = entries.reduce((s, e) => s + e.minutes, 0);
-  const trackedMinutes = entries.reduce((s, e) => s + lapseMinutes(e.lapses), 0);
+  const onLapse = entries.reduce((s, e) => s + lapseMinutes(e.lapses), 0);
   const flagged = entries.filter((e) => entryFlags(e).length > 0).length;
 
   return (
     <div className="space-y-5">
+      {hackatime.length > 0 && <HackatimeCard times={hackatime} />}
       <div className={cx(panel, "overflow-x-auto")}>
         <div className="flex items-baseline justify-between gap-3 px-5 pt-3 pb-2">
           <h3 className="text-sm font-medium">Hours per entry</h3>
           <p className="font-mono text-xs tabular-nums text-hc-muted">
             {entries.length} entries · {formatHoursExact(minutesToHours(totalMinutes))}
-            {trackedMinutes > 0 && ` · ${formatHoursExact(minutesToHours(trackedMinutes))} on Lapse`}
+            {onLapse > 0 && ` · ${formatHoursExact(minutesToHours(onLapse))} on Lapse`}
             {flagged > 0 && <span className="text-cherry"> · {flagged} flagged</span>}
           </p>
         </div>
@@ -353,6 +386,7 @@ function AirtableStatus({ review }: { review: HistoryReview }) {
 export function HistoryPanel({
   reviews,
   entries,
+  hackatime,
   showAirtable,
   audit,
   ownerEmail,
@@ -360,6 +394,7 @@ export function HistoryPanel({
   reviews: HistoryReview[];
   /** All of the project's entries. */
   entries: EntryWithLapses[];
+  hackatime: HackatimeRow[];
   /** Admins only, once Airtable is connected. */
   showAirtable: boolean;
   audit: AuditRow[] | null;
@@ -375,7 +410,7 @@ export function HistoryPanel({
           <ol className={cx(panel, "divide-y divide-line")}>
             {reviews.map((r) => {
               const tier = reviewedTier(r);
-              const airtable = reviewFields(r, { reviews, entries });
+              const airtable = reviewFields(r, { reviews, entries, hackatime });
               const needsGrant = r.kind === "design" && r.result === "approved" && r.grantCents > 0;
               return (
                 <li key={r.id} className="space-y-3 px-5 py-4">

@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, gt, ne, not, or, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getDb } from "@/lib/db";
+import { hackatimeMinutesSql } from "@/lib/db/hackatime";
 import { displayNameSql } from "@/lib/db/names";
 import {
   airtableRecords,
@@ -17,6 +18,7 @@ import {
   type Submission,
 } from "@/lib/db/schema";
 import type { EntryWithLapses } from "@/lib/lapse-time";
+import { listHackatime, type HackatimeRow } from "@/lib/hackatime";
 import { listEntries } from "@/lib/projects";
 
 export type SubmissionKind = Submission["kind"];
@@ -42,13 +44,15 @@ const secondsSince = (col: SQLWrapper) =>
 
 const claimWindow = sql.raw(`interval '${CLAIM_MINUTES} minutes'`);
 
-/** Minutes the submission can claim: entries of its phase logged before it was created. */
+/** Minutes the submission can claim: entries of its phase logged before it was created, and linked Hackatime time. */
 const phaseMinutes = sql<number>`(
   select coalesce(sum(${logEntries.minutes}), 0) from ${logEntries}
   where ${logEntries.projectId} = ${submissions.projectId}
     and ${logEntries.phase}::text = (case when ${submissions.kind} = 'design' then 'design' else 'build' end)
     and ${logEntries.createdAt} < ${submissions.createdAt}
-)`.mapWith(Number);
+) + (case when ${submissions.kind} = 'design'
+  then ${hackatimeMinutesSql(submissions.projectId, "design")}
+  else ${hackatimeMinutesSql(submissions.projectId, "build")} end)`.mapWith(Number);
 
 /** 1 when someone other than the viewer holds a fresh claim, so those sort last. */
 const heldByOther = (viewerId: string) =>
@@ -232,6 +236,7 @@ export type ReviewDetail = {
   claim: Claim | null;
   /** All of the project's entries, newest first. */
   entries: EntryWithLapses[];
+  hackatime: HackatimeRow[];
   /** Every review of this project, newest first. */
   history: HistoryReview[];
   /** Newest first. */
@@ -259,8 +264,9 @@ export async function getReviewDetail(submissionId: string, includeAudit: boolea
   if (!head) return null;
 
   const projectId = head.project.id;
-  const [entries, historyRows, audit] = await Promise.all([
+  const [entries, hackatime, historyRows, audit] = await Promise.all([
     listEntries(projectId),
+    listHackatime(projectId),
     db
       .select({
         review: reviews,
@@ -304,6 +310,7 @@ export async function getReviewDetail(submissionId: string, includeAudit: boolea
     waitingSeconds: head.waitingSeconds,
     claim: freshClaim(head.submission.claimedById, head.claimerName, head.claimAgeSeconds),
     entries,
+    hackatime,
     history: historyRows.map((r) => ({
       ...r.review,
       kind: r.kind,

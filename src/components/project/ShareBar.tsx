@@ -25,7 +25,7 @@ export function ShareBar({ projectId, journalPublic }: { projectId: string; jour
         {copied === "failed"
           ? "Couldn't copy it. Copy the link from your address bar instead."
           : journalPublic
-            ? "Anyone with the link can see this page and your journal. Lapses and reviews stay private."
+            ? "Anyone with the link can see this page and your journal. Lapses, Hackatime and reviews stay private."
             : "Anyone with the link can see this page, but not your journal, Lapses or reviews."}
       </p>
     </div>

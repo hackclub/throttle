@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, count, desc, eq, gt, ilike, inArray, not, or, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getDb } from "@/lib/db";
+import { hackatimeMinutesSql } from "@/lib/db/hackatime";
 import { displayNameSql } from "@/lib/db/names";
 import {
   auditLog,
@@ -220,7 +221,8 @@ export function parseProjectFilter(value: Param): ProjectFilter {
 
 const phaseMinutes = (phase: "design" | "build") =>
   sql<number>`(select coalesce(sum(${logEntries.minutes}), 0) from ${logEntries}
-    where ${logEntries.projectId} = ${projects.id} and ${logEntries.phase} = ${phase})`.mapWith(Number);
+    where ${logEntries.projectId} = ${projects.id} and ${logEntries.phase} = ${phase})
+    + ${hackatimeMinutesSql(projects.id, phase)}`.mapWith(Number);
 
 export type AdminProjectRow = Pick<
   Project,

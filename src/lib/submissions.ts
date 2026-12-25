@@ -3,6 +3,8 @@ import { and, eq, or } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { logEntries, projects, submissions, type LogEntry, type Project } from "@/lib/db/schema";
 import { parseRepoUrl, type RepoRef } from "@/lib/github";
+import { hackatimeIn, listHackatime, refreshHackatime, type HackatimeRow } from "@/lib/hackatime";
+import { hackatimeMinutes } from "@/lib/hackatime-time";
 import type { ProjectStatus } from "@/lib/status";
 
 /** Statuses a maker can submit from. */
@@ -11,11 +13,11 @@ export const SUBMIT_FROM: Record<"design" | "flight", readonly ProjectStatus[]> 
   flight: ["parts_funded", "flight_returned"],
 };
 
-export type OwnProject = { project: Project; entries: LogEntry[] };
+export type OwnProject = { project: Project; entries: LogEntry[]; hackatime: HackatimeRow[] };
 
 /**
  * The project and its entries, or null if it doesn't exist or isn't the user's.
- * Old long ids work too.
+ * Old long ids work too. Linked Hackatime time is brought up to date first.
  */
 export async function loadOwnProject(projectId: string, userId: string): Promise<OwnProject | null> {
   if (!projectId) return null;
@@ -31,8 +33,12 @@ export async function loadOwnProject(projectId: string, userId: string): Promise
     )
     .limit(1);
   if (!project) return null;
-  const entries = await db.select().from(logEntries).where(eq(logEntries.projectId, project.id));
-  return { project, entries };
+  const [entries, linked] = await Promise.all([
+    db.select().from(logEntries).where(eq(logEntries.projectId, project.id)),
+    listHackatime(project.id),
+  ]);
+  const hackatime = (await refreshHackatime(project, linked)) ? await listHackatime(project.id) : linked;
+  return { project, entries, hackatime };
 }
 
 export async function hasPendingSubmission(projectId: string): Promise<boolean> {
@@ -74,13 +80,14 @@ export type DesignChecks = {
 export function designChecks(
   project: Pick<Project, "repoUrl" | "pitch" | "coverUrl">,
   entries: Pick<LogEntry, "phase" | "minutes">[],
+  hackatime: HackatimeRow[],
 ): DesignChecks {
   const hasRepo = !!project.repoUrl;
   const repo = parseRepoUrl(project.repoUrl);
   const hasDescription = project.pitch.trim() !== "";
   const hasCover = project.coverUrl !== null;
   const design = entries.filter((e) => e.phase === "design");
-  const minutes = design.reduce((sum, e) => sum + e.minutes, 0);
+  const minutes = design.reduce((sum, e) => sum + e.minutes, 0) + hackatimeMinutes(hackatimeIn(hackatime, "design"));
   return {
     hasRepo,
     repo,
@@ -104,10 +111,11 @@ export type FlightChecks = {
 export function flightChecks(
   project: Pick<Project, "repoUrl">,
   entries: Pick<LogEntry, "phase" | "minutes">[],
+  hackatime: HackatimeRow[],
 ): FlightChecks {
   const hasRepo = !!project.repoUrl;
   const build = entries.filter((e) => e.phase === "build");
-  const minutes = build.reduce((sum, e) => sum + e.minutes, 0);
+  const minutes = build.reduce((sum, e) => sum + e.minutes, 0) + hackatimeMinutes(hackatimeIn(hackatime, "build"));
   return {
     hasRepo,
     entryCount: build.length,

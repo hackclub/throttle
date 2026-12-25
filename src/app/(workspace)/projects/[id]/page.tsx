@@ -8,9 +8,11 @@ import { NewProjectForm } from "@/components/project/NewProjectForm";
 import { FlightLogComposer } from "@/components/project/FlightLogComposer";
 import { FlightLogFeed } from "@/components/project/FlightLogFeed";
 import { FlightStepper } from "@/components/project/FlightStepper";
+import { HackatimeLinks } from "@/components/project/HackatimeLinks";
 import { GrantReadout } from "@/components/project/GrantReadout";
 import { NextStep, NextStepSkeleton } from "@/components/project/NextStep";
 import { ShareBar } from "@/components/project/ShareBar";
+import { ProjectTitle } from "@/components/project/ProjectTitle";
 import { ProjectTabs, parseTab } from "@/components/project/ProjectTabs";
 import { SubmissionsList } from "@/components/project/SubmissionsList";
 import { RepoLinkEditor } from "@/components/project/RepoLinkEditor";
@@ -19,6 +21,7 @@ import { StatusPill, TierPill } from "@/components/ui/Pill";
 import { getCurrentUser } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
 import { profileHref } from "@/lib/profiles";
+import { hackatimeStatus } from "@/lib/hackatime";
 import { lapseStatus } from "@/lib/lapse";
 import {
   canDeleteEntry,
@@ -113,12 +116,15 @@ async function Workspace({ params, searchParams }: Props) {
   const tab = parseTab(query.tab, isPublic);
   const editParam = Array.isArray(query.edit) ? query.edit[0] : query.edit;
 
-  const lapseResult = query.lapse === "connected" || query.lapse === "failed" ? query.lapse : undefined;
+  const connectResult = (value: unknown) => (value === "connected" || value === "failed" ? value : undefined);
+  const lapseResult = connectResult(query.lapse);
+  const hackatimeResult = connectResult(query.hackatime);
 
-  const [approvedDesign, approvedFlight, lapse] = await Promise.all([
+  const [approvedDesign, approvedFlight, lapse, hackatime] = await Promise.all([
     latestApprovedReview(project.id, "design"),
     latestApprovedReview(project.id, "flight"),
     user && isOwner ? lapseStatus(user.id) : ("off" as const),
+    user && isOwner ? hackatimeStatus(user.id) : ("off" as const),
   ]);
 
   const minutes = minutesByPhase(entries);
@@ -151,7 +157,7 @@ async function Workspace({ params, searchParams }: Props) {
         </Link>
       )}
       <header className="mt-3">
-        <h1 className="text-3xl font-bold tracking-tight break-words">{project.title}</h1>
+        <ProjectTitle projectId={project.id} title={project.title} canRename={showComposer && !editingDetails} />
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-hc-dark/80">
           {isPublic && (
             <>
@@ -215,6 +221,15 @@ async function Workspace({ params, searchParams }: Props) {
         {project.pitch && (
           <p className="mt-3 max-w-2xl text-hc-dark/80">{project.pitch}</p>
         )}
+        {isOwner && (
+          <HackatimeLinks
+            projectId={project.id}
+            status={hackatime}
+            result={hackatimeResult}
+            links={detail.hackatime}
+            canEdit={showComposer}
+          />
+        )}
         {project.coverUrl && !(isPublic && rejected) && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -257,6 +272,7 @@ async function Workspace({ params, searchParams }: Props) {
             <NextStep
               project={project}
               entries={entries}
+              hackatimeMinutes={detail.hackatimeMinutes}
               submissions={submissions}
               reviews={reviews}
               canAct={editable}

@@ -86,6 +86,19 @@ Makers can connect [Lapse](https://lapse.hackclub.com) and attach timelapses to 
 
 Register an app at <https://lapse.hackclub.com/developer/apps> with the `timelapse:read` scope and the redirect URI `<APP_URL>/api/lapse/callback`, then set `LAPSE_CLIENT_ID` and `LAPSE_CLIENT_SECRET`. Without them the option is hidden. Changing the secret means makers have to connect again.
 
+An entry with a Lapse doesn't need a photo.
+
+## Hackatime
+
+Makers can connect [Hackatime](https://hackatime.hackclub.com) and link its projects at the top of their aircraft's page. All of a linked project's time counts, up to a year back, on top of the journal.
+
+- A Hackatime project can only be linked to one aircraft.
+- Time up to the approved design counts for Design Review, and the rest for Build Review.
+- Lapses synced to Hackatime are left out, since they're attached to journal entries.
+- Only the maker, reviewers and admins see it. The project names, dates and Hackatime ID go to Airtable.
+
+Register an app at <https://hackatime.hackclub.com/oauth/applications> with the `read` scope, the redirect URI `<APP_URL>/api/hackatime/callback` and **Confidential** ticked, then set `HACKATIME_CLIENT_ID` and `HACKATIME_CLIENT_SECRET`. Without them the option is hidden. Until Hackatime's team verifies the app, makers see a warning when they connect. Changing the secret means makers have to connect again.
+
 ## Airtable
 
 Approving a project doesn't send it anywhere. An admin sends it to the **YSWS Project Submission** table in Throttle's Airtable base with the button on **Admin → Approved**: one row for the design, and another for the build. Each row has the project, the approved hours and why, and the maker's legal name, birthday and address, which are read from Hack Club Auth at that moment and not stored here.

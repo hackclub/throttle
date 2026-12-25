@@ -13,6 +13,8 @@ import { formatHoursExact, minutesToHours } from "@/lib/tiers";
 type Props = {
   project: Pick<Project, "id" | "status" | "repoUrl" | "pitch" | "coverUrl">;
   entries: Pick<LogEntry, "phase" | "minutes">[];
+  /** From linked Hackatime projects, on top of the journal. */
+  hackatimeMinutes: Record<LogEntry["phase"], number>;
   /** Newest first. */
   submissions: Pick<Submission, "id" | "kind" | "status" | "createdAt">[];
   /** Newest first. */
@@ -21,7 +23,7 @@ type Props = {
   canAct: boolean;
 };
 
-export function NextStep({ project, entries, submissions, reviews, canAct }: Props) {
+export function NextStep({ project, entries, hackatimeMinutes, submissions, reviews, canAct }: Props) {
   const { status } = project;
 
   if (status === "design_review" || status === "flight_review") {
@@ -71,7 +73,7 @@ export function NextStep({ project, entries, submissions, reviews, canAct }: Pro
   const designPhase = status === "drafting" || status === "design_returned";
   const phase = designPhase ? "design" : "build";
   const phaseEntries = entries.filter((e) => e.phase === phase);
-  const phaseMinutes = phaseEntries.reduce((sum, e) => sum + e.minutes, 0);
+  const phaseMinutes = phaseEntries.reduce((sum, e) => sum + e.minutes, 0) + hackatimeMinutes[phase];
   const feedback =
     status === "design_returned"
       ? latestFeedback("design", "returned")

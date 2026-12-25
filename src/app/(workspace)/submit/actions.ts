@@ -107,9 +107,9 @@ export async function submitDesign(_prev: SubmitState, formData: FormData): Prom
   if (!own || !SUBMIT_FROM.design.includes(own.project.status)) {
     return { error: "This aircraft can't go to Design Review right now." };
   }
-  const { project, entries } = own;
+  const { project, entries, hackatime } = own;
 
-  const checks = designChecks(project, entries);
+  const checks = designChecks(project, entries, hackatime);
   if (!checks.hasRepo) return { error: NO_REPO_MESSAGE };
   if (!checks.repo) return { error: "Your repo link doesn't point to a GitHub repo. Fix that first." };
   if (!checks.ready) {
@@ -230,9 +230,9 @@ export async function submitFlight(_prev: SubmitState, formData: FormData): Prom
   if (!own || !SUBMIT_FROM.flight.includes(own.project.status)) {
     return { error: "This aircraft can't go to Build Review right now." };
   }
-  const { project, entries } = own;
+  const { project, entries, hackatime } = own;
 
-  const checks = flightChecks(project, entries);
+  const checks = flightChecks(project, entries, hackatime);
   if (!checks.hasRepo) return { error: NO_REPO_MESSAGE };
   if (!checks.ready) return { error: "Log at least one build entry first." };
   if (await hasPendingSubmission(project.id)) {

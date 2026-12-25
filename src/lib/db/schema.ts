@@ -235,6 +235,46 @@ export const logEntryLapses = pgTable(
   (t) => [index("log_entry_lapses_entry").on(t.entryId)],
 );
 
+/** A maker's connection to Hackatime. In its own table so the token never travels with a User. */
+export const hackatimeAccounts = pgTable("hackatime_accounts", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  hackatimeId: integer("hackatime_id").notNull(),
+  // Encrypted. See lib/hackatime.ts.
+  token: text("token").notNull(),
+  connectedAt: timestamp("connected_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+/**
+ * Hackatime projects linked to an aircraft. All of their time counts. The time
+ * up to `designUntil` is for the Design Review and the rest is for the Build
+ * Review. As the primary key, a Hackatime project can only count for one aircraft.
+ */
+export const projectHackatime = pgTable(
+  "project_hackatime",
+  {
+    hackatimeId: integer("hackatime_id").notNull(),
+    name: text("name").notNull(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    designUntil: timestamp("design_until", { withTimezone: true }).notNull(),
+    /** The numbers below cover everything up to here. */
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
+    // Without synced Lapses. The AI ones are the part of it that was AI coding.
+    designSeconds: integer("design_seconds").default(0).notNull(),
+    designAiSeconds: integer("design_ai_seconds").default(0).notNull(),
+    buildSeconds: integer("build_seconds").default(0).notNull(),
+    buildAiSeconds: integer("build_ai_seconds").default(0).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.hackatimeId, t.name] }),
+    index("project_hackatime_project").on(t.projectId),
+  ],
+);
+
 export const submissions = pgTable("submissions", {
   id: id(),
   projectId: text("project_id")

@@ -404,7 +404,7 @@ export function ComposerForm({
           </ul>
         )}
         <p className="font-mono text-xs text-hc-muted">
-          {photoCount} / {MAX_PHOTOS} · you need at least 1
+          {photoCount} / {MAX_PHOTOS} · {lapses.length > 0 ? "optional, your Lapse counts" : "you need at least 1"}
         </p>
       </Field>
 

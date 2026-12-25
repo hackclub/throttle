@@ -3,6 +3,7 @@ import { DETAILS_EDITABLE_STATUSES } from "@/app/(workspace)/projects/form-state
 import { cache } from "react";
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
+import { hackatimeMinutesSql } from "@/lib/db/hackatime";
 import { displayNameSql } from "@/lib/db/names";
 import {
   logEntries,
@@ -17,6 +18,8 @@ import {
   type Submission,
   type User,
 } from "@/lib/db/schema";
+import { canUnlink, hackatimeIn, listHackatime, type HackatimeRow } from "@/lib/hackatime";
+import { hackatimeMinutes, type HackatimeLink, type HackatimeTime } from "@/lib/hackatime-time";
 import type { EntryWithLapses, LapseInfo } from "@/lib/lapse-time";
 import { OPEN_STATUSES, isClosed, isInReview } from "@/lib/status";
 
@@ -33,6 +36,10 @@ export type ProjectDetail = {
   owner: ProjectOwner;
   /** Newest first. */
   entries: EntryWithLapses[];
+  /** Linked Hackatime projects, without how much was AI coding. That's only for reviewers. */
+  hackatime: HackatimeLink[];
+  /** Minutes from those that count for each review. */
+  hackatimeMinutes: { design: number; build: number };
   /** Newest first. */
   submissions: Submission[];
   /** Newest first. */
@@ -57,11 +64,10 @@ const publicReviewColumns = {
 };
 
 const minutesIn = (phase: LogEntry["phase"]) =>
-  sql<number>`coalesce(sum(${logEntries.minutes}) filter (where ${logEntries.phase} = ${phase}), 0)`.mapWith(
-    Number,
-  );
+  sql<number>`coalesce(sum(${logEntries.minutes}) filter (where ${logEntries.phase} = ${phase}), 0)
+    + ${hackatimeMinutesSql(projects.id, phase)}`.mapWith(Number);
 
-/** The user's aircraft, most recently touched first, with logged minutes per phase. */
+/** The user's aircraft, most recently touched first, with journal and Hackatime minutes per phase. */
 export async function listProjectsForUser(userId: string): Promise<ProjectSummary[]> {
   const db = await getDb();
   const rows = await db
@@ -207,7 +213,10 @@ export async function listEntries(projectId: string): Promise<EntryWithLapses[]>
   for (const { lapse: { entryId, ...lapse } } of lapses) {
     byEntry.set(entryId, [...(byEntry.get(entryId) ?? []), lapse]);
   }
-  return entries.map((e) => ({ ...e, lapses: byEntry.get(e.id) ?? [] }));
+  return entries.map((e) => ({
+    ...e,
+    lapses: byEntry.get(e.id) ?? [],
+  }));
 }
 
 /**
@@ -229,8 +238,9 @@ export const getProject = cache(async (idOrLegacyId: string): Promise<ProjectDet
   if (!head) return null;
   const { id } = head.project;
 
-  const [entryRows, submissionRows, reviewRows] = await Promise.all([
+  const [entryRows, hackatime, submissionRows, reviewRows] = await Promise.all([
     listEntries(id),
+    listHackatime(id),
     db
       .select()
       .from(submissions)
@@ -247,6 +257,15 @@ export const getProject = cache(async (idOrLegacyId: string): Promise<ProjectDet
     project: head.project,
     owner: head.owner,
     entries: entryRows,
+    hackatime: hackatime.map((row) => ({
+      name: row.name,
+      seconds: row.designSeconds + row.buildSeconds,
+      removable: canUnlink(row, head.project.status),
+    })),
+    hackatimeMinutes: {
+      design: hackatimeMinutes(hackatimeIn(hackatime, "design")),
+      build: hackatimeMinutes(hackatimeIn(hackatime, "build")),
+    },
     submissions: submissionRows,
     reviews: reviewRows,
   };
@@ -293,7 +312,7 @@ const LAPSE_LINK = String.raw`(?:https?:\/\/)?(?:[\w-]+\.)*lapse[\w-]*\.hackclub
 const MARKDOWN_LAPSE_LINK = new RegExp(String.raw`\[([^\]]*)\]\(\s*<?${LAPSE_LINK}[^)]*\)`, "gi");
 const BARE_LAPSE_LINK = new RegExp(LAPSE_LINK, "gi");
 
-/** Entries with their Lapses taken out, including links pasted into the notes. */
+/** Entries with their Lapses taken out, including Lapse links pasted into the notes. */
 export function withoutLapses(entries: EntryWithLapses[]): EntryWithLapses[] {
   return entries.map((e) => ({
     ...e,
@@ -355,11 +374,20 @@ export function reviewableEntries<E extends Pick<LogEntry, "phase" | "createdAt"
   return entries.filter((e) => e.phase === phase && e.createdAt < submission.createdAt);
 }
 
+/** Those entries plus the linked Hackatime time, which stops moving once it's submitted. */
 export function reviewableMinutes(
   entries: Pick<LogEntry, "phase" | "minutes" | "createdAt">[],
+  hackatime: HackatimeRow[],
   submission: Pick<Submission, "kind" | "createdAt">,
 ): number {
-  return reviewableEntries(entries, submission).reduce((sum, e) => sum + e.minutes, 0);
+  return (
+    reviewableEntries(entries, submission).reduce((sum, e) => sum + e.minutes, 0) +
+    hackatimeMinutes(reviewableHackatime(hackatime, submission))
+  );
+}
+
+export function reviewableHackatime(rows: HackatimeRow[], submission: Pick<Submission, "kind">): HackatimeTime[] {
+  return hackatimeIn(rows, submission.kind === "design" ? "design" : "build");
 }
 
 /** Hours a review settled on (the reviewer's override wins). */

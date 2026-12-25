@@ -5,10 +5,12 @@ import { redirect } from "next/navigation";
 import { and, eq, exists, inArray, notExists, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, type Db } from "@/lib/db";
-import { aircraftCategory, logEntries, logEntryLapses, projects, submissions } from "@/lib/db/schema";
+import { aircraftCategory, logEntries, logEntryLapses, projectHackatime, projects, submissions } from "@/lib/db/schema";
 import { requireUser } from "@/lib/auth/session";
 import { logAudit } from "@/lib/audit";
 import { parseRepoUrl, repoWebUrl } from "@/lib/github";
+import { canUnlink, listHackatime, measureLink, myHackatimeProjects, refreshHackatime } from "@/lib/hackatime";
+import { MAX_HACKATIME_LINKS } from "@/lib/hackatime-time";
 import { myLapses } from "@/lib/lapse";
 import { MAX_LAPSES, lapseMinutes, type LapseInfo } from "@/lib/lapse-time";
 import { canDeleteEntry, canEdit, canEditEntry } from "@/lib/projects";
@@ -28,6 +30,7 @@ import {
   type CreateProjectState,
   type FieldErrors,
   type LogEntryState,
+  type RenameState,
   type RepoUrlState,
 } from "./form-state";
 
@@ -153,6 +156,33 @@ export async function updateProject(
     return true;
   });
   if (!saved) return { error: "You can't edit the details of this aircraft right now." };
+  revalidatePath(`/projects/${projectId}`);
+  revalidatePath("/hangar");
+  return { saved: true };
+}
+
+/** Just the name, which can change for longer than the other details: any time it isn't in review or closed. */
+export async function renameProject(
+  projectId: string,
+  _prev: RenameState,
+  formData: FormData,
+): Promise<RenameState> {
+  const user = await requireUser();
+  const parsed = projectInput.shape.title.safeParse(str(formData, "title"));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const title = parsed.data;
+
+  const db = await getDb();
+  const saved = await db.transaction(async (tx) => {
+    const [project] = await tx.select().from(projects).where(eq(projects.id, projectId)).for("update");
+    if (!project || !canEdit(user, project) || isInReview(project.status)) return false;
+    if (project.title !== title) {
+      await tx.update(projects).set({ title }).where(eq(projects.id, projectId));
+      await logAudit(user.id, "project.rename", "project", projectId, { from: project.title, to: title }, tx);
+    }
+    return true;
+  });
+  if (!saved) return { error: "You can't rename this aircraft right now." };
   revalidatePath(`/projects/${projectId}`);
   revalidatePath("/hangar");
   return { saved: true };
@@ -294,8 +324,9 @@ async function saveLapses(tx: Pick<Db, "select" | "insert" | "delete">, entryId:
   if (saved.length !== ids.length) throw new LapseUsedError();
 }
 
-/** `tracked` is the minutes from Lapses. The form's time is on top of that. */
-function validateLogEntry(formData: FormData, tracked: number) {
+/** The form's time is on top of what's on these Lapses. */
+function validateLogEntry(formData: FormData, lapses: LapseInfo[]) {
+  const tracked = lapseMinutes(lapses);
   const fieldErrors: FieldErrors = {};
 
   const hours = Number(str(formData, "hours") || "0");
@@ -331,7 +362,8 @@ function validateLogEntry(formData: FormData, tracked: number) {
         .filter(Boolean),
     ),
   ];
-  if (urls.length < MIN_PHOTOS) {
+  // A Lapse already shows the work, so it can stand in for a photo.
+  if (urls.length < MIN_PHOTOS && lapses.length === 0) {
     fieldErrors.photos = "Add at least one photo.";
   } else if (urls.length > MAX_PHOTOS) {
     fieldErrors.photos = `That's too many photos. ${MAX_PHOTOS} per entry, max.`;
@@ -359,7 +391,7 @@ export async function addLogEntry(
 
   const { lapses, error: lapseError } = await pickedLapses(user.id, formData);
   if (lapseError) return fail({ fieldErrors: { lapses: lapseError } });
-  const { fieldErrors, minutes, body, photos } = validateLogEntry(formData, lapseMinutes(lapses));
+  const { fieldErrors, minutes, body, photos } = validateLogEntry(formData, lapses);
   if (Object.keys(fieldErrors).length) return fail({ fieldErrors });
 
   const phase = logPhaseFor(project.status);
@@ -413,7 +445,7 @@ export async function updateLogEntry(
     .where(and(eq(logEntries.id, entryId), eq(logEntries.authorId, user.id)));
   const { lapses, error: lapseError } = await pickedLapses(user.id, formData, attached);
   if (lapseError) return { fieldErrors: { lapses: lapseError } };
-  const { fieldErrors, minutes, body, photos } = validateLogEntry(formData, lapseMinutes(lapses));
+  const { fieldErrors, minutes, body, photos } = validateLogEntry(formData, lapses);
   if (Object.keys(fieldErrors).length) return { fieldErrors };
 
   const save = () => db.transaction(async (tx) => {
@@ -497,4 +529,91 @@ export async function deleteLogEntry(formData: FormData): Promise<void> {
   });
   revalidatePath(`/projects/${row.project.id}`);
   revalidatePath("/hangar");
+}
+
+const HACKATIME_DISCONNECTED = "Hackatime got disconnected. Reload the page and connect it again.";
+
+/** Links a Hackatime project to the user's aircraft, so all of its time counts. */
+export async function linkHackatime(projectId: string, name: string): Promise<{ error?: string }> {
+  const user = await requireUser();
+  const db = await getDb();
+  const [project] = await db
+    .select()
+    .from(projects)
+    .where(and(eq(projects.id, String(projectId)), eq(projects.ownerId, user.id)))
+    .limit(1);
+  const locked = { error: "You can't link Hackatime to this aircraft right now." };
+  if (!project || !OPEN_STATUSES[logPhaseFor(project.status)].includes(project.status)) return locked;
+
+  let link: Awaited<ReturnType<typeof measureLink>>;
+  try {
+    const names = await myHackatimeProjects(user.id);
+    if (!names) return { error: HACKATIME_DISCONNECTED };
+    if (!names.includes(name)) return { error: "That project isn't on your Hackatime anymore." };
+    link = await measureLink(user.id, name, project.status);
+  } catch (err) {
+    console.error("[hackatime] couldn't link", err);
+    return { error: "Couldn't reach Hackatime. Give it another try." };
+  }
+  if (!link) return { error: HACKATIME_DISCONNECTED };
+
+  const row = { ...link, projectId: project.id };
+  const problem = await db.transaction(async (tx) => {
+    // Holds the project still, so it can't go to a reviewer halfway through.
+    const [now] = await tx.select({ status: projects.status }).from(projects).where(eq(projects.id, project.id)).for("update");
+    if (now?.status !== project.status) return locked.error;
+    const linked = await tx
+      .select({ name: projectHackatime.name })
+      .from(projectHackatime)
+      .where(eq(projectHackatime.projectId, project.id));
+    if (linked.length >= MAX_HACKATIME_LINKS) return `${MAX_HACKATIME_LINKS} Hackatime projects per aircraft, max.`;
+    const added = await tx.insert(projectHackatime).values(row).onConflictDoNothing().returning({ name: projectHackatime.name });
+    if (added.length === 0) return "That Hackatime project is already linked to an aircraft.";
+    await logAudit(user.id, "hackatime.link", "project", project.id, { name }, tx);
+  });
+  if (problem) return { error: problem };
+  revalidatePath(`/projects/${project.id}`);
+  revalidatePath("/hangar");
+  return {};
+}
+
+export async function unlinkHackatime(projectId: string, name: string): Promise<{ error?: string }> {
+  const user = await requireUser();
+  const db = await getDb();
+  const removed = await db.transaction(async (tx) => {
+    const [project] = await tx
+      .select({ id: projects.id, status: projects.status })
+      .from(projects)
+      .where(and(eq(projects.id, String(projectId)), eq(projects.ownerId, user.id)))
+      .for("update");
+    if (!project) return false;
+    const mine = and(eq(projectHackatime.projectId, project.id), eq(projectHackatime.name, String(name)));
+    const [row] = await tx.select().from(projectHackatime).where(mine).limit(1);
+    if (!row || !canUnlink(row, project.status)) return false;
+    await tx.delete(projectHackatime).where(mine);
+    await logAudit(user.id, "hackatime.unlink", "project", project.id, { name: row.name }, tx);
+    return true;
+  });
+  if (!removed) return { error: "You can't unlink that right now." };
+  revalidatePath(`/projects/${projectId}`);
+  revalidatePath("/hangar");
+  return {};
+}
+
+const HACKATIME_FRESH_SECONDS = 120;
+
+/** Brings the linked time up to date. The project page calls it once it's open. */
+export async function refreshHackatimeTime(projectId: string): Promise<void> {
+  const user = await requireUser();
+  const db = await getDb();
+  const [project] = await db
+    .select()
+    .from(projects)
+    .where(and(eq(projects.id, String(projectId)), eq(projects.ownerId, user.id)))
+    .limit(1);
+  if (!project) return;
+  if (await refreshHackatime(project, await listHackatime(project.id), HACKATIME_FRESH_SECONDS)) {
+    revalidatePath(`/projects/${project.id}`);
+    revalidatePath("/hangar");
+  }
 }

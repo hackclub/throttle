@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea, describedBy } from "@/components/ui/Field";
 import { Fuel } from "@/components/ui/Fuel";
 import { cx } from "@/components/ui/cx";
-import { fullHoursWarning, sameHours, vagueWarning } from "@/lib/justification";
+import { aiWarning, fullHoursWarning, maxHoursWithAi, sameHours, vagueWarning } from "@/lib/justification";
 import {
   FUEL_PER_HOUR,
   TIERS,
@@ -75,7 +75,7 @@ type Props = {
   kind: "design" | "flight";
   hoursSubmitted: number;
   /** What Airtable gets on its own: the journal link and how much is in it. */
-  journal: { url: string; summary: string; lapseHours: number };
+  journal: { url: string; summary: string; lapseHours: number; hackatimeHours: number; aiHours: number };
   projectTier: Tier;
   /** Design only: what the maker says it costs. Missing on older submissions. */
   costCents?: number;
@@ -177,8 +177,10 @@ export function DecisionPanel({
   const payout: Payout = { kind, hours, tier, costCents, unusedHours };
   const line = payoutLine(payout);
   const hoursChanged = !sameHours(hours, hoursSubmitted);
+  const aiProblem = aiWarning(hoursSubmitted, hours, journal.aiHours);
+  const mostHours = maxHoursWithAi(hoursSubmitted, journal.aiHours);
   const warnings = [
-    fullHoursWarning(hoursSubmitted, hours, journal.lapseHours),
+    fullHoursWarning(hoursSubmitted, hours, journal.lapseHours + journal.hackatimeHours),
     vagueWarning(`${justification}\n${hoursChanged ? hoursChangeReason : ""}`),
   ].filter((w) => w !== null);
 
@@ -227,7 +229,7 @@ export function DecisionPanel({
   useImperativeHandle(ref, () => ({
     trigger(result) {
       if (pending || !validate(result)) return;
-      const note = result === "approved" ? [line, ...warnings].join("\n\n") : `${line} (not paid on ${VERB[result].toLowerCase()})`;
+      const note = result === "approved" ? [line, ...(aiProblem ? [aiProblem] : []), ...warnings].join("\n\n") : `${line} (not paid on ${VERB[result].toLowerCase()})`;
       if (!window.confirm(`${VERB[result]} this submission?\n\n${note}`)) return;
       submit(result);
     },
@@ -273,6 +275,26 @@ export function DecisionPanel({
         </Field>
       </div>
 
+      {aiProblem && (
+        <div className="space-y-2 rounded-lg border border-hc-yellow bg-hc-yellow/15 px-3 py-2.5 text-sm text-hc-dark">
+          <p>{aiProblem}</p>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setOverride(String(mostHours));
+              setHoursChangeReason(
+                (reason) =>
+                  reason ||
+                  `${formatHoursExact(journal.aiHours)} of the time on Hackatime was AI coding, and only a third of that is counted.`,
+              );
+            }}
+          >
+            Use {formatHoursExact(mostHours)}
+          </Button>
+        </div>
+      )}
+
       {/* The tier sets the grant. Fuel is the same for every tier. */}
       {kind === "design" && (
         <Field label="Tier (override)" htmlFor="tier" error={fe.tier}>
@@ -317,6 +339,8 @@ export function DecisionPanel({
         <p className="text-hc-dark/80">
           {formatHoursExact(hoursSubmitted)} claimed, {formatHoursExact(hours)} approved
           {journal.lapseHours > 0 && `, ${formatHoursExact(journal.lapseHours)} on Lapse`}
+          {journal.hackatimeHours > 0 && `, ${formatHoursExact(journal.hackatimeHours)} on Hackatime`}
+          {journal.aiHours > 0 && ` (${formatHoursExact(journal.aiHours)} of it AI coding)`}
         </p>
         <a
           href={journal.url}

@@ -55,10 +55,10 @@ async function DesignSubmit({ searchParams }: Props) {
   if (!own || !SUBMIT_FROM.design.includes(own.project.status)) {
     redirect(`/projects/${projectId}`);
   }
-  const { project, entries } = own;
+  const { project, entries, hackatime } = own;
 
   await connection();
-  const checks = designChecks(project, entries);
+  const checks = designChecks(project, entries, hackatime);
   const [idv, details] = await Promise.all([refreshIdv(user), detailsStatus(user)]);
   const tier = toTier(project.tier);
   const hours = minutesToHours(checks.minutes);

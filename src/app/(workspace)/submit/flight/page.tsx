@@ -55,10 +55,10 @@ async function FlightSubmit({ searchParams }: Props) {
   if (!own || !SUBMIT_FROM.flight.includes(own.project.status)) {
     redirect(`/projects/${projectId}`);
   }
-  const { project, entries } = own;
+  const { project, entries, hackatime } = own;
 
   const [idv, details] = await Promise.all([refreshIdv(user), detailsStatus(user)]);
-  const checks = flightChecks(project, entries);
+  const checks = flightChecks(project, entries, hackatime);
   const hours = minutesToHours(checks.minutes);
   const unused = (await latestApprovedReview(project.id, "design"))?.unusedHours ?? 0;
 

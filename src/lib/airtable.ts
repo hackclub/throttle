@@ -20,7 +20,8 @@ import { parseRepoUrl, repoWebUrl } from "@/lib/github";
 import { fetchDetails, type HackClubDetails } from "@/lib/hca-details";
 import { airtableFields, journalFacts, type AirtableField } from "@/lib/justification";
 import type { EntryWithLapses } from "@/lib/lapse-time";
-import { reviewableEntries, reviewedHours } from "@/lib/projects";
+import type { HackatimeRow } from "@/lib/hackatime";
+import { reviewableEntries, reviewableHackatime, reviewedHours } from "@/lib/projects";
 import { getReviewDetail, type HistoryReview } from "@/lib/reviews";
 
 // Approved reviews become rows in the "YSWS Project Submission" table: one for the
@@ -135,14 +136,14 @@ async function createRow(fields: Fields): Promise<string> {
  */
 export function reviewFields(
   review: HistoryReview,
-  { reviews, entries }: { reviews: HistoryReview[]; entries: EntryWithLapses[] },
+  { reviews, entries, hackatime }: { reviews: HistoryReview[]; entries: EntryWithLapses[]; hackatime: HackatimeRow[] },
 ): AirtableField[] | null {
   if (review.result !== "approved") return null;
   const claimed = reviewableEntries(entries, { kind: review.kind, createdAt: review.submittedAt });
   const design = reviews.find((r) => r.kind === "design" && r.result === "approved");
   return airtableFields(
     review,
-    journalFacts(claimed, `${appUrl()}/projects/${review.projectId}`),
+    journalFacts(claimed, reviewableHackatime(hackatime, review), `${appUrl()}/projects/${review.projectId}`),
     design ? { hours: reviewedHours(design), approvedAt: design.createdAt } : null,
     `${appUrl()}/admin/reviews/${review.submissionId}`,
   );
@@ -171,7 +172,7 @@ function legalName(details: HackClubDetails, user: Pick<User, "name">) {
 async function buildRow(submissionId: string, reviewId: string): Promise<Fields> {
   const detail = await getReviewDetail(submissionId, false);
   const review = detail?.history.find((r) => r.id === reviewId);
-  const fromReview = detail && review && reviewFields(review, { reviews: detail.history, entries: detail.entries });
+  const fromReview = detail && review && reviewFields(review, { ...detail, reviews: detail.history });
   if (!detail || !fromReview) throw new AirtableProblem("Only approved reviews go to Airtable.");
   const { project, submission } = detail;
 

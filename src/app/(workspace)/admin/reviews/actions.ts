@@ -19,6 +19,7 @@ import {
   type Project,
 } from "@/lib/db/schema";
 import { sameHours } from "@/lib/justification";
+import { listHackatime } from "@/lib/hackatime";
 import { latestApprovedReview, reviewableMinutes } from "@/lib/projects";
 import { CLAIM_MINUTES, nextPendingId } from "@/lib/reviews";
 import { notifyGrantSent, notifyReviewed } from "@/lib/slack-notify";
@@ -99,7 +100,7 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
     .select({ phase: logEntries.phase, minutes: logEntries.minutes, createdAt: logEntries.createdAt })
     .from(logEntries)
     .where(eq(logEntries.projectId, project.id));
-  const hoursSubmitted = minutesToHours(reviewableMinutes(entries, submission));
+  const hoursSubmitted = minutesToHours(reviewableMinutes(entries, await listHackatime(project.id), submission));
 
   const rawOverride = str(formData, "hoursOverride").trim();
   let hoursOverride: number | null = null;

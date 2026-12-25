@@ -9,6 +9,8 @@ export type CreateProjectState = {
   fieldErrors?: FieldErrors;
 };
 
+export type RenameState = { error?: string; saved?: boolean };
+
 export type RepoUrlState = {
   error?: string;
   /** Set once a save goes through: the stored link, or null if it was cleared. */

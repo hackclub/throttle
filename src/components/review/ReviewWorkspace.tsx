@@ -50,7 +50,7 @@ type Props = {
   /** Null while pending; otherwise the panel shows this instead of the form. */
   decidedNote: ReactNode | null;
   hoursSubmitted: number;
-  journal: { url: string; summary: string; lapseHours: number };
+  journal: { url: string; summary: string; lapseHours: number; hackatimeHours: number; aiHours: number };
   projectTier: Tier;
   /** Design only: what the maker says it costs. Missing on older submissions. */
   costCents?: number;
