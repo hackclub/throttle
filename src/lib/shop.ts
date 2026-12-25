@@ -3,8 +3,8 @@
 //
 // Fuel price = (what it sells for now + shipping) × 2.2222, to the nearest 5.
 // Grants are at face value. That keeps an hour of fuel worth $4.50 of prize
-// whatever someone picks. PC parts cost a bit more on purpose ($4 an hour), and
-// things that cost us nothing are priced by hand.
+// whatever someone picks. PC parts ($4 an hour) and AI ($3.33) cost more on
+// purpose, and things that cost us nothing are priced by hand.
 
 export type ShopPicture =
   /** A photo on white, from the product's maker or shop. */
@@ -62,6 +62,8 @@ export const GRANT_MAX = 1000;
 const GRANT_RATE = 45;
 const PC_GRANT_STEP = 10;
 const PC_GRANT_RATE = 40;
+/** 15 fuel for every $5. */
+const AI_GRANT_RATE = 100 / 3;
 
 /** To the nearest fuel. */
 const grantFuel = (dollars: number, rate = GRANT_RATE) => Math.round((dollars * 100) / rate);
@@ -236,6 +238,7 @@ export const SHOP: ShopSection[] = [
         grant: GRANT_STEP,
         fuel: grantFuel(GRANT_STEP),
         picture: { kind: "art", src: "/art/build-and-fly.png" },
+        wide: true,
       },
       {
         id: "pc-grant",
@@ -250,6 +253,19 @@ export const SHOP: ShopSection[] = [
           kind: "photo",
           src: "https://storage-asset.msi.com/global/picture/product/product_1736159752ecbe58fc0b17cab0844af3fc70a5b3f8.webp",
         },
+        wide: true,
+      },
+      {
+        id: "ai-grant",
+        digital: true,
+        name: "AI grant",
+        blurb: "for Claude Pro, ChatGPT Plus or any other AI subscription, you can stack it $5 at a time",
+        note: "goes on your grant card",
+        grant: GRANT_STEP,
+        grantRate: AI_GRANT_RATE,
+        fuel: grantFuel(GRANT_STEP, AI_GRANT_RATE),
+        picture: { kind: "art", src: "/art/ai-logo-fan.webp" },
+        wide: true,
       },
       {
         id: "solder-practice",
@@ -566,7 +582,6 @@ export const SHOP: ShopSection[] = [
           src: "https://cdn.shopify.com/s/files/1/1778/6615/files/2_c5a03a80-8b0d-4d31-bb76-0393be2c3796.jpg",
           brighten: true,
         },
-        wide: true,
       },
       {
         id: "dji-neo",
@@ -636,6 +651,13 @@ export const SHOP: ShopSection[] = [
         blurb: "you get the drone, goggles and controller, but with 1080p video",
         fuel: 735,
         picture: shopify("1778/6615/files/Aquila16_HD_FPV_Kit_front_view.jpg"),
+      },
+      {
+        id: "osmo-pocket-3",
+        name: "DJI Osmo Pocket 3",
+        blurb: "a tiny camera on a gimbal, so you can film your flights from the ground",
+        fuel: 975,
+        picture: dji("35d158a1f3d1a3a48ec4cf2220cfc426"),
       },
       {
         id: "avata-2",
@@ -723,6 +745,15 @@ export const SHOP: ShopSection[] = [
         blurb: "if you buy this we finally have a Throttle jet",
         fuel: 176_000_000,
         picture: meme("private-jet"),
+      },
+      {
+        id: "nuclear-reactor",
+        ask: "Where should we put it?",
+        name: "A nuclear reactor",
+        blurb: "charges all your LiPos at once, please dont lick the glowing part",
+        fuel: 38_900_000_000,
+        picture: meme("reactor"),
+        wide: true,
       },
     ],
   },

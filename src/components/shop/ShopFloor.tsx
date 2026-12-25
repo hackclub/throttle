@@ -30,6 +30,8 @@ const LAYOUT: Record<string, Layout> = {
   },
   "oversized-baggage": {
     grid: "sm:grid-cols-2 lg:grid-cols-3",
+    // A whole row, so the last item doesn't leave a gap.
+    wide: { shape: "wide-sm", span: "sm:col-span-full", sizes: "(min-width: 640px) 640px, 90vw" },
     sizes: "(min-width: 1024px) 350px, (min-width: 640px) 45vw, 90vw",
   },
 };
