@@ -54,9 +54,8 @@ export function detailsEditHref(projectId: string): string {
 }
 
 /** Where the maker adds or changes the repo link (the project page opens the form). */
-export function repoEditHref(projectId: string, tab?: string): string {
-  const tabParam = tab ? `tab=${tab}&` : "";
-  return `/projects/${projectId}?${tabParam}edit=repo#repo`;
+export function repoEditHref(projectId: string): string {
+  return `/projects/${projectId}?edit=repo#repo`;
 }
 
 export type DesignChecks = {

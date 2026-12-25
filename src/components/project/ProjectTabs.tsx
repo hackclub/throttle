@@ -3,28 +3,21 @@ import { cx } from "@/components/ui/cx";
 
 export const TABS = [
   { key: "log", label: "Flight log" },
-  { key: "bom", label: "BOM" },
   { key: "submissions", label: "Submissions" },
 ] as const;
 
 export type TabKey = (typeof TABS)[number]["key"];
 
-/** Submissions hold review feedback, so visitors don't get that tab. */
-const tabsFor = (isPublic: boolean) => TABS.filter((t) => !isPublic || t.key !== "submissions");
-
+/** Submissions hold review feedback, so visitors only ever get the flight log. */
 export function parseTab(value: string | string[] | undefined, isPublic: boolean): TabKey {
   const v = Array.isArray(value) ? value[0] : value;
-  return tabsFor(isPublic).find((t) => t.key === v)?.key ?? "log";
+  return (!isPublic && TABS.find((t) => t.key === v)?.key) || "log";
 }
 
-export function ProjectTabs({ projectId, active, isPublic }: {
-  projectId: string;
-  active: TabKey;
-  isPublic: boolean;
-}) {
+export function ProjectTabs({ projectId, active }: { projectId: string; active: TabKey }) {
   return (
     <nav aria-label="Project sections" className="flex gap-6 overflow-x-auto border-b border-line">
-      {tabsFor(isPublic).map((t) => {
+      {TABS.map((t) => {
         const current = t.key === active;
         return (
           <Link

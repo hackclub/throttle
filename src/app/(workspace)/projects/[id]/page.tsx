@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { BomPanel, BomSkeleton } from "@/components/project/BomPanel";
 import { DeleteProjectControl } from "@/components/project/DeleteProjectControl";
 import { NewProjectForm } from "@/components/project/NewProjectForm";
 import { FlightLogComposer } from "@/components/project/FlightLogComposer";
@@ -20,7 +19,6 @@ import { StatusPill, TierPill } from "@/components/ui/Pill";
 import { getCurrentUser } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
 import { profileHref } from "@/lib/profiles";
-import { repoEditHref } from "@/lib/submissions";
 import { lapseStatus } from "@/lib/lapse";
 import {
   canDeleteEntry,
@@ -67,7 +65,7 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
 }
 
 // Anyone can open this page, signed in or not. Visitors get the aircraft, its
-// journal and its BOM. Workspace() decides what else is shown and to whom.
+// journal. Workspace() decides what else is shown and to whom.
 export default function ProjectPage({ params, searchParams }: Props) {
   return (
     <div className="logbook">
@@ -267,7 +265,11 @@ async function Workspace({ params, searchParams }: Props) {
         </aside>}
 
         <div className="min-w-0 space-y-5 lg:col-span-2 lg:col-start-1 lg:row-start-1">
-          <ProjectTabs projectId={project.id} active={tab} isPublic={isPublic} />
+          {isPublic ? (
+            <h2 className="border-b border-line pb-2.5 font-mono text-sm">Flight log</h2>
+          ) : (
+            <ProjectTabs projectId={project.id} active={tab} />
+          )}
 
           {tab === "log" && (
             <>
@@ -287,15 +289,6 @@ async function Workspace({ params, searchParams }: Props) {
                 <FlightLogFeed entries={entries} deletable={deletable} lapse={lapse} />
               )}
             </>
-          )}
-
-          {tab === "bom" && (
-            <Suspense fallback={<BomSkeleton />}>
-              <BomPanel
-                repoUrl={project.repoUrl}
-                editRepoHref={repoEditable ? repoEditHref(project.id, "bom") : null}
-              />
-            </Suspense>
           )}
 
           {tab === "submissions" && (

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { BomPanel, BomSkeleton } from "@/components/project/BomPanel";
 import { ClaimOnOpen } from "@/components/review/ClaimOnOpen";
 import { AboutProject, HistoryPanel, JournalPanel, SubmissionPanel } from "@/components/review/ReviewPanels";
 import { ReviewWorkspace } from "@/components/review/ReviewWorkspace";
@@ -97,11 +96,6 @@ async function Review({ params }: Props) {
         about={<AboutProject project={project} />}
         panels={{
           journal: <JournalPanel entries={phaseEntries} />,
-          bom: (
-            <Suspense fallback={<BomSkeleton />}>
-              <BomPanel repoUrl={project.repoUrl} />
-            </Suspense>
-          ),
           submission: <SubmissionPanel submission={submission} />,
           history: (
             <HistoryPanel

@@ -11,7 +11,6 @@ import { DecisionPanel, type DecisionHandle } from "./DecisionPanel";
 
 const TABS = [
   { key: "journal", label: "Journal" },
-  { key: "bom", label: "BOM" },
   { key: "submission", label: "Submission" },
   { key: "history", label: "History" },
 ] as const;
@@ -23,7 +22,7 @@ const SHORTCUTS: [string, string][] = [
   ["R", "Return"],
   ["X", "Reject"],
   ["S", "Skip to next"],
-  ["1-4", "Switch tab"],
+  ["1-3", "Switch tab"],
   ["g f", "Focus feedback"],
   ["g j", "Focus justification"],
   ["o r", "Open repo"],
@@ -148,7 +147,6 @@ export function ReviewWorkspace(props: Props) {
         case "1":
         case "2":
         case "3":
-        case "4":
           e.preventDefault();
           setTab(TABS[Number(key) - 1].key);
           return;
