@@ -13,7 +13,7 @@ import {
   monoLabel,
   panel,
 } from "@/components/admin/AdminUI";
-import { CopyButton, PendingOrderActions, UndoFulfilled } from "@/components/admin/OrderActions";
+import { CopyButton, DeleteOrder, PendingOrderActions, UndoFulfilled } from "@/components/admin/OrderActions";
 import { ItemPicture } from "@/components/shop/ItemPicture";
 import { OrderStatus } from "@/components/shop/OrderStatus";
 import { Fuel } from "@/components/ui/Fuel";
@@ -153,7 +153,10 @@ function OrderCard({ order }: { order: AdminOrder }) {
               </p>
               {order.staffNote && <p className="whitespace-pre-line">{order.staffNote}</p>}
             </div>
-            {order.status === "fulfilled" && <UndoFulfilled orderId={order.id} />}
+            <div className="flex flex-wrap items-center gap-2">
+              {order.status === "fulfilled" && <UndoFulfilled orderId={order.id} />}
+              <DeleteOrder orderId={order.id} refund={order.status === "fulfilled" ? order.fuel : 0} />
+            </div>
           </div>
         )}
       </div>

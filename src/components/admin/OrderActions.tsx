@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import {
   cancelAndRefund,
   markFulfilled,
+  removeOrder,
   undoFulfilled,
 } from "@/app/(workspace)/admin/fulfilment/actions";
 import { Button } from "@/components/ui/Button";
@@ -60,6 +61,29 @@ export function UndoFulfilled({ orderId }: { orderId: string }) {
     <form action={undoFulfilled}>
       <input type="hidden" name="orderId" value={orderId} />
       <Submit variant="secondary">Undo</Submit>
+    </form>
+  );
+}
+
+/** For test orders. Asks once more, because it can't be undone. */
+export function DeleteOrder({ orderId, refund }: { orderId: string; refund: number }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) {
+    return (
+      <Button variant="ghost" size="sm" onClick={() => setAsking(true)}>
+        Delete
+      </Button>
+    );
+  }
+  return (
+    <form action={removeOrder} className="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="orderId" value={orderId} />
+      <Submit>
+        {refund > 0 ? `Delete for good and refund ${refund.toLocaleString("en-US")} fuel` : "Delete for good"}
+      </Submit>
+      <Button variant="ghost" size="sm" onClick={() => setAsking(false)}>
+        Keep it
+      </Button>
     </form>
   );
 }

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, isNotNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { ShippingAddress } from "@/app/(workspace)/shop/form-state";
 import { openAddress, sealAddress } from "@/lib/address";
@@ -131,6 +131,30 @@ export async function cancelOrder(
       .set({ fuel: sql`${users.fuel} + ${order.fuel}` })
       .where(eq(users.id, order.userId));
     await logAudit(actorId, "order.cancelled", "order", orderId, { item: order.itemName, refund: order.fuel }, tx);
+    return true;
+  });
+}
+
+/**
+ * Removes an order that shouldn't have existed, like a test, and gives its fuel
+ * back unless cancelling already did. A pending one has to be cancelled first.
+ */
+export async function deleteOrder(orderId: string, adminId: string): Promise<boolean> {
+  const db = await getDb();
+  return db.transaction(async (tx) => {
+    const [order] = await tx
+      .delete(shopOrders)
+      .where(and(eq(shopOrders.id, orderId), ne(shopOrders.status, "pending")))
+      .returning();
+    if (!order) return false;
+    const refund = order.status === "cancelled" ? 0 : order.fuel;
+    if (refund > 0) {
+      await tx
+        .update(users)
+        .set({ fuel: sql`${users.fuel} + ${refund}` })
+        .where(eq(users.id, order.userId));
+    }
+    await logAudit(adminId, "order.deleted", "order", orderId, { item: order.itemName, refund }, tx);
     return true;
   });
 }

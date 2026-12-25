@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { requireAdmin } from "@/lib/auth/session";
-import { cancelOrder, fulfilOrder, reopenOrder } from "@/lib/orders";
+import { cancelOrder, deleteOrder, fulfilOrder, reopenOrder } from "@/lib/orders";
 import { notifyOrderCancelled, notifyOrderFulfilled } from "@/lib/slack-notify";
 
 const MAX_NOTE_CHARS = 500;
@@ -34,5 +34,12 @@ export async function cancelAndRefund(formData: FormData): Promise<void> {
 export async function undoFulfilled(formData: FormData): Promise<void> {
   const admin = await requireAdmin();
   await reopenOrder(read(formData).orderId, admin.id);
+  revalidatePath("/", "layout");
+}
+
+/** Doesn't tell the maker, since it's for orders that were never real. */
+export async function removeOrder(formData: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  await deleteOrder(read(formData).orderId, admin.id);
   revalidatePath("/", "layout");
 }
