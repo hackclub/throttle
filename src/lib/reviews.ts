@@ -4,6 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { getDb } from "@/lib/db";
 import { displayNameSql } from "@/lib/db/names";
 import {
+  airtableRecords,
   auditLog,
   logEntries,
   projects,
@@ -209,6 +210,8 @@ export type HistoryReview = Review & {
   reviewerName: string | null;
   grantSent: boolean;
   submittedAt: Date;
+  /** Null when nobody has tried to send it to Airtable. */
+  airtable: { recordId: string | null; problem: string | null } | null;
 };
 
 export type AuditRow = {
@@ -265,10 +268,12 @@ export async function getReviewDetail(submissionId: string, includeAudit: boolea
         reviewerName: displayNameSql<string | null>(reviewer),
         grantSent,
         submittedAt: submissions.createdAt,
+        airtable: { recordId: airtableRecords.recordId, problem: airtableRecords.problem },
       })
       .from(reviews)
       .innerJoin(submissions, eq(reviews.submissionId, submissions.id))
       .leftJoin(reviewer, eq(reviews.reviewerId, reviewer.id))
+      .leftJoin(airtableRecords, eq(airtableRecords.reviewId, reviews.id))
       .where(eq(reviews.projectId, projectId))
       .orderBy(desc(reviews.createdAt)),
     !includeAudit ? null : db
@@ -305,6 +310,7 @@ export async function getReviewDetail(submissionId: string, includeAudit: boolea
       reviewerName: r.reviewerName,
       grantSent: r.grantSent === true,
       submittedAt: r.submittedAt,
+      airtable: r.airtable,
     })),
     audit,
   };

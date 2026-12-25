@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { sendAllToAirtable, sendToAirtable } from "@/lib/airtable";
 import { logAudit } from "@/lib/audit";
 import { requireAdmin, requireReviewer } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
@@ -262,5 +263,19 @@ export async function markGrantSent(formData: FormData): Promise<void> {
     grantCents: row.review.grantCents,
   });
   after(() => notifyGrantSent(reviewId));
+  revalidatePath("/admin", "layout");
+}
+
+/** Approving never sends anything to Airtable. An admin does, with this. */
+export async function sendReviewToAirtable(formData: FormData): Promise<void> {
+  const user = await requireAdmin();
+  await sendToAirtable(str(formData, "reviewId"), user.id);
+  revalidatePath("/admin", "layout");
+}
+
+/** Everything on the approved list that isn't in Airtable yet. */
+export async function sendAllReviewsToAirtable(): Promise<void> {
+  const user = await requireAdmin();
+  await sendAllToAirtable(user.id);
   revalidatePath("/admin", "layout");
 }

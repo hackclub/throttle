@@ -5,6 +5,7 @@ import { ClaimOnOpen } from "@/components/review/ClaimOnOpen";
 import { AboutProject, HistoryPanel, JournalPanel, SubmissionPanel } from "@/components/review/ReviewPanels";
 import { ReviewWorkspace } from "@/components/review/ReviewWorkspace";
 import { IdvPill, NewMemberPill, SubmissionPill } from "@/components/ui/Pill";
+import { airtableEnabled } from "@/lib/airtable";
 import { appUrl } from "@/lib/auth/hackclub";
 import { requireReviewer } from "@/lib/auth/session";
 import type { DesignSubmissionData } from "@/lib/db/schema";
@@ -101,7 +102,7 @@ async function Review({ params }: Props) {
             <HistoryPanel
               reviews={detail.history}
               entries={detail.entries}
-              journalUrl={journalUrl}
+              showAirtable={user.role === "admin" && airtableEnabled()}
               audit={detail.audit}
               ownerEmail={adminEmail}
             />

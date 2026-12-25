@@ -38,6 +38,8 @@ const addressSchema = z.object({
 const meSchema = z.object({
   identity: z.object({
     id: z.string(),
+    first_name: z.string().nullish(),
+    last_name: z.string().nullish(),
     birthday: z.string().nullish(),
     addresses: z.array(addressSchema).nullish(),
   }),
@@ -46,6 +48,8 @@ const meSchema = z.object({
 const claimsSchema = z.object({ birthdate: z.string().nullish() });
 
 export type HackClubDetails = {
+  /** Null when Hack Club didn't send both. */
+  name: { first: string; last: string } | null;
   /** YYYY-MM-DD */
   birthday: string;
   address: {
@@ -100,6 +104,10 @@ async function lookUp(hcaId: string | null, token: string): Promise<Lookup> {
   return {
     status: "shared",
     details: {
+      name:
+        identity.first_name && identity.last_name
+          ? { first: identity.first_name, last: identity.last_name }
+          : null,
       birthday,
       address: {
         line1: saved.line_1,

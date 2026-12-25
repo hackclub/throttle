@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Stat } from "@/components/ui/Stat";
 import { cx } from "@/components/ui/cx";
 import { getOverviewStats, listActivity, listOldestPending } from "@/lib/admin";
+import { countToSend } from "@/lib/airtable";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatDuration } from "@/lib/format";
 import { countOrdersToFulfil } from "@/lib/orders";
@@ -43,10 +44,11 @@ function OverviewSkeleton() {
 
 async function Overview() {
   await requireAdmin();
-  const [stats, pending, grants, orders, activity] = await Promise.all([
+  const [stats, pending, grants, toSend, orders, activity] = await Promise.all([
     getOverviewStats(),
     listOldestPending(5),
     listGrantsToSend(),
+    countToSend(),
     countOrdersToFulfil(),
     listActivity({ page: 1, pageSize: 15 }),
   ]);
@@ -107,6 +109,20 @@ async function Overview() {
           </ul>
         )}
         {grants.length > 0 && <GrantsToSend grants={grants} />}
+        {toSend > 0 && (
+          <Link
+            href="/admin/approved"
+            className={cx(
+              panel,
+              "flex items-center gap-4 px-5 py-3 text-sm font-medium transition-colors hover:bg-mist focus-visible:bg-mist focus-visible:outline-none",
+            )}
+          >
+            <span className="flex-1">
+              {toSend} approved {toSend === 1 ? "review" : "reviews"} to send to Airtable
+            </span>
+            <Icon name="chevron-right" className="shrink-0 text-hc-muted" />
+          </Link>
+        )}
         {orders > 0 && (
           <Link
             href="/admin/fulfilment"

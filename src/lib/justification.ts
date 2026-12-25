@@ -100,6 +100,8 @@ export function airtableFields(
   facts: JournalFacts,
   /** For a build: the design review that was approved before it. */
   design: { hours: number; approvedAt: Date } | null,
+  /** Only staff can open it. It's also how lib/airtable.ts finds a row it already made. */
+  reviewUrl: string,
 ): AirtableField[] {
   const claimed = review.hoursSubmitted;
   const approved = review.hoursOverride ?? claimed;
@@ -116,16 +118,21 @@ export function airtableFields(
   ];
 
   // Links go last on their line with nothing after them, so they stay clickable.
-  const extra = [`The journal for this project can be found here: ${facts.url}`];
+  const extra = [
+    `The journal for this project can be found here: ${facts.url}`,
+    `The review, which only Throttle staff can open: ${reviewUrl}`,
+  ];
+  let duplicate = "";
   if (review.kind === "flight" && design) {
     extra.unshift(
       `This is an update to a project previously submitted to Throttle. Its design was approved for ${formatHoursExact(design.hours)} on ${formatDate(design.approvedAt)}. This update is the finished build, and only the ${formatHoursExact(approved)} of new build work is counted here.`,
     );
+    duplicate = `The design and the finished build of an aircraft are submitted to Throttle separately, and both use the same repo. The design was approved for ${formatHoursExact(design.hours)} on ${formatDate(design.approvedAt)}. This is the build, and none of those hours are counted again.`;
   }
 
   return [
     { name: "Optional - Override Hours Spent", value: String(Math.round(approved * 100) / 100) },
-    { name: "Justification - Lapse Links", value: facts.lapseUrls.join(", ") },
+    { name: "Justification - Lapse Links, comma-separated", value: facts.lapseUrls.join(", ") },
     { name: "Justification - Specific Technical Features", value: review.technicalFeatures ?? "" },
     {
       name: "Justification - Deflation Justification",
@@ -135,5 +142,6 @@ export function airtableFields(
     },
     { name: "Justification - Alternate Tracking Method", value: tracking.join(" ").replace(" \n", "\n") },
     { name: "Justification - Additional Justification", value: extra.join("\n") },
+    { name: "Optional - Override Duplicate Justification", value: duplicate },
   ].filter((f) => f.value !== "");
 }

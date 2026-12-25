@@ -281,6 +281,23 @@ export const reviews = pgTable("reviews", {
   createdAt: createdAt(),
 });
 
+/**
+ * Where an approved review stands with Airtable. No row means nobody has tried to send it.
+ * See lib/airtable.ts.
+ */
+export const airtableRecords = pgTable("airtable_records", {
+  reviewId: text("review_id")
+    .primaryKey()
+    .references(() => reviews.id, { onDelete: "cascade" }),
+  // Airtable's id for the row. Null until it's there.
+  recordId: text("record_id"),
+  // Why the last try didn't work, for admins. Never holds personal details.
+  problem: text("problem"),
+  // Set while it's being sent, so two tries can't make two rows.
+  startedAt: timestamp("started_at", { withTimezone: true }),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+});
+
 export const orderStatus = pgEnum("order_status", ["pending", "fulfilled", "cancelled"]);
 
 export const orderNumber = pgSequence("order_number");

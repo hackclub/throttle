@@ -8,6 +8,7 @@ const ITEMS = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/stats", label: "Stats" },
   { href: "/admin/reviews", label: "Reviews" },
+  { href: "/admin/approved", label: "Approved" },
   { href: "/admin/grants", label: "Grants" },
   { href: "/admin/fulfilment", label: "Fulfilment" },
   { href: "/admin/projects", label: "Projects" },

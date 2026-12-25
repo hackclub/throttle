@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { markGrantSent } from "@/app/(workspace)/admin/reviews/actions";
 import { FlightLogFeed } from "@/components/project/FlightLogFeed";
 import { AirtableText } from "@/components/review/AirtableText";
+import { SendToAirtable } from "@/components/review/SendToAirtable";
 import { Fuel } from "@/components/ui/Fuel";
 import { Icon } from "@/components/ui/Icon";
 import { SubmissionPill } from "@/components/ui/Pill";
@@ -13,10 +14,10 @@ import type {
   Project,
   Submission,
 } from "@/lib/db/schema";
+import { airtableRecordUrl, reviewFields } from "@/lib/airtable";
 import { formatDate } from "@/lib/format";
-import { airtableFields, journalFacts } from "@/lib/justification";
 import { lapseMinutes, type EntryWithLapses } from "@/lib/lapse-time";
-import { reviewableEntries, reviewedHours, reviewedTier } from "@/lib/projects";
+import { reviewedHours, reviewedTier } from "@/lib/projects";
 import type { AuditRow, HistoryReview } from "@/lib/reviews";
 import {
   FUEL_PER_HOUR,
@@ -322,32 +323,45 @@ function auditMeta(meta: Record<string, unknown> | null): string {
     .join(" ");
 }
 
-/** Null unless the review was approved, since nothing else goes to Airtable. */
-function airtableText(
-  review: HistoryReview,
-  { reviews, entries, journalUrl }: { reviews: HistoryReview[]; entries: EntryWithLapses[]; journalUrl: string },
-) {
-  if (review.result !== "approved") return null;
-  const claimed = reviewableEntries(entries, { kind: review.kind, createdAt: review.submittedAt });
-  const design = reviews.find((r) => r.kind === "design" && r.result === "approved");
-  return airtableFields(
-    review,
-    journalFacts(claimed, journalUrl),
-    design ? { hours: reviewedHours(design), approvedAt: design.createdAt } : null,
+/** Whether an approved review is in Airtable, and a button to send it if not. */
+function AirtableStatus({ review }: { review: HistoryReview }) {
+  const recordId = review.airtable?.recordId;
+  if (recordId) {
+    return (
+      <p className="text-sm text-hc-dark/80">
+        In Airtable.{" "}
+        <a
+          href={airtableRecordUrl(recordId)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-hc-blue-dark hover:underline"
+        >
+          Open the row
+        </a>{" "}
+        to check it and tick &quot;Submit to Unified YSWS&quot;.
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-l-2 border-line border-l-hc-red px-3 py-2 text-sm">
+      <span className="min-w-0 flex-1 basis-56">Not in Airtable yet. {review.airtable?.problem}</span>
+      <SendToAirtable reviewId={review.id} />
+    </div>
   );
 }
 
 export function HistoryPanel({
   reviews,
   entries,
-  journalUrl,
+  showAirtable,
   audit,
   ownerEmail,
 }: {
   reviews: HistoryReview[];
   /** All of the project's entries. */
   entries: EntryWithLapses[];
-  journalUrl: string;
+  /** Admins only, once Airtable is connected. */
+  showAirtable: boolean;
   audit: AuditRow[] | null;
   ownerEmail?: string;
 }) {
@@ -361,7 +375,7 @@ export function HistoryPanel({
           <ol className={cx(panel, "divide-y divide-line")}>
             {reviews.map((r) => {
               const tier = reviewedTier(r);
-              const airtable = airtableText(r, { reviews, entries, journalUrl });
+              const airtable = reviewFields(r, { reviews, entries });
               const needsGrant = r.kind === "design" && r.result === "approved" && r.grantCents > 0;
               return (
                 <li key={r.id} className="space-y-3 px-5 py-4">
@@ -448,6 +462,7 @@ export function HistoryPanel({
                       <p className="text-sm whitespace-pre-line text-hc-dark">{r.feedback}</p>
                     </div>
                   )}
+                  {airtable && showAirtable && <AirtableStatus review={r} />}
                   {airtable && <AirtableText fields={airtable} missingFeatures={!r.technicalFeatures} />}
                 </li>
               );

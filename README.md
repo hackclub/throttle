@@ -86,6 +86,21 @@ Makers can connect [Lapse](https://lapse.hackclub.com) and attach timelapses to 
 
 Register an app at <https://lapse.hackclub.com/developer/apps> with the `timelapse:read` scope and the redirect URI `<APP_URL>/api/lapse/callback`, then set `LAPSE_CLIENT_ID` and `LAPSE_CLIENT_SECRET`. Without them the option is hidden. Changing the secret means makers have to connect again.
 
+## Airtable
+
+Approving a project doesn't send it anywhere. An admin sends it to the **YSWS Project Submission** table in Throttle's Airtable base with the button on **Admin → Approved**: one row for the design, and another for the build. Each row has the project, the approved hours and why, and the maker's legal name, birthday and address, which are read from Hack Club Auth at that moment and not stored here.
+
+The site never submits anything to Hack Club's Unified Database. Someone checks the row in Airtable and ticks **Automation - Submit to Unified YSWS**.
+
+To set it up:
+
+1. At [airtable.com/create/tokens](https://airtable.com/create/tokens), create a token with the `data.records:read` and `data.records:write` scopes and access to the Throttle base only.
+2. Put it in `AIRTABLE_TOKEN` and redeploy. `HCA_DETAILS` has to be on too, or there's no birthday or address to send.
+
+If something can't be sent, the reason shows on the approved list, and the button stays so you can try again. Pressing it twice never makes two rows.
+
+The column names are in `src/lib/airtable.ts` and `src/lib/justification.ts`. Renaming a column in Airtable stops rows being sent until it's changed there too.
+
 ## File uploads
 
 Journal photos and flight videos are stored in one of three places:
