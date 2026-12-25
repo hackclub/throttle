@@ -349,6 +349,27 @@ export const SHOP: ShopSection[] = [
         picture: shopify("0617/7190/7253/files/Q408-LILYGO-T-Beam_6.jpg"),
       },
       {
+        id: "whoopstor-3",
+        name: "VIFLY WhoopStor 3 charger",
+        blurb: "charges six 1S packs at once, LiPo or LiHV",
+        note: "runs on a USB-C charger ( not included )",
+        fuel: 90,
+        picture: shopify(
+          "1285/4651/files/vifly-vifly-whoopstor-v3-1s-lipo-lihv-6-channel-dc-usb-c-whoop-charger-discharger-for-bt2-0-ph2-0-choose-your-color-white-charger-30751873335409.jpg",
+        ),
+      },
+      {
+        id: "b6neo-plus",
+        name: "SkyRC B6neo+ charger",
+        blurb: "a tiny charger for 1S to 6S packs, LiPo or LiHV",
+        note: "runs on a USB-C charger ( not included )",
+        fuel: 110,
+        picture: {
+          kind: "photo",
+          src: "https://www.skyrc.com/image/catalog/product/charger/b6neo-series/100211.png",
+        },
+      },
+      {
         id: "model-kit",
         ask: "Which one: the MiG-29, F-35B, 747 or A380?",
         name: "Model plane kit",
@@ -473,6 +494,14 @@ export const SHOP: ShopSection[] = [
         picture: shopify(
           "1285/4651/files/hota-d6-pro-325w-15a-1-6s-dual-channel-ac-dc-smart-charger-w-wireless-charging-xt60-charger-1157042422.jpg",
         ),
+      },
+      {
+        id: "dji-o4-wide",
+        name: "DJI O4 Wide Air Unit",
+        blurb: "the O4 with a much wider lens, so you see more while flying",
+        fuel: 375,
+        picture: shopify("0627/5940/3778/files/2_58d756d2-c91a-4db8-b114-5640b0bec4a3.png"),
+        wide: true,
       },
       {
         id: "radiomaster-boxer",
