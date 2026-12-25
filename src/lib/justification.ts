@@ -212,18 +212,12 @@ function additionalJustification(review: ApprovedReview, { facts, sentBack, desi
     .join("\n\n");
 }
 
-/** "Deflated from 10 h to 8 h of design work. The reviewer's reason." */
+/** Exactly what the reviewer wrote. The only text of ours is for when every hour was approved and they left it empty. */
 function deflationText(review: ApprovedReview): string {
-  const claimed = review.hoursSubmitted;
-  const approved = review.hoursOverride ?? claimed;
-  const phase = review.kind === "design" ? "design" : "build";
-  const reason = review.hoursChangeReason ?? "";
-  // Already written out in full, like on Expedition.
-  if (/^(?:no deflation|(?:deflated|raised) from)\b/i.test(reason)) return reason;
-  if (sameHours(approved, claimed)) {
-    return `No deflation. All ${formatHoursExact(approved)} of ${phase} work was approved${reason ? `. ${reason}` : ", for the reasons in the additional justification."}`;
-  }
-  return `${approved < claimed ? "Deflated" : "Raised"} from ${formatHoursExact(claimed)} to ${formatHoursExact(approved)} of ${phase} work.${reason ? ` ${reason}` : ""}`;
+  if (review.hoursChangeReason) return review.hoursChangeReason;
+  const { hoursSubmitted, hoursOverride } = review;
+  if (hoursOverride !== null && !sameHours(hoursOverride, hoursSubmitted)) return "";
+  return `No deflation. All ${formatHoursExact(hoursSubmitted)} of ${review.kind === "design" ? "design" : "build"} work was approved, for the reasons in the additional justification.`;
 }
 
 /**

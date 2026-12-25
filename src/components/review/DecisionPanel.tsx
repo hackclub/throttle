@@ -410,8 +410,8 @@ export function DecisionPanel({
         htmlFor="hoursChangeReason"
         hint={
           hoursChanged
-            ? `Required, because ${formatHoursExact(hoursSubmitted)} became ${formatHoursExact(hours)}`
-            : "Optional while you approve every hour"
+            ? `Required, because ${formatHoursExact(hoursSubmitted)} became ${formatHoursExact(hours)}. Airtable gets exactly what you write.`
+            : "Optional while you approve every hour. Airtable gets exactly what you write."
         }
         error={fe.hoursChangeReason}
       >
@@ -423,8 +423,8 @@ export function DecisionPanel({
           onChange={(e) => setHoursChangeReason(e.target.value)}
           placeholder={
             hoursChanged
-              ? "What you deflated, by how much, and what showed it."
-              : "Why nothing needed deflating."
+              ? `${hours > hoursSubmitted ? "Raised" : "Deflated"} from ${formatHoursExact(hoursSubmitted)} to ${formatHoursExact(hours)} because…`
+              : "No deflation, because…"
           }
           className="min-h-24"
           invalid={!!fe.hoursChangeReason}
