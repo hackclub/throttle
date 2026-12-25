@@ -217,6 +217,8 @@ export type HistoryReview = Review & {
   reviewerName: string | null;
   grantSent: boolean;
   submittedAt: Date;
+  projectTitle: string;
+  repoUrl: string | null;
   /** Null when nobody has tried to send it to Airtable. */
   airtable: { recordId: string | null; problem: string | null } | null;
 };
@@ -261,10 +263,13 @@ export async function getProjectHistory(projectId: string, includeAudit: boolean
         reviewerName: displayNameSql<string | null>(reviewer),
         grantSent,
         submittedAt: submissions.createdAt,
+        projectTitle: projects.title,
+        repoUrl: projects.repoUrl,
         airtable: { recordId: airtableRecords.recordId, problem: airtableRecords.problem },
       })
       .from(reviews)
       .innerJoin(submissions, eq(reviews.submissionId, submissions.id))
+      .innerJoin(projects, eq(reviews.projectId, projects.id))
       .leftJoin(reviewer, eq(reviews.reviewerId, reviewer.id))
       .leftJoin(airtableRecords, eq(airtableRecords.reviewId, reviews.id))
       .where(eq(reviews.projectId, projectId))
@@ -299,6 +304,8 @@ export async function getProjectHistory(projectId: string, includeAudit: boolean
       reviewerName: r.reviewerName,
       grantSent: r.grantSent === true,
       submittedAt: r.submittedAt,
+      projectTitle: r.projectTitle,
+      repoUrl: r.repoUrl,
       airtable: r.airtable,
     })),
     audit,

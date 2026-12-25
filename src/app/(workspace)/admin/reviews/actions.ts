@@ -7,6 +7,7 @@ import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { sendAllToAirtable, sendToAirtable } from "@/lib/airtable";
 import { logAudit } from "@/lib/audit";
 import { requireAdmin, requireReviewer } from "@/lib/auth/session";
+import { fetchCommits } from "@/lib/commits";
 import { getDb } from "@/lib/db";
 import { isBanned } from "@/lib/db/bans";
 import {
@@ -21,17 +22,19 @@ import {
 } from "@/lib/db/schema";
 import { sameHours } from "@/lib/justification";
 import { listHackatime } from "@/lib/hackatime";
-import { latestApprovedReview, reviewableMinutes } from "@/lib/projects";
+import { latestApprovedReview, reviewableEntries, reviewableMinutes } from "@/lib/projects";
 import { CLAIM_MINUTES, nextPendingId } from "@/lib/reviews";
 import { notifyGrantSent, notifyReviewed } from "@/lib/slack-notify";
 import { fuelFor, grantFor, isTier, minutesToHours, toTier } from "@/lib/tiers";
 import {
   MAX_OVERRIDE_HOURS,
+  MAX_PROOF_CHARS,
   MAX_REVIEW_TEXT_CHARS,
   MIN_FEATURES_CHARS,
   MIN_HOURS_REASON_CHARS,
   MIN_JUSTIFICATION_CHARS,
   RESULTS,
+  proofField,
   type DecideState,
   type ReviewResult,
 } from "./form-state";
@@ -101,7 +104,7 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
 
   // Recomputed here so the panel can't send a different number.
   const entries = await db
-    .select({ phase: logEntries.phase, minutes: logEntries.minutes, createdAt: logEntries.createdAt })
+    .select({ id: logEntries.id, phase: logEntries.phase, minutes: logEntries.minutes, createdAt: logEntries.createdAt })
     .from(logEntries)
     .where(eq(logEntries.projectId, project.id));
   const hoursSubmitted = minutesToHours(reviewableMinutes(entries, await listHackatime(project.id), submission));
@@ -154,9 +157,22 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
 
   if (Object.keys(fieldErrors).length > 0) return { fieldErrors };
 
+  // Only entries this submission claims, in the order they were written.
+  const proof = reviewableEntries(entries, submission)
+    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+    .map((e) => ({
+      entryId: e.id,
+      shows: str(formData, proofField(e.id)).replace(/\s+/g, " ").trim().slice(0, MAX_PROOF_CHARS),
+    }))
+    .filter((p) => p.shows !== "");
+
   const hours = hoursOverride ?? hoursSubmitted;
   const tier = tierOverride ?? projectTier;
   const approved = result === "approved";
+  const design = submission.kind === "flight" ? await latestApprovedReview(project.id, "design") : null;
+  const commits = approved
+    ? await fetchCommits(project.repoUrl, { since: design?.createdAt ?? null, until: submission.createdAt })
+    : null;
   let grant = 0;
   let unusedHours = 0;
   let fuel = 0;
@@ -164,7 +180,7 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
     const { costCents } = submission.data as DesignSubmissionData;
     ({ cents: grant, unusedHours } = grantFor(hours, tier, costCents));
   } else if (approved) {
-    unusedHours = (await latestApprovedReview(project.id, "design"))?.unusedHours ?? 0;
+    unusedHours = design?.unusedHours ?? 0;
     fuel = fuelFor(hours + unusedHours);
   }
 
@@ -194,6 +210,8 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
       justification,
       technicalFeatures: technicalFeatures || null,
       hoursChangeReason: hoursChangeReason || null,
+      commits,
+      proof: proof.length > 0 ? proof : null,
       feedback: feedback || null,
     })
     .returning({ id: reviews.id });

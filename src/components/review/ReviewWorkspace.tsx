@@ -7,7 +7,7 @@ import { Button, buttonClass } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { cx } from "@/components/ui/cx";
 import type { Tier } from "@/lib/tiers";
-import { DecisionPanel, type DecisionHandle } from "./DecisionPanel";
+import { DecisionPanel, type DecisionHandle, type JournalEvidence } from "./DecisionPanel";
 
 const TABS = [
   { key: "journal", label: "Journal" },
@@ -50,7 +50,7 @@ type Props = {
   /** Null while pending; otherwise the panel shows this instead of the form. */
   decidedNote: ReactNode | null;
   hoursSubmitted: number;
-  journal: { url: string; summary: string; lapseHours: number; hackatimeHours: number; aiHours: number };
+  journal: JournalEvidence;
   projectTier: Tier;
   /** Design only: what the maker says it costs. Missing on older submissions. */
   costCents?: number;

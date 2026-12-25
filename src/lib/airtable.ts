@@ -142,12 +142,15 @@ export function reviewFields(
   if (review.result !== "approved") return null;
   const claimed = reviewableEntries(entries, { kind: review.kind, createdAt: review.submittedAt });
   const design = reviews.find((r) => r.kind === "design" && r.result === "approved");
-  return airtableFields(
-    review,
-    journalFacts(claimed, reviewableHackatime(hackatime, review), `${appUrl()}/projects/${review.projectId}`),
-    design ? { hours: reviewedHours(design), approvedAt: design.createdAt } : null,
-    `${appUrl()}/admin/reviews/${review.submissionId}`,
-  );
+  return airtableFields(review, {
+    facts: journalFacts(claimed, reviewableHackatime(hackatime, review), `${appUrl()}/projects/${review.projectId}`),
+    sentBack: reviews.filter((r) => r.kind === review.kind && r.result === "returned" && r.createdAt < review.createdAt).length,
+    design:
+      review.kind === "flight" && design
+        ? { hours: reviewedHours(design), approvedAt: design.createdAt }
+        : null,
+    reviewUrl: `${appUrl()}/admin/reviews/${review.submissionId}`,
+  });
 }
 
 /** Uploads are stored as paths, and Airtable needs a full link. */

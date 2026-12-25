@@ -27,6 +27,12 @@ export function formatDateTime(date: Date): string {
   return dateTimeFmt.format(date);
 }
 
+/** Nov 20, 2026 at 14:05 UTC */
+export function formatTimestamp(date: Date): string {
+  const time = date.toISOString().slice(11, 16);
+  return `${formatDate(date)} at ${time} UTC`;
+}
+
 /**
  * Elapsed seconds (computed by the caller, e.g. in SQL) -> "2d 4h", "3h 5m", "35m".
  * Under a minute reads "0m".

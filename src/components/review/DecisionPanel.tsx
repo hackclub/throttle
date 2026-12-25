@@ -13,9 +13,11 @@ import {
 import { decide } from "@/app/(workspace)/admin/reviews/actions";
 import {
   MAX_OVERRIDE_HOURS,
+  MAX_PROOF_CHARS,
   MIN_FEATURES_CHARS,
   MIN_HOURS_REASON_CHARS,
   MIN_JUSTIFICATION_CHARS,
+  proofField,
   type DecideState,
   type ReviewResult,
 } from "@/app/(workspace)/admin/reviews/form-state";
@@ -23,7 +25,16 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea, describedBy } from "@/components/ui/Field";
 import { Fuel } from "@/components/ui/Fuel";
 import { cx } from "@/components/ui/cx";
-import { aiWarning, fullHoursWarning, maxHoursWithAi, sameHours, vagueWarning } from "@/lib/justification";
+import type { CommitEvidence } from "@/lib/db/schema";
+import {
+  aiWarning,
+  commitSummary,
+  commitsWarning,
+  fullHoursWarning,
+  maxHoursWithAi,
+  sameHours,
+  vagueWarning,
+} from "@/lib/justification";
 import {
   FUEL_PER_HOUR,
   TIERS,
@@ -69,13 +80,25 @@ export type DecisionHandle = {
   focusJustification: () => void;
 };
 
+/** What Hack Club gets without the reviewer typing it, and the entries to pick proof from. */
+export type JournalEvidence = {
+  url: string;
+  summary: string;
+  lapseHours: number;
+  hackatimeHours: number;
+  aiHours: number;
+  /** Null when GitHub couldn't tell us. */
+  commits: CommitEvidence | null;
+  /** Oldest first. */
+  entries: { id: string; url: string; label: string; start: string }[];
+};
+
 type Props = {
   ref?: Ref<DecisionHandle>;
   submissionId: string;
   kind: "design" | "flight";
   hoursSubmitted: number;
-  /** What Airtable gets on its own: the journal link and how much is in it. */
-  journal: { url: string; summary: string; lapseHours: number; hackatimeHours: number; aiHours: number };
+  journal: JournalEvidence;
   projectTier: Tier;
   /** Design only: what the maker says it costs. Missing on older submissions. */
   costCents?: number;
@@ -161,6 +184,7 @@ export function DecisionPanel({
   const [justification, setJustification] = useState("");
   const [hoursChangeReason, setHoursChangeReason] = useState("");
   const [feedback, setFeedback] = useState("");
+  const [proof, setProof] = useState<Record<string, string>>({});
   const [localErrors, setLocalErrors] = useState<DecideState["fieldErrors"]>({});
 
   const formRef = useRef<HTMLFormElement>(null);
@@ -179,7 +203,10 @@ export function DecisionPanel({
   const hoursChanged = !sameHours(hours, hoursSubmitted);
   const aiProblem = aiWarning(hoursSubmitted, hours, journal.aiHours);
   const mostHours = maxHoursWithAi(hoursSubmitted, journal.aiHours);
+  const hasProof = Object.values(proof).some((shows) => shows.trim() !== "");
   const warnings = [
+    commitsWarning(journal.commits, hours),
+    hasProof ? null : "Say what at least one journal entry shows, so a spot-checker can open it and check the hours.",
     fullHoursWarning(hoursSubmitted, hours, journal.lapseHours + journal.hackatimeHours),
     vagueWarning(`${justification}\n${hoursChanged ? hoursChangeReason : ""}`),
   ].filter((w) => w !== null);
@@ -342,6 +369,16 @@ export function DecisionPanel({
           {journal.hackatimeHours > 0 && `, ${formatHoursExact(journal.hackatimeHours)} on Hackatime`}
           {journal.aiHours > 0 && ` (${formatHoursExact(journal.aiHours)} of it AI coding)`}
         </p>
+        {journal.commits && (
+          <a
+            href={journal.commits.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block text-hc-blue-dark hover:underline"
+          >
+            {commitSummary(journal.commits)}
+          </a>
+        )}
         <a
           href={journal.url}
           target="_blank"
@@ -366,14 +403,44 @@ export function DecisionPanel({
           onChange={(e) => setTechnicalFeatures(e.target.value)}
           placeholder={
             kind === "design"
-              ? "What they designed: wing and airfoil, printed parts, wiring, code."
-              : "What's new since the design: what they built, wired, coded and fixed."
+              ? "What they designed that took the time: wing and airfoil, printed parts, wiring, code. Not just the BOM and PCB."
+              : "What's new since the design and took the time: what they built, wired, coded and fixed."
           }
           className="min-h-24"
           invalid={!!fe.technicalFeatures}
           aria-describedby={describedBy("technicalFeatures", { hint: true, error: fe.technicalFeatures })}
         />
       </Field>
+
+      <fieldset className="min-w-0 space-y-2">
+        <legend className="text-sm font-medium text-hc-dark">Journals that prove the hours (internal)</legend>
+        <p className="text-sm text-hc-muted">
+          Say what the best ones show, like &quot;CAD of the wing&quot;. Leave the rest empty.
+        </p>
+        <ul className="max-h-80 divide-y divide-line overflow-y-auto rounded-lg border border-line">
+          {journal.entries.map((e) => (
+            <li key={e.id} className="space-y-1.5 px-3 py-2.5">
+              <a
+                href={e.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono text-xs text-hc-blue-dark hover:underline"
+              >
+                {e.label}
+              </a>
+              <p className="truncate text-xs text-hc-muted">{e.start}</p>
+              <Input
+                name={proofField(e.id)}
+                value={proof[e.id] ?? ""}
+                onChange={(ev) => setProof((p) => ({ ...p, [e.id]: ev.target.value }))}
+                maxLength={MAX_PROOF_CHARS}
+                placeholder="What it shows"
+                aria-label={`What the entry from ${e.label} shows`}
+              />
+            </li>
+          ))}
+        </ul>
+      </fieldset>
 
       <Field
         label="Why the hours are believable (internal)"
@@ -387,7 +454,7 @@ export function DecisionPanel({
           name="justification"
           value={justification}
           onChange={(e) => setJustification(e.target.value)}
-          placeholder="Name the entries, commits and photos you checked, and how experienced they are. Another reviewer should reach the same call."
+          placeholder="Which work took the time, and what shows it? Say how experienced they are. Don't just sum up the journal."
           className="min-h-24"
           invalid={!!fe.justification}
           aria-describedby={describedBy("justification", { hint: true, error: fe.justification })}

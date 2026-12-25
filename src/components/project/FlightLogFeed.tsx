@@ -1,8 +1,10 @@
 import { EditableLogEntry } from "./EditableLogEntry";
 import { LapseList } from "./LapseList";
+import { ScrollToEntry } from "./ScrollToEntry";
 import { Markdown } from "@/components/Markdown";
 import { formatDate } from "@/lib/format";
 import type { EntryWithLapses, LapseStatus } from "@/lib/lapse-time";
+import { entryAnchor } from "@/lib/justification";
 import { formatHoursExact, minutesToHours } from "@/lib/tiers";
 
 type Props = {
@@ -26,6 +28,7 @@ export function FlightLogFeed({ entries, deletable, lapse = "off" }: Props) {
 
   return (
     <ol className="divide-y divide-line rounded-lg border border-line bg-white">
+      <ScrollToEntry />
       {entries.map((entry) => {
         const content = (
           <>
@@ -70,7 +73,7 @@ export function FlightLogFeed({ entries, deletable, lapse = "off" }: Props) {
           </>
         );
         return (
-          <li key={entry.id} className="px-5 py-5">
+          <li key={entry.id} id={entryAnchor(entry.id)} className="scroll-mt-6 px-5 py-5">
             {deletable.has(entry.id) ? (
               <EditableLogEntry entry={entry} lapse={lapse}>{content}</EditableLogEntry>
             ) : content}

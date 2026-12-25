@@ -290,6 +290,12 @@ export const submissions = pgTable("submissions", {
   createdAt: createdAt(),
 });
 
+/** What GitHub said about the repo's commits when a review was approved. Dates are ISO strings. */
+export type CommitEvidence = { url: string; count: number; first: string | null; last: string | null };
+
+/** A journal entry the reviewer picked as proof of the hours, and what it shows. */
+export type EntryProof = { entryId: string; shows: string };
+
 export const reviews = pgTable("reviews", {
   id: id(),
   submissionId: text("submission_id")
@@ -317,6 +323,10 @@ export const reviews = pgTable("reviews", {
   justification: text("justification").notNull(),
   technicalFeatures: text("technical_features"),
   hoursChangeReason: text("hours_change_reason"),
+  // Evidence for Hack Club, saved on approval so it can't change afterwards.
+  // Null commits means GitHub couldn't be reached.
+  commits: jsonb("commits").$type<CommitEvidence>(),
+  proof: jsonb("proof").$type<EntryProof[]>(),
   feedback: text("feedback"), // shown to the maker
   createdAt: createdAt(),
 });

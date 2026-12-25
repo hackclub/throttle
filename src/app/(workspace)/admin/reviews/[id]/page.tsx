@@ -9,14 +9,15 @@ import { IdvPill, NewMemberPill, SubmissionPill } from "@/components/ui/Pill";
 import { airtableEnabled } from "@/lib/airtable";
 import { appUrl } from "@/lib/auth/hackclub";
 import { requireReviewer } from "@/lib/auth/session";
+import { fetchCommits } from "@/lib/commits";
 import type { DesignSubmissionData } from "@/lib/db/schema";
-import { formatDuration } from "@/lib/format";
+import { formatDate, formatDuration } from "@/lib/format";
 import { parseRepoUrl, repoWebUrl } from "@/lib/github";
-import { journalFacts, journalSummary } from "@/lib/justification";
+import { entryAnchor, journalFacts, journalSummary } from "@/lib/justification";
 import { latestApprovedReview, reviewableEntries, reviewableHackatime, reviewableMinutes } from "@/lib/projects";
 import { profileHref } from "@/lib/profiles";
 import { getReviewDetail, nextPendingId } from "@/lib/reviews";
-import { minutesToHours, toTier } from "@/lib/tiers";
+import { formatHoursExact, minutesToHours, toTier } from "@/lib/tiers";
 
 export const metadata: Metadata = { title: "Review · Throttle" };
 
@@ -61,8 +62,12 @@ async function Review({ params }: Props) {
 
   const costCents =
     kind === "design" ? (submission.data as DesignSubmissionData).costCents : undefined;
-  const unusedHours =
-    kind === "flight" ? ((await latestApprovedReview(project.id, "design"))?.unusedHours ?? 0) : 0;
+  const design = kind === "flight" ? await latestApprovedReview(project.id, "design") : null;
+  const unusedHours = design?.unusedHours ?? 0;
+  // Approving saves these with the review.
+  const commits = pending
+    ? await fetchCommits(project.repoUrl, { since: design?.createdAt ?? null, until: submission.createdAt })
+    : null;
 
   const queueHref = `/admin/reviews?kind=${kind}`;
   const skipId = await nextPendingId(kind, user.id, {
@@ -129,6 +134,13 @@ async function Review({ params }: Props) {
           lapseHours: facts.lapseHours,
           hackatimeHours: facts.hackatimeHours,
           aiHours: facts.aiHours,
+          commits,
+          entries: phaseEntries.toReversed().map((e) => ({
+            id: e.id,
+            url: `${journalUrl}#${entryAnchor(e.id)}`,
+            label: `${formatDate(e.createdAt)}, ${formatHoursExact(minutesToHours(e.minutes))}`,
+            start: e.body.replace(/[#*_`>\s]+/g, " ").trim().slice(0, 120),
+          })),
         }}
         projectTier={toTier(project.tier)}
         costCents={costCents}

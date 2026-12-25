@@ -109,6 +109,8 @@ Approving a project doesn't send it anywhere. An admin sends it to the **YSWS Pr
 
 The site never submits anything to Hack Club's Unified Database. Someone checks the row in Airtable and ticks **Automation - Submit to Unified YSWS**.
 
+The hours are explained in **Optional - Override Hours Spent Justification**, laid out like Hack Club's own example: when it was submitted and approved, the journal and commits, technical features, the entries that prove the hours, and why they're right. It replaces the separate **Justification** columns, which are filled in as well. The commits and picked entries are saved when a review is approved. Set `GITHUB_TOKEN` if GitHub stops answering, which it does after 60 requests an hour without one.
+
 To set it up:
 
 1. At [airtable.com/create/tokens](https://airtable.com/create/tokens), create a token with the `data.records:read` and `data.records:write` scopes and access to the Throttle base only.

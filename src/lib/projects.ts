@@ -29,7 +29,10 @@ export type ProjectSummary = Project & { designMinutes: number; buildMinutes: nu
 export type ProjectOwner = Pick<User, "id" | "number" | "name" | "avatarUrl">;
 
 /** A review without what's internal to reviewers, safe to render to the maker. */
-export type PublicReview = Omit<Review, "justification" | "technicalFeatures" | "hoursChangeReason">;
+export type PublicReview = Omit<
+  Review,
+  "justification" | "technicalFeatures" | "hoursChangeReason" | "commits" | "proof"
+>;
 
 export type ProjectDetail = {
   project: Project;
