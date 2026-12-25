@@ -16,6 +16,7 @@ const SHOP_PHOTOS = [
   "https://cdn.shopify.com/s/files/1/0195/1344/2404/files/**", // Vilros
   "https://cdn.shopify.com/s/files/1/0781/7248/7963/files/**", // Sennheiser
   "https://cdn.shopify.com/s/files/1/0627/5940/3778/files/**", // Sub250
+  "https://cdn.shopify.com/s/files/1/0123/4406/6148/files/**", // Rotor Riot
   "https://www.skyrc.com/image/catalog/product/**",
   "https://cdn-shop.adafruit.com/970x728/**",
   "https://cdn11.bigcommerce.com/s-m5qljysoqy/products/**", // ASA, pilot supplies

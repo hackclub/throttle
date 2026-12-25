@@ -464,6 +464,15 @@ export const SHOP: ShopSection[] = [
         },
       },
       {
+        id: "fat-shark-echo",
+        name: "Fat Shark ECHO goggles",
+        blurb: "cheap FPV goggles, they work with the Meteor75 Pro and other analog drones",
+        note: "they dont work with DJI video",
+        fuel: 240,
+        picture: shopify("0123/4406/6148/files/Echo1_00106830-6b8e-40fa-bff5-6f048ace51cd.png"),
+        wide: true,
+      },
+      {
         id: "dji-o4",
         name: "DJI O4 Air Unit",
         blurb: "HD video for the FPV drone you're building",
@@ -514,6 +523,15 @@ export const SHOP: ShopSection[] = [
         picture: shopify(
           "1285/4651/files/hota-d6-pro-325w-15a-1-6s-dual-channel-ac-dc-smart-charger-w-wireless-charging-xt60-charger-1157042422.jpg",
         ),
+      },
+      {
+        id: "walksnail-ascent",
+        name: "Walksnail Ascent goggles",
+        blurb: "1080p FPV goggles for a drone with Walksnail Ascent video",
+        note: "they only work with Ascent, and you need your own battery",
+        fuel: 365,
+        picture: shopify("1285/4651/files/walksnail-ascent-goggles-goggle-1220797357.jpg"),
+        wide: true,
       },
       {
         id: "dji-o4-wide",
