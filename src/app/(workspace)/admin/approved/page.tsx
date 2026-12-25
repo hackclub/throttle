@@ -82,7 +82,7 @@ async function Approved({ searchParams }: Props) {
 
       {rows.length === 0 ? (
         <EmptyPanel>
-          {filter === "to_send" ? "Everything approved is in Airtable" : "Nothing here yet"}
+          {filter === "to_send" ? "Nothing to send right now" : "Nothing here yet"}
         </EmptyPanel>
       ) : (
         <ApprovedTable rows={rows} connected={connected} />
