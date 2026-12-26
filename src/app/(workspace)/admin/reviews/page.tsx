@@ -12,6 +12,7 @@ import {
   listQueue,
   parseKind,
   queueStats,
+  reviewHref,
   type QueueRow,
   type SubmissionKind,
 } from "@/lib/reviews";
@@ -141,7 +142,7 @@ function QueueTable({ rows, viewerId }: { rows: QueueRow[]; viewerId: string }) 
         </thead>
         <tbody className="divide-y divide-line">
           {rows.map((r) => {
-            const href = `/admin/reviews/${r.id}`;
+            const href = reviewHref(r.projectId);
             const takenByOther = r.claim !== null && r.claim.byId !== viewerId;
             // Every cell links so the whole row is clickable; only the title
             // link is in the tab order / accessibility tree.

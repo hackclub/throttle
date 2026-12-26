@@ -23,7 +23,7 @@ import {
 import { sameHours } from "@/lib/justification";
 import { listHackatime } from "@/lib/hackatime";
 import { latestApprovedReview, reviewableMinutes } from "@/lib/projects";
-import { CLAIM_MINUTES, nextPendingId } from "@/lib/reviews";
+import { CLAIM_MINUTES, nextPendingProject, reviewHref } from "@/lib/reviews";
 import { notifyGrantSent, notifyReviewed } from "@/lib/slack-notify";
 import { fuelFor, grantFor, isTier, minutesToHours, toTier } from "@/lib/tiers";
 import {
@@ -238,8 +238,8 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
   revalidatePath(`/projects/${project.id}`);
   revalidatePath("/hangar");
 
-  const next = await nextPendingId(submission.kind, user.id);
-  redirect(next ? `/admin/reviews/${next}` : `/admin/reviews?kind=${submission.kind}`);
+  const next = await nextPendingProject(submission.kind, user.id);
+  redirect(next ? reviewHref(next) : `/admin/reviews?kind=${submission.kind}`);
 }
 
 /** Records (in the audit log) that an approved design grant was sent on HCB. */

@@ -24,6 +24,11 @@ import { listEntries } from "@/lib/projects";
 
 export type SubmissionKind = Submission["kind"];
 
+/** A project's review page, which opens its newest submission unless given another. */
+export function reviewHref(projectId: string, submissionId?: string): string {
+  return `/admin/reviews/${projectId}${submissionId ? `?submission=${submissionId}` : ""}`;
+}
+
 /** A claim older than this is up for grabs again. */
 export const CLAIM_MINUTES = 30;
 const CLAIM_SECONDS = CLAIM_MINUTES * 60;
@@ -312,6 +317,18 @@ export async function getProjectHistory(projectId: string, includeAudit: boolean
   };
 }
 
+/** The project's submission that's waiting for a review, or else its newest one. */
+export async function currentSubmissionId(projectId: string): Promise<string | null> {
+  const db = await getDb();
+  const [row] = await db
+    .select({ id: submissions.id })
+    .from(submissions)
+    .where(eq(submissions.projectId, projectId))
+    .orderBy(desc(eq(submissions.status, "pending")), desc(submissions.createdAt))
+    .limit(1);
+  return row?.id ?? null;
+}
+
 export async function getReviewDetail(submissionId: string, includeAudit: boolean): Promise<ReviewDetail | null> {
   const db = await getDb();
   const [head] = await db
@@ -346,12 +363,12 @@ export async function getReviewDetail(submissionId: string, includeAudit: boolea
 }
 
 /**
- * The oldest pending submission of a kind, skipping `excludeId`. Ones someone
+ * The project with the oldest pending submission of a kind, skipping `excludeId`. Ones someone
  * else is actively reviewing come last. With `after`, starts looking after
  * that submission and wraps around, so Skip walks the queue instead of
  * bouncing between the first two.
  */
-export async function nextPendingId(
+export async function nextPendingProject(
   kind: SubmissionKind,
   viewerId: string,
   opts: { excludeId?: string; after?: Date } = {},
@@ -359,7 +376,7 @@ export async function nextPendingId(
   const db = await getDb();
   const find = async (after?: Date) => {
     const [row] = await db
-      .select({ id: submissions.id })
+      .select({ projectId: submissions.projectId })
       .from(submissions)
       .where(
         and(
@@ -371,7 +388,7 @@ export async function nextPendingId(
       )
       .orderBy(asc(heldByOther(viewerId)), asc(submissions.createdAt))
       .limit(1);
-    return row?.id ?? null;
+    return row?.projectId ?? null;
   };
   return (opts.after ? await find(opts.after) : null) ?? (await find());
 }

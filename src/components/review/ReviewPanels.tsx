@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { markGrantSent } from "@/app/(workspace)/admin/reviews/actions";
 import { FlightLogFeed } from "@/components/project/FlightLogFeed";
 import { AirtableText } from "@/components/review/AirtableText";
+import { ReviewTexts } from "@/components/review/ReviewTexts";
 import { SendToAirtable } from "@/components/review/SendToAirtable";
 import { Fuel } from "@/components/ui/Fuel";
 import { Icon } from "@/components/ui/Icon";
@@ -475,28 +476,7 @@ export function HistoryPanel({
                     </div>
                   )}
 
-                  {r.technicalFeatures && (
-                    <div className="space-y-1">
-                      <p className={label}>Technical features (internal)</p>
-                      <p className="text-sm whitespace-pre-line text-hc-dark">{r.technicalFeatures}</p>
-                    </div>
-                  )}
-                  <div className="space-y-1">
-                    <p className={label}>Additional justification (internal)</p>
-                    <p className="text-sm whitespace-pre-line text-hc-dark">{r.justification}</p>
-                  </div>
-                  {r.hoursChangeReason && (
-                    <div className="space-y-1">
-                      <p className={label}>Deflation justification (internal)</p>
-                      <p className="text-sm whitespace-pre-line text-hc-dark">{r.hoursChangeReason}</p>
-                    </div>
-                  )}
-                  {r.feedback && (
-                    <div className="space-y-1">
-                      <p className={label}>Feedback to builder</p>
-                      <p className="text-sm whitespace-pre-line text-hc-dark">{r.feedback}</p>
-                    </div>
-                  )}
+                  <ReviewTexts review={r} />
                   {airtable && showAirtable && <AirtableStatus review={r} />}
                   {airtable && <AirtableText fields={airtable} missingFeatures={!r.technicalFeatures} />}
                 </li>

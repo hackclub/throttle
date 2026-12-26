@@ -1,4 +1,4 @@
-import type { CommitEvidence } from "@/lib/db/schema";
+import type { CommitEvidence, Submission } from "@/lib/db/schema";
 import { formatDate, formatTimestamp } from "@/lib/format";
 import { aiMinutes, hackatimeMinutes, type HackatimeTime } from "@/lib/hackatime-time";
 import { lapseMinutes, lapseUrl, type EntryWithLapses } from "@/lib/lapse-time";
@@ -178,13 +178,18 @@ function trackingText(facts: JournalFacts, claimed: number, approved: number): s
   ];
 }
 
+/** How the additional justification starts. lib/airtable.ts looks for it to tell a design's row from its build's. */
+export function shipIntro(kind: Submission["kind"]): string {
+  return `This is the ${kind === "design" ? "design" : "build"} ship of `;
+}
+
 /** What Hack Club's Forge example has that the other fields don't: when, who, the evidence and the reasoning. */
 function additionalJustification(review: ApprovedReview, { facts, sentBack, design, reviewUrl }: Context): string {
   const approved = review.hoursOverride ?? review.hoursSubmitted;
   const { commits, repoUrl } = review;
 
   const ship = [
-    `This is the ${review.kind === "design" ? "design" : "build"} ship of ${review.projectTitle} for Throttle. Submitted ${formatTimestamp(review.submittedAt)}.`,
+    `${shipIntro(review.kind)}${review.projectTitle} for Throttle. Submitted ${formatTimestamp(review.submittedAt)}.`,
     ...(sentBack > 0 ? [`It was sent back for changes ${plural(sentBack, "time", "times")} before this.`] : []),
     `Approved ${formatTimestamp(review.createdAt)}${review.reviewerName ? ` by ${review.reviewerName}, a Throttle reviewer` : ""}.`,
     ...(design

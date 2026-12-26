@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BannedPill, adminUserHref } from "@/components/admin/AdminUI";
 import { ClaimOnOpen } from "@/components/review/ClaimOnOpen";
 import { AboutProject, HistoryPanel, JournalPanel, SubmissionPanel } from "@/components/review/ReviewPanels";
+import { PreviousReviews } from "@/components/review/ReviewRow";
 import { ReviewWorkspace } from "@/components/review/ReviewWorkspace";
 import { IdvPill, NewMemberPill, SubmissionPill } from "@/components/ui/Pill";
 import { airtableEnabled } from "@/lib/airtable";
@@ -16,17 +18,20 @@ import { parseRepoUrl, repoWebUrl } from "@/lib/github";
 import { journalFacts, journalSummary } from "@/lib/justification";
 import { latestApprovedReview, reviewableEntries, reviewableHackatime, reviewableMinutes } from "@/lib/projects";
 import { profileHref } from "@/lib/profiles";
-import { getReviewDetail, nextPendingId } from "@/lib/reviews";
+import { currentSubmissionId, getReviewDetail, nextPendingProject, reviewHref } from "@/lib/reviews";
 import { minutesToHours, toTier } from "@/lib/tiers";
 
 export const metadata: Metadata = { title: "Review · Throttle" };
 
-type Props = { params: Promise<{ id: string }> };
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
-export default function ReviewPage({ params }: Props) {
+export default function ReviewPage({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<ReviewSkeleton />}>
-      <Review params={params} />
+      <Review params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -43,11 +48,18 @@ function ReviewSkeleton() {
   );
 }
 
-async function Review({ params }: Props) {
+async function Review({ params, searchParams }: Props) {
   const user = await requireReviewer();
   const { id } = await params;
-  const detail = await getReviewDetail(id, user.role === "admin");
+  const current = await currentSubmissionId(id);
+  const asked = (await searchParams).submission;
+  if (current !== null && asked === current) redirect(reviewHref(id));
+  // Links used to have the submission's id where the project's number is now.
+  const submissionId = current === null ? id : typeof asked === "string" ? asked : current;
+  const detail = await getReviewDetail(submissionId, user.role === "admin");
   if (!detail) notFound();
+  if (current === null) redirect(reviewHref(detail.project.id, submissionId));
+  if (detail.project.id !== id) notFound();
 
   const { submission, project, owner, claim } = detail;
   const adminEmail = user.role === "admin" ? owner.email : undefined;
@@ -70,7 +82,7 @@ async function Review({ params }: Props) {
     : null;
 
   const queueHref = `/admin/reviews?kind=${kind}`;
-  const skipId = await nextPendingId(kind, user.id, {
+  const skipTo = await nextPendingProject(kind, user.id, {
     excludeId: submission.id,
     after: submission.createdAt,
   });
@@ -81,6 +93,7 @@ async function Review({ params }: Props) {
     <>
       {pending && <ClaimOnOpen submissionId={submission.id} />}
       <ReviewWorkspace
+        key={submission.id}
         submissionId={submission.id}
         kind={kind}
         title={project.title}
@@ -91,9 +104,16 @@ async function Review({ params }: Props) {
         waiting={pending ? `waiting ${formatDuration(detail.waitingSeconds)}` : "decided"}
         repoUrl={repo ? repoWebUrl(repo) : null}
         queueHref={queueHref}
-        skipHref={skipId ? `/admin/reviews/${skipId}` : queueHref}
+        skipHref={skipTo ? reviewHref(skipTo) : queueHref}
         banner={
-          otherClaim && (
+          submission.id !== current ? (
+            <div className="rounded-lg border border-line bg-white px-4 py-2.5 text-sm text-hc-dark">
+              This is an earlier submission.{" "}
+              <Link href={reviewHref(id)} className="text-hc-blue-dark hover:underline">
+                Open the newest one
+              </Link>
+            </div>
+          ) : otherClaim && (
             <div className="rounded-lg border border-hc-yellow bg-hc-yellow/15 px-4 py-2.5 text-sm text-hc-dark">
               <span className="font-medium">{otherClaim.byName}</span> is reviewing this (claimed{" "}
               <span className="font-mono tabular-nums">{formatDuration(otherClaim.ageSeconds)}</span>{" "}
@@ -101,7 +121,15 @@ async function Review({ params }: Props) {
             </div>
           )
         }
-        about={<AboutProject project={project} />}
+        about={
+          <>
+            <AboutProject project={project} />
+            <PreviousReviews
+              title={submission.id === current ? "Previous reviews" : "Other reviews"}
+              reviews={detail.history.filter((r) => r.submissionId !== submission.id)}
+            />
+          </>
+        }
         panels={{
           journal: <JournalPanel entries={phaseEntries} hackatime={hackatime} />,
           submission: <SubmissionPanel submission={submission} />,

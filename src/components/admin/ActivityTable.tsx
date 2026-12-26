@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cx } from "@/components/ui/cx";
 import type { ActivityRow } from "@/lib/admin";
 import { formatDateTime } from "@/lib/format";
+import { reviewHref } from "@/lib/reviews";
 import { adminProjectHref, adminUserHref, panel, td, th, theadRow } from "./AdminUI";
 
 const MAX_META_CHARS = 120;
@@ -20,7 +21,10 @@ function target(row: ActivityRow): { href: string | null; label: string } {
   const short = row.targetId.slice(0, 8);
   switch (row.targetType) {
     case "submission":
-      return { href: `/admin/reviews/${row.targetId}`, label: row.projectTitle ?? short };
+      return {
+        href: row.projectId && reviewHref(row.projectId, row.targetId),
+        label: row.projectTitle ?? short,
+      };
     case "order":
       return { href: "/admin/fulfilment?filter=all", label: `#${row.targetId}` };
     case "user":

@@ -12,7 +12,7 @@ import { countToSend } from "@/lib/airtable";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatDuration } from "@/lib/format";
 import { countOrdersToFulfil } from "@/lib/orders";
-import { listGrantsToSend } from "@/lib/reviews";
+import { listGrantsToSend, reviewHref } from "@/lib/reviews";
 import { formatUSD } from "@/lib/tiers";
 
 export const metadata: Metadata = { title: "Admin · Throttle" };
@@ -91,7 +91,7 @@ async function Overview() {
             {pending.map((p) => (
               <li key={p.id}>
                 <Link
-                  href={`/admin/reviews/${p.id}`}
+                  href={reviewHref(p.projectId)}
                   className="flex items-center gap-4 px-5 py-3 text-sm transition-colors hover:bg-mist focus-visible:bg-mist focus-visible:outline-none"
                 >
                   <span className={cx(monoLabel, "w-14 shrink-0 capitalize")}>{p.kind}</span>

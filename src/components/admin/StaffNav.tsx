@@ -18,6 +18,7 @@ const GROUPS = [
     items: [
       { href: "/admin/reviews", label: "Reviews" },
       { href: "/admin/approved", label: "Approved" },
+      { href: "/admin/history", label: "Past reviews" },
       { href: "/admin/reviewers", label: "Reviewers" },
     ],
   },

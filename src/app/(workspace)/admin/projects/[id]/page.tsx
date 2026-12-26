@@ -23,7 +23,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
 import { formatDate } from "@/lib/format";
 import { parseRepoUrl, repoWebUrl } from "@/lib/github";
-import { getProjectHistory } from "@/lib/reviews";
+import { getProjectHistory, reviewHref } from "@/lib/reviews";
 import { listNotes } from "@/lib/staff-notes";
 import { isInReview } from "@/lib/status";
 import { formatHours } from "@/lib/tiers";
@@ -75,7 +75,7 @@ async function ProjectDetail({ params }: Props) {
           </Button>
           {project.submissionId && (
             <Button
-              href={`/admin/reviews/${project.submissionId}`}
+              href={reviewHref(project.id)}
               variant={isInReview(project.status) ? "primary" : "secondary"}
               size="sm"
             >

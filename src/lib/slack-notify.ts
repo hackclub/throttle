@@ -5,6 +5,7 @@ import { appUrl } from "@/lib/auth/hackclub";
 import { getDb } from "@/lib/db";
 import { displayNameSql } from "@/lib/db/names";
 import { projects, reviews, shopOrders, submissions, users, type Submission } from "@/lib/db/schema";
+import { reviewHref } from "@/lib/reviews";
 import { slackIdForEmail } from "@/lib/slack";
 import { escapeSlack, quoteSlack, section, slackCall } from "@/lib/slack-api";
 import { formatHoursExact, formatUSD, fuelFor } from "@/lib/tiers";
@@ -69,8 +70,8 @@ function projectLink(projectId: string, label: string): string {
   return `<${appUrl()}/projects/${projectId}|${label}>`;
 }
 
-function reviewLink(submissionId: string, label: string): string {
-  return `<${appUrl()}/admin/reviews/${submissionId}|${label}>`;
+function reviewLink(projectId: string, label: string): string {
+  return `<${appUrl()}${reviewHref(projectId)}|${label}>`;
 }
 
 function ordersLink(label: string): string {
@@ -114,7 +115,7 @@ export async function notifySubmitted(submissionId: string): Promise<void> {
       { targetType: "submission", targetId: submissionId, projectId: project.id, title: project.title },
     ),
     dmStaff([
-      `:inbox_tray: *${escapeSlack(project.title)}* by ${escapeSlack(row.maker)} is in the queue for ${review}! ${reviewLink(submissionId, "Review it")}`,
+      `:inbox_tray: *${escapeSlack(project.title)}* by ${escapeSlack(row.maker)} is in the queue for ${review}! ${reviewLink(project.id, "Review it")}`,
     ]),
   );
 }
@@ -133,7 +134,6 @@ export async function notifyReviewed(reviewId: string): Promise<void> {
       unusedHours: reviews.unusedHours,
       fuel: reviews.fuel,
       feedback: reviews.feedback,
-      submissionId: submissions.id,
       reviewerId: reviews.reviewerId,
       maker: displayNameSql<string>(users),
       kind: submissions.kind,
@@ -212,7 +212,7 @@ export async function notifyReviewed(reviewId: string): Promise<void> {
       title: row.title,
     }),
     dmStaff([
-      `${staffLine} Reviewed by ${escapeSlack(reviewer?.name ?? "someone")}. ${reviewLink(row.submissionId, "See the review")}`,
+      `${staffLine} Reviewed by ${escapeSlack(reviewer?.name ?? "someone")}. ${reviewLink(row.projectId, "See the review")}`,
       ...(feedback ? [feedback] : []),
     ]),
   );

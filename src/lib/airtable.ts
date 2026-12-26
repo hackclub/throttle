@@ -19,11 +19,11 @@ import {
 } from "@/lib/db/schema";
 import { parseRepoUrl, repoWebUrl } from "@/lib/github";
 import { fetchDetails, type HackClubDetails } from "@/lib/hca-details";
-import { airtableFields, journalFacts, type AirtableField } from "@/lib/justification";
+import { airtableFields, journalFacts, shipIntro, type AirtableField } from "@/lib/justification";
 import type { EntryWithLapses } from "@/lib/lapse-time";
 import type { HackatimeRow } from "@/lib/hackatime";
 import { reviewableEntries, reviewableHackatime, reviewedHours } from "@/lib/projects";
-import { getReviewDetail, type HistoryReview } from "@/lib/reviews";
+import { getReviewDetail, reviewHref, type HistoryReview } from "@/lib/reviews";
 
 // Approved reviews become rows in the "YSWS Project Submission" table: one for the
 // design, and another for the build. Approving doesn't send anything. An admin
@@ -111,10 +111,13 @@ async function call(url: string, init?: { method: "POST"; fields: Fields }): Pro
 }
 
 /** The row an earlier try made, if it was cut off before we heard back. */
-async function findRow(submissionId: string): Promise<string | null> {
+async function findRow(submissionId: string, projectId: string, kind: Submission["kind"]): Promise<string | null> {
+  const column = "{Justification - Additional Justification}";
   const query = new URLSearchParams({
-    // The link to the review is in this column, and has the submission's id in it.
-    filterByFormula: `FIND("${submissionId}", {Justification - Additional Justification})`,
+    // This column has the link to the review. No digit may follow it, or project 1 would match
+    // 12. The design and the build share the link, so the first line has to match too. Rows from
+    // before the link had the project's number have the submission's id instead.
+    filterByFormula: `OR(AND(FIND("${shipIntro(kind)}", ${column}), REGEX_MATCH(${column} & "", "${reviewHref(projectId)}([^0-9]|$)")), FIND("${submissionId}", ${column}))`,
     maxRecords: "1",
     "fields[]": "Code URL",
   });
@@ -149,7 +152,7 @@ export function reviewFields(
       review.kind === "flight" && design
         ? { hours: reviewedHours(design), approvedAt: design.createdAt }
         : null,
-    reviewUrl: `${appUrl()}/admin/reviews/${review.submissionId}`,
+    reviewUrl: `${appUrl()}${reviewHref(review.projectId)}`,
   });
 }
 
@@ -286,8 +289,9 @@ export async function sendToAirtable(reviewId: string, adminId: string): Promise
   try {
     const db = await getDb();
     const [review] = await db
-      .select({ submissionId: reviews.submissionId, projectId: reviews.projectId })
+      .select({ submissionId: reviews.submissionId, projectId: reviews.projectId, kind: submissions.kind })
       .from(reviews)
+      .innerJoin(submissions, eq(reviews.submissionId, submissions.id))
       .where(and(eq(reviews.id, reviewId), eq(reviews.result, "approved")))
       .limit(1);
     if (!review) return true;
@@ -315,7 +319,7 @@ export async function sendToAirtable(reviewId: string, adminId: string): Promise
     let carryOn = true;
     try {
       recordId =
-        (await findRow(review.submissionId)) ??
+        (await findRow(review.submissionId, review.projectId, review.kind)) ??
         (await createRow(await buildRow(review.submissionId, reviewId)));
     } catch (err) {
       if (!(err instanceof AirtableProblem)) console.error("[airtable] couldn't send a review", err);
@@ -367,6 +371,7 @@ export function parseApprovedFilter(value: string | string[] | undefined): Appro
 export type ApprovedRow = {
   reviewId: string;
   submissionId: string;
+  projectId: string;
   title: string;
   kind: Submission["kind"];
   /** Display name. */
@@ -389,6 +394,7 @@ export async function listApproved(filter: ApprovedFilter): Promise<ApprovedRow[
     .select({
       reviewId: reviews.id,
       submissionId: submissions.id,
+      projectId: projects.id,
       title: projects.title,
       kind: submissions.kind,
       ownerName: displayNameSql<string>(users),

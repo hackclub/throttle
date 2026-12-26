@@ -30,6 +30,7 @@ import {
   userBans,
   users,
   type Project,
+  type Review,
   type Submission,
   type User,
 } from "@/lib/db/schema";
@@ -62,6 +63,7 @@ function contains(q: string): string {
 
 const owner = alias(users, "owner");
 const actor = alias(users, "actor");
+const reviewer = alias(users, "reviewer");
 const targetUser = alias(users, "target_user");
 
 const secondsSince = (col: SQLWrapper) =>
@@ -106,6 +108,7 @@ export async function getOverviewStats(): Promise<OverviewStats> {
 
 export type PendingRow = {
   id: string;
+  projectId: string;
   kind: Submission["kind"];
   title: string;
   makerName: string;
@@ -118,6 +121,7 @@ export async function listOldestPending(limit = 5): Promise<PendingRow[]> {
   return db
     .select({
       id: submissions.id,
+      projectId: projects.id,
       kind: submissions.kind,
       title: projects.title,
       makerName: displayNameSql<string>(owner),
@@ -202,6 +206,114 @@ export async function listGrants(filter: GrantFilter): Promise<GrantRow[]> {
     .orderBy(filter === "to_send" ? asc(reviews.createdAt) : desc(reviews.createdAt));
 
   return rows.map((r) => ({ ...r, sent: r.sent === true }));
+}
+
+// ---- Past reviews ------------------------------------------------------------
+
+export const PAST_REVIEW_FILTERS = [
+  { key: "all", label: "All" },
+  { key: "approved", label: "Approved" },
+  { key: "returned", label: "Sent back" },
+  { key: "rejected", label: "Rejected" },
+] as const;
+
+export type PastReviewFilter = (typeof PAST_REVIEW_FILTERS)[number]["key"];
+
+export function parsePastReviewFilter(value: Param): PastReviewFilter {
+  return PAST_REVIEW_FILTERS.find((f) => f.key === first(value))?.key ?? "all";
+}
+
+export type PastReview = Pick<
+  Review,
+  | "id"
+  | "submissionId"
+  | "projectId"
+  | "result"
+  | "hoursSubmitted"
+  | "hoursOverride"
+  | "tier"
+  | "tierOverride"
+  | "grantCents"
+  | "fuel"
+  | "justification"
+  | "technicalFeatures"
+  | "hoursChangeReason"
+  | "feedback"
+  | "createdAt"
+> & {
+  kind: Submission["kind"];
+  title: string;
+  /** Display names. */
+  ownerName: string;
+  ownerNumber: number;
+  reviewerName: string | null;
+};
+
+/** Every decided review, newest first. */
+export async function listPastReviews(opts: {
+  filter: PastReviewFilter;
+  q: string;
+  page: number;
+}): Promise<Paged<PastReview>> {
+  const db = await getDb();
+  const pattern = contains(opts.q);
+  const where = and(
+    opts.filter === "all" ? undefined : eq(reviews.result, opts.filter),
+    opts.q
+      ? or(
+          ilike(projects.title, pattern),
+          ilike(owner.name, pattern),
+          ilike(owner.displayName, pattern),
+          ilike(owner.email, pattern),
+          ilike(reviewer.name, pattern),
+          ilike(reviewer.displayName, pattern),
+        )
+      : undefined,
+  );
+
+  const [rows, [totals]] = await Promise.all([
+    db
+      .select({
+        id: reviews.id,
+        submissionId: reviews.submissionId,
+        kind: submissions.kind,
+        result: reviews.result,
+        hoursSubmitted: reviews.hoursSubmitted,
+        hoursOverride: reviews.hoursOverride,
+        tier: reviews.tier,
+        tierOverride: reviews.tierOverride,
+        grantCents: reviews.grantCents,
+        fuel: reviews.fuel,
+        justification: reviews.justification,
+        technicalFeatures: reviews.technicalFeatures,
+        hoursChangeReason: reviews.hoursChangeReason,
+        feedback: reviews.feedback,
+        createdAt: reviews.createdAt,
+        projectId: projects.id,
+        title: projects.title,
+        ownerName: displayNameSql<string>(owner),
+        ownerNumber: owner.number,
+        reviewerName: displayNameSql<string | null>(reviewer),
+      })
+      .from(reviews)
+      .innerJoin(submissions, eq(reviews.submissionId, submissions.id))
+      .innerJoin(projects, eq(reviews.projectId, projects.id))
+      .innerJoin(owner, eq(projects.ownerId, owner.id))
+      .leftJoin(reviewer, eq(reviews.reviewerId, reviewer.id))
+      .where(where)
+      .orderBy(desc(reviews.createdAt), asc(reviews.id))
+      .limit(PAGE_SIZE)
+      .offset((opts.page - 1) * PAGE_SIZE),
+    db
+      .select({ n: count() })
+      .from(reviews)
+      .innerJoin(projects, eq(reviews.projectId, projects.id))
+      .innerJoin(owner, eq(projects.ownerId, owner.id))
+      .leftJoin(reviewer, eq(reviews.reviewerId, reviewer.id))
+      .where(where),
+  ]);
+
+  return paged(rows, totals?.n ?? 0, opts.page);
 }
 
 // ---- Projects ----------------------------------------------------------------

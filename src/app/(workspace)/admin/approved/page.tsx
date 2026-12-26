@@ -29,6 +29,7 @@ import {
 import { requireAdmin } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
 import { reviewedHours } from "@/lib/projects";
+import { reviewHref } from "@/lib/reviews";
 import { formatHoursExact } from "@/lib/tiers";
 
 export const metadata: Metadata = { title: "Approved · Admin · Throttle" };
@@ -143,7 +144,7 @@ function ApprovedTable({
               <tr>
                 <td className={cx(td, "max-w-72")}>
                   <Link
-                    href={`/admin/reviews/${r.submissionId}`}
+                    href={reviewHref(r.projectId, r.submissionId)}
                     className="block truncate font-medium hover:underline"
                   >
                     {r.title}
