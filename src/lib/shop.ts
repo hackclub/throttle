@@ -2,8 +2,9 @@
 // listed in next.config.ts.
 //
 // Fuel price = (what it sells for now + shipping) × 2.2222, to the nearest 5.
-// Grants are at face value. That keeps an hour of fuel worth $4.50 of prize
-// whatever someone picks. PC parts ($4 an hour) and AI ($3.33) cost more on
+// Then small things are 5 to 15 fuel cheaper, and big things that often cost more
+// outside the US are 5 to 10% dearer. An hour of fuel buys at most $5 of prize.
+// Grants are at face value, $4.50 an hour. PC parts ($4 an hour) and AI ($3.33) cost more on
 // purpose, and things that cost us nothing are priced by hand.
 
 export type ShopPicture =
@@ -25,7 +26,7 @@ export type ShopOption = {
 } & Partial<Pick<ShopItem, "name" | "blurb" | "fuel" | "picture" | "note">>;
 
 export type ShopItem = {
-  /** Saved in people's browsers as their goal, so don't rename these. */
+  /** Saved in people's browsers as their goals, so don't rename these. */
   id: string;
   name: string;
   blurb: string;
@@ -292,7 +293,7 @@ export const SHOP: ShopSection[] = [
         id: "red-button",
         name: "Big red button",
         blurb: "its 10 cm wide, it lights up and you decide what it does",
-        fuel: 35,
+        fuel: 30,
         picture: { kind: "scene", src: "https://cdn-shop.adafruit.com/970x728/1185-06.jpg" },
       },
       {
@@ -333,14 +334,14 @@ export const SHOP: ShopSection[] = [
         id: "calipers",
         name: "Digital calipers",
         blurb: "measure your parts before you CAD them",
-        fuel: 45,
+        fuel: 40,
         picture: { kind: "scene", src: "https://cdn-shop.adafruit.com/970x728/3720-00.jpg" },
       },
       {
         id: "aviator-duck",
         name: "Aviator rubber duck",
         blurb: "a duck with goggles and a flight jacket, you can explain your bugs to it",
-        fuel: 45,
+        fuel: 40,
         picture: museum("12807/16659/21233__15347__76435__12883.1581948749.jpg"),
       },
       {
@@ -348,7 +349,7 @@ export const SHOP: ShopSection[] = [
         name: "Flite Test Tiny Trainer",
         blurb: "a foamboard plane thats easy to learn on",
         note: "its just the airframe, you need your own electronics",
-        fuel: 80,
+        fuel: 75,
         picture: shopify(
           "0723/6871/7869/files/FT-Mighty-Mini-Tiny-Trainer-5.5.23__13489.1683294394.1280.1280.jpg",
         ),
@@ -357,7 +358,7 @@ export const SHOP: ShopSection[] = [
         id: "pinecil",
         name: "Pinecil V2",
         blurb: "a small soldering iron that runs on USB-C",
-        fuel: 85,
+        fuel: 80,
         picture: { kind: "photo", src: "https://pine64.com/wp-content/uploads/2020/11/Pinecilv2-4.jpg" },
       },
       {
@@ -381,7 +382,7 @@ export const SHOP: ShopSection[] = [
         name: "LilyGO T-Beam",
         blurb: "LoRa and GPS on one board, so you can find your plane if it flies away",
         note: "battery not included",
-        fuel: 90,
+        fuel: 85,
         picture: shopify("0617/7190/7253/files/Q408-LILYGO-T-Beam_6.jpg"),
       },
       {
@@ -389,7 +390,7 @@ export const SHOP: ShopSection[] = [
         name: "VIFLY WhoopStor 3 charger",
         blurb: "charges six 1S packs at once, LiPo or LiHV",
         note: "runs on a USB-C charger ( not included )",
-        fuel: 90,
+        fuel: 85,
         picture: shopify(
           "1285/4651/files/vifly-vifly-whoopstor-v3-1s-lipo-lihv-6-channel-dc-usb-c-whoop-charger-discharger-for-bt2-0-ph2-0-choose-your-color-white-charger-30751873335409.jpg",
         ),
@@ -399,7 +400,7 @@ export const SHOP: ShopSection[] = [
         name: "SkyRC B6neo+ charger",
         blurb: "a tiny charger for 1S to 6S packs, LiPo or LiHV",
         note: "runs on a USB-C charger ( not included )",
-        fuel: 110,
+        fuel: 100,
         picture: {
           kind: "photo",
           src: "https://www.skyrc.com/image/catalog/product/charger/b6neo-series/100211.png",
@@ -411,7 +412,7 @@ export const SHOP: ShopSection[] = [
         name: "Model plane kit",
         blurb: "pick a MiG-29, F-35B, 747 or A380 and build it",
         note: "its for your shelf, it doesnt fly",
-        fuel: 115,
+        fuel: 105,
         picture: shopify("0565/3066/5546/files/63808_01.jpg"),
       },
       {
@@ -419,7 +420,7 @@ export const SHOP: ShopSection[] = [
         name: "Walksnail Ascent Lite+ VTX",
         blurb: "a tiny camera and video transmitter for your drone, it works with the Ascent goggles",
         note: "runs on 1S to 3S",
-        fuel: 110,
+        fuel: 100,
         picture: shopify("0036/3921/4169/files/walksnailascenthdliteplus-MainImage_9.webp"),
         wide: true,
       },
@@ -427,7 +428,7 @@ export const SHOP: ShopSection[] = [
         id: "lego-artemis",
         name: "LEGO Artemis rocket",
         blurb: "the NASA moon rocket with its launch tower, its 70 cm tall",
-        fuel: 135,
+        fuel: 120,
         picture: { kind: "photo", src: "https://img.bricklink.com/ItemImage/ON/0/42221-1.png" },
       },
       {
@@ -441,7 +442,7 @@ export const SHOP: ShopSection[] = [
         id: "isdt-405ac",
         name: "iSDT 405AC charger",
         blurb: "plugs into the wall and charges 1S to 4S packs",
-        fuel: 140,
+        fuel: 130,
         picture: shopify(
           "1285/4651/files/isdt-405ac-60w-5a-1-4s-ac-dc-smart-charger-xt60-charger-1157042418.jpg",
         ),
@@ -451,7 +452,7 @@ export const SHOP: ShopSection[] = [
         name: "FNIRSI DPS-150 power supply",
         blurb: "goes up to 30 V and 5 A, for testing your electronics",
         note: "runs on a USB-C charger ( not included )",
-        fuel: 155,
+        fuel: 140,
         picture: shopify(
           "0694/8310/2426/files/fnirsi-dps-150-mini-dc-adjustable-cnc-programmable-regulated-switching-power-supplypower-performancefnirsifnirsi-7382012.jpg",
         ),
@@ -474,7 +475,7 @@ export const SHOP: ShopSection[] = [
         id: "radiomaster-pocket",
         name: "RadioMaster Pocket",
         blurb: "a small controller, it works with sims too",
-        fuel: 185,
+        fuel: 195,
         picture: shopify("0701/8066/7584/files/POCKET-1000x1000-Charcoal-1.jpg"),
         wide: true,
       },
@@ -492,7 +493,7 @@ export const SHOP: ShopSection[] = [
         id: "dji-o4",
         name: "DJI O4 Air Unit",
         blurb: "HD video for the FPV drone you're building",
-        fuel: 240,
+        fuel: 255,
         picture: dji("46d6ae0d3fd11d0f5d06751336ed022c"),
       },
       {
@@ -500,7 +501,7 @@ export const SHOP: ShopSection[] = [
         name: "Fat Shark ECHO goggles",
         blurb: "cheap FPV goggles, they work with the Meteor75 Pro and other analog drones",
         note: "they dont work with DJI video",
-        fuel: 240,
+        fuel: 255,
         picture: shopify("0123/4406/6148/files/Echo1_00106830-6b8e-40fa-bff5-6f048ace51cd.png"),
         wide: true,
       },
@@ -509,7 +510,7 @@ export const SHOP: ShopSection[] = [
         name: "BETAFPV Meteor75 Pro",
         blurb: "a tiny brushless FPV drone you can fly inside your house",
         note: "you need your own controller and goggles",
-        fuel: 245,
+        fuel: 260,
         picture: shopify("1778/6615/files/Meteor75_Pro_Brushless_Whoop_Quadcopter_2022.jpg"),
         wide: true,
       },
@@ -518,7 +519,7 @@ export const SHOP: ShopSection[] = [
         name: "Raspberry Pi 5, 4 GB",
         blurb: "a small computer for cameras or running code on your aircraft",
         note: "its just the board",
-        fuel: 245,
+        fuel: 270,
         picture: shopify("0195/1344/2404/files/raspberry-pi-5-board-main.jpg"),
       },
       {
@@ -554,7 +555,7 @@ export const SHOP: ShopSection[] = [
         name: "Walksnail Ascent goggles",
         blurb: "1080p FPV goggles for a drone with Walksnail Ascent video",
         note: "they only work with Ascent, and you need your own battery",
-        fuel: 365,
+        fuel: 390,
         picture: shopify("1285/4651/files/walksnail-ascent-goggles-goggle-1220797357.jpg"),
         wide: true,
       },
@@ -562,7 +563,7 @@ export const SHOP: ShopSection[] = [
         id: "dji-o4-wide",
         name: "DJI O4 Wide Air Unit",
         blurb: "the O4 with a much wider lens, so you see more while flying",
-        fuel: 375,
+        fuel: 400,
         picture: shopify("0627/5940/3778/files/2_58d756d2-c91a-4db8-b114-5640b0bec4a3.png"),
         wide: true,
       },
@@ -570,7 +571,7 @@ export const SHOP: ShopSection[] = [
         id: "radiomaster-boxer",
         name: "RadioMaster Boxer",
         blurb: "a bigger controller with full size sticks",
-        fuel: 375,
+        fuel: 400,
         picture: shopify("0701/8066/7584/files/BOXER-001.jpg"),
         wide: true,
       },
@@ -579,7 +580,7 @@ export const SHOP: ShopSection[] = [
         name: "DJI FPV Remote Controller 3",
         blurb: "a controller with real sticks for the DJI Neo, Avata 2 or a drone with an O4 Air Unit",
         note: "it only works with DJI, and you need DJI goggles too",
-        fuel: 440,
+        fuel: 470,
         picture: shopify("0123/4406/6148/files/RemoteController3a.png"),
         wide: true,
       },
@@ -594,7 +595,7 @@ export const SHOP: ShopSection[] = [
         id: "aquila16",
         name: "Aquila16 FPV kit",
         blurb: "you get the drone, goggles and controller, just charge it and fly",
-        fuel: 490,
+        fuel: 525,
         picture: {
           kind: "photo",
           src: "https://cdn.shopify.com/s/files/1/1778/6615/files/2_c5a03a80-8b0d-4d31-bb76-0393be2c3796.jpg",
@@ -605,14 +606,14 @@ export const SHOP: ShopSection[] = [
         id: "dji-neo",
         name: "DJI Neo",
         blurb: "a camera drone that takes off from your hand",
-        fuel: 375,
+        fuel: 400,
         picture: dji("09f59fd6bcc743daa5b8eb82cb6e55e6"),
       },
       {
         id: "a1-mini",
         name: "Bambu Lab A1 mini",
         blurb: "a 3D printer, so you can print your own parts",
-        fuel: 440,
+        fuel: 485,
         picture: {
           kind: "scene",
           src: "https://store.bblcdn.com/s7/default/062e0a7dc31a4393b26943f599d2db8c/A1_mini.jpg",
@@ -629,7 +630,7 @@ export const SHOP: ShopSection[] = [
         id: "goggles-n3",
         name: "DJI Goggles N3",
         blurb: "works with the O4 Air Unit, so you can see what your drone sees",
-        fuel: 510,
+        fuel: 545,
         picture: dji("df8fc8c1a353b2c2504b8f39cee68e1e"),
       },
       {
@@ -637,7 +638,7 @@ export const SHOP: ShopSection[] = [
         name: "DJI Neo Fly More Combo",
         blurb: "the Neo with a controller, 3 batteries and a charging hub",
         note: "you need your own phone for the screen",
-        fuel: 535,
+        fuel: 575,
         picture: dji("9243947092552966e3b44f54bf763046"),
         options: [
           { id: "normal", label: "Normal" },
@@ -648,7 +649,7 @@ export const SHOP: ShopSection[] = [
             name: "DJI Neo Fly More Combo, FPV",
             blurb: "the Neo with goggles, a motion controller, 3 batteries and a charging hub",
             note: "you steer by tilting your hand, no sticks",
-            fuel: 820,
+            fuel: 880,
             picture: dji("716de4e51e57a6003f234e1fdecec5cc"),
           },
         ],
@@ -657,7 +658,7 @@ export const SHOP: ShopSection[] = [
         id: "a1-mini-combo",
         name: "Bambu Lab A1 mini Combo",
         blurb: "the A1 mini with an AMS lite, so you can print in 4 colors",
-        fuel: 665,
+        fuel: 730,
         picture: {
           kind: "scene",
           src: "https://store.bblcdn.com/s7/default/234c8ca9dced4d9888c545cbe8b2007c/A1_mini_C.jpg",
@@ -667,21 +668,21 @@ export const SHOP: ShopSection[] = [
         id: "aquila16-hd",
         name: "Aquila16 HD FPV kit",
         blurb: "you get the drone, goggles and controller, but with 1080p video",
-        fuel: 735,
+        fuel: 785,
         picture: shopify("1778/6615/files/Aquila16_HD_FPV_Kit_front_view.jpg"),
       },
       {
         id: "osmo-pocket-3",
         name: "DJI Osmo Pocket 3",
         blurb: "a tiny camera on a gimbal, so you can film your flights from the ground",
-        fuel: 975,
+        fuel: 1045,
         picture: dji("35d158a1f3d1a3a48ec4cf2220cfc426"),
       },
       {
         id: "avata-2",
         name: "DJI Avata 2 with goggles",
         blurb: "you get DJI's FPV drone, the goggles and the controller",
-        fuel: 1375,
+        fuel: 1450,
         picture: dji("7820c86b51011167f9a8221353e20518"),
       },
       {
@@ -689,7 +690,7 @@ export const SHOP: ShopSection[] = [
         name: "Bambu Lab P2S Combo",
         blurb: "a bigger 3D printer thats fully enclosed, it comes with an AMS so you can print in 4 colors",
         note: "filament not included",
-        fuel: 1440,
+        fuel: 1550,
         picture: {
           kind: "scene",
           src: "https://store.bblcdn.com/s7/default/714a547594a340f985aa7f6b097c0d98/4.jpg",
@@ -701,7 +702,7 @@ export const SHOP: ShopSection[] = [
         name: "MacBook Neo",
         blurb: "a laptop for CAD and code",
         note: "256 GB",
-        fuel: 1440,
+        fuel: 1555,
         picture: {
           kind: "photo",
           // next.config.ts allows this exact address, so change both together.
