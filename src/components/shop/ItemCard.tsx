@@ -9,7 +9,7 @@ import { goalKey, pickOption, stackGrant, type ShopItem } from "@/lib/shop";
 import { GrantAmount } from "./GrantAmount";
 import { ItemPicture } from "./ItemPicture";
 import { OPTION_ROW, optionClass } from "./options";
-import { setGoal, useGoal } from "./goal";
+import { clearGoal, setGoal, useGoals } from "./goal";
 import type { Viewer } from "./ShopFloor";
 
 /** Card layouts: picture on top, picture on the left, or on the left from tablets up. */
@@ -56,11 +56,11 @@ export function ItemCard({
   className?: string;
 }) {
   const s = SHAPES[shape];
-  const goal = useGoal();
-  const isGoal = goal?.id === item.id;
+  const goal = useGoals()?.find((g) => g.id === item.id);
+  const isGoal = goal !== undefined;
   const [picked, setPicked] = useState(item);
   // What this card is offering: the amount or version they picked, and the goal's wins.
-  const offer = isGoal ? goal : picked;
+  const offer = goal ?? picked;
   const enough = viewer.state === "in" && viewer.fuel >= offer.fuel;
   const pick = (next: ShopItem) => {
     setPicked(next);
@@ -125,7 +125,7 @@ export function ItemCard({
         <button
           type="button"
           aria-pressed={isGoal}
-          onClick={() => setGoal(isGoal ? null : offer)}
+          onClick={() => (isGoal ? clearGoal(item.id) : setGoal(offer))}
           className={buttonClass({
             // One red button per card: ordering, once they can.
             variant: isGoal && !enough ? "primary" : "secondary",
@@ -134,7 +134,7 @@ export function ItemCard({
           })}
         >
           {isGoal && <Icon name="check" size={14} />}
-          {isGoal ? "Your goal" : "Set as goal"}
+          {isGoal ? "In your goals" : "Set as goal"}
           <span className="sr-only">: {offer.name}</span>
         </button>
       </div>

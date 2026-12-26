@@ -24,8 +24,8 @@ export default function ShopPage() {
         <div>
           <h1 className="text-4xl tracking-tight">Duty Free</h1>
           <p className="mt-2 max-w-[56ch] text-hc-dark/80">
-            spend the fuel you get from building here! set something as your goal and order it when
-            you have enough
+            spend the fuel you get from building here! set the things you want as goals and order
+            them when you have enough
           </p>
           <Suspense fallback={null}>
             <OrdersLink />

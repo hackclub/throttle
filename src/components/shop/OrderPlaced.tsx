@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { clearGoal } from "./goal";
 
-/** Shown right after ordering. If it was their goal, they've reached it. */
+/** Shown right after ordering. If it was one of their goals, they've reached it. */
 export function OrderPlaced({ orderId, itemId, item }: { orderId: string; itemId: string; item: string }) {
   useEffect(() => clearGoal(itemId), [itemId]);
   return (
