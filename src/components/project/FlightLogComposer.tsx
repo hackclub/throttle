@@ -307,7 +307,7 @@ export function ComposerForm({
             name="body"
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder={"What did you work on, and what broke?\n\nMarkdown works: **bold**, lists, `code`, links."}
+            placeholder={"What did you make, why did you do it that way, and what broke?\n\nMarkdown works: **bold**, lists, `code`, links."}
             className="min-h-40"
             invalid={!!fe.body}
             aria-describedby={describedBy(`${prefix}-body`, { hint: true, error: fe.body })}

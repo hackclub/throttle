@@ -33,7 +33,7 @@ export type LogEntryState = {
   outdated?: boolean;
 };
 
-export const MIN_BODY_CHARS = 50;
+export const MIN_BODY_CHARS = 200;
 export const MAX_BODY_CHARS = 20_000;
 export const MAX_PITCH_CHARS = 280;
 export const MIN_PHOTOS = 1;

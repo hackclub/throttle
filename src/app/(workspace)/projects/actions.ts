@@ -347,7 +347,7 @@ function validateLogEntry(formData: FormData, lapses: LapseInfo[]) {
 
   const body = str(formData, "body").trim();
   if (body.length < MIN_BODY_CHARS) {
-    fieldErrors.body = `Write at least ${MIN_BODY_CHARS} characters. What did you work on, and what broke?`;
+    fieldErrors.body = `Write at least ${MIN_BODY_CHARS} characters. Say what you made, why you did it that way, and what broke.`;
   } else if (body.length > MAX_BODY_CHARS) {
     fieldErrors.body = `That's a lot. Keep it under ${MAX_BODY_CHARS.toLocaleString("en-US")} characters.`;
   }
