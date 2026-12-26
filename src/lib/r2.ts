@@ -73,6 +73,9 @@ export async function presignUpload({
     },
   );
 
-  const base = process.env.R2_PUBLIC_URL!.replace(/\/+$/, "");
-  return { uploadUrl, publicUrl: `${base}/${key}` };
+  return { uploadUrl, publicUrl: r2PublicUrl(key) };
+}
+
+export function r2PublicUrl(key: string): string {
+  return `${process.env.R2_PUBLIC_URL!.replace(/\/+$/, "")}/${key}`;
 }

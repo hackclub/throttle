@@ -56,7 +56,7 @@ Every host needs the same variables (see `.env.example`): `DATABASE_URL`, `APP_U
 
 1. Connect the repo and deploy it with the Dockerfile. The app listens on port `3000`.
 2. Add a managed Postgres to the project. On the app's **Variables** tab, add `DATABASE_URL` with **Use a resource** → the database.
-3. Under **Settings → Storage**, add a volume mounted at `/data` and set `UPLOAD_DIR=/data/uploads`. Photos and videos are saved there and served from `/files/...`. Orchard doesn't back up app volumes.
+3. Set the five `R2_*` variables (see [File uploads](#file-uploads)). Hack Club's rules for YSWS sites say not to keep uploads in Orchard's storage, and Orchard doesn't back it up.
 4. Set the other variables and deploy. Migrations run on boot.
 
 ### Any Docker host
@@ -124,8 +124,8 @@ The column names are in `src/lib/airtable.ts` and `src/lib/justification.ts`. Re
 
 Journal photos and flight videos are stored in one of three places:
 
-- **A server volume** (Orchard, Coolify): set `UPLOAD_DIR` to a folder on a mounted volume. Uploads go through the server and are served from `/files/photos/...` and `/files/videos/...`, with range requests so videos can seek.
-- **Cloudflare R2**: set the five `R2_*` variables. The browser uploads straight to the bucket with a five-minute presigned URL.
+- **A server volume** (Coolify, Docker): set `UPLOAD_DIR` to a folder on a mounted volume. Uploads go through the server and are served from `/files/photos/...` and `/files/videos/...`, with range requests so videos can seek.
+- **Cloudflare R2** (what Throttle uses on Orchard): set the five `R2_*` variables. The browser uploads straight to the bucket with a five-minute presigned URL.
 - **Local dev**: neither set, so files go to `public/uploads`.
 
 In production with neither `UPLOAD_DIR` nor R2 configured, uploads are turned off.
@@ -152,3 +152,25 @@ To set it up:
 ```
 
 Add any other origin you test from, like a preview URL. Uploads from an origin that isn't listed fail with "Couldn't reach file storage".
+
+Hack Club's buckets are managed at [r2.hackclub.com](https://r2.hackclub.com), which wants the same policy written differently, and only shows it once the bucket has a public domain:
+
+```json
+[
+  {
+    "allowed": {
+      "origins": ["https://throttle.hackclub.com", "http://localhost:3000"],
+      "methods": ["PUT"],
+      "headers": ["content-type"]
+    },
+    "exposeHeaders": ["ETag"],
+    "maxAgeSeconds": 3600
+  }
+]
+```
+
+### Moving from a volume to R2
+
+1. Set the five `R2_*` variables and keep `UPLOAD_DIR` and the volume. New uploads go to R2, and the server copies the volume's files there each time it starts.
+2. Wait for `[uploads] all N files on the volume are on R2` in the logs.
+3. Remove `UPLOAD_DIR` and the volume. Old `/files/...` links then lead to the copies on R2.

@@ -2,50 +2,48 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
-import { UPLOAD_RULES, type UploadKind } from "@/lib/upload-rules";
+import { r2Configured, r2PublicUrl } from "@/lib/r2";
+import { storedFileType } from "@/lib/upload-rules";
 import { uploadDir } from "@/lib/uploads";
 
 // Serves uploads stored on the server volume (UPLOAD_DIR): /files/photos/<id>.jpg
 // File names are random UUIDs, so like a public bucket, anyone with the link can
 // view the file. Range requests are supported so videos can seek.
 
-const NAME = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.([a-z0-9]+)$/;
-
 function notFound() {
   return new Response("Not found", { status: 404 });
 }
 
-function mimeFor(kind: UploadKind, ext: string): string | null {
-  for (const [mime, e] of Object.entries(UPLOAD_RULES[kind].types)) {
-    if (e === ext) return mime;
-  }
-  return null;
+/** Once uploads are on R2, links to the volume lead to the copy there. */
+function missing(folder: string, name: string) {
+  if (!r2Configured()) return notFound();
+  return new Response(null, {
+    status: 307,
+    headers: { Location: r2PublicUrl(`${folder}/${name}`), "Cache-Control": "public, max-age=3600" },
+  });
 }
 
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ path: string[] }> },
 ): Promise<Response> {
-  const root = uploadDir();
-  if (!root) return notFound();
-
   const parts = (await params).path;
   if (parts.length !== 2) return notFound();
   const [folder, name] = parts;
-  const kind: UploadKind | null = folder === "photos" ? "photo" : folder === "videos" ? "video" : null;
-  const match = NAME.exec(name);
-  if (!kind || !match) return notFound();
-  const mime = mimeFor(kind, match[1]);
+  const mime = storedFileType(folder, name);
   if (!mime) return notFound();
+
+  const root = uploadDir();
+  if (!root) return missing(folder, name);
 
   const file = path.join(/*turbopackIgnore: true*/ root, folder, name);
   let size: number;
   try {
     const info = await stat(file);
-    if (!info.isFile()) return notFound();
+    if (!info.isFile()) return missing(folder, name);
     size = info.size;
   } catch {
-    return notFound();
+    return missing(folder, name);
   }
 
   const headers = new Headers({

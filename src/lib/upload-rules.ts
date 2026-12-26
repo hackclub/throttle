@@ -49,6 +49,16 @@ const LOCAL_PATH = new RegExp(`^/uploads/${UUID}\\.([a-z0-9]+)$`);
 const DISK_PATH = new RegExp(`^/files/(photos|videos)/${UUID}\\.([a-z0-9]+)$`);
 const R2_PATH = new RegExp(`^/(photos|videos)/${UUID}\\.([a-z0-9]+)$`);
 
+const STORED_NAME = new RegExp(`^${UUID}\\.([a-z0-9]+)$`);
+
+/** The type of a stored file, or null if it isn't one of ours. R2 and the server volume use the same folders and names. */
+export function storedFileType(folder: string, name: string): string | null {
+  const kind: UploadKind | null = folder === "photos" ? "photo" : folder === "videos" ? "video" : null;
+  const ext = STORED_NAME.exec(name)?.[1];
+  if (!kind || !ext) return null;
+  return Object.entries(UPLOAD_RULES[kind].types).find(([, e]) => e === ext)?.[0] ?? null;
+}
+
 function extOk(kinds: UploadKind[], ext: string): boolean {
   return kinds.some((k) => Object.values(UPLOAD_RULES[k].types).includes(ext));
 }
