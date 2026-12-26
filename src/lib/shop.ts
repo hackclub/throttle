@@ -345,6 +345,15 @@ export const SHOP: ShopSection[] = [
         picture: museum("12807/16659/21233__15347__76435__12883.1581948749.jpg"),
       },
       {
+        id: "lw-pla",
+        ask: "Which color: grey or orange?",
+        name: "Lightweight PLA filament",
+        blurb: "its already foamed, so your plane parts come out much lighter than normal PLA",
+        note: "800 g of Polymaker LW-PLA, in grey or orange",
+        fuel: 60,
+        picture: shopify("0548/7299/7945/files/PA08007_PDT_Isometric_Top.png"),
+      },
+      {
         id: "tiny-trainer",
         name: "Flite Test Tiny Trainer",
         blurb: "a foamboard plane thats easy to learn on",
@@ -353,6 +362,7 @@ export const SHOP: ShopSection[] = [
         picture: shopify(
           "0723/6871/7869/files/FT-Mighty-Mini-Tiny-Trainer-5.5.23__13489.1683294394.1280.1280.jpg",
         ),
+        wide: true,
       },
       {
         id: "pinecil",
@@ -360,6 +370,7 @@ export const SHOP: ShopSection[] = [
         blurb: "a small soldering iron that runs on USB-C",
         fuel: 80,
         picture: { kind: "photo", src: "https://pine64.com/wp-content/uploads/2020/11/Pinecilv2-4.jpg" },
+        wide: true,
       },
       {
         id: "admin-abuse",
@@ -369,6 +380,7 @@ export const SHOP: ShopSection[] = [
         blurb: "you get to channel ping #throttle once, admin aboooooos",
         fuel: 100,
         picture: meme("monkey"),
+        wide: true,
       },
     ],
   },
@@ -393,6 +405,16 @@ export const SHOP: ShopSection[] = [
         fuel: 85,
         picture: shopify(
           "1285/4651/files/vifly-vifly-whoopstor-v3-1s-lipo-lihv-6-channel-dc-usb-c-whoop-charger-discharger-for-bt2-0-ph2-0-choose-your-color-white-charger-30751873335409.jpg",
+        ),
+      },
+      {
+        id: "goggles-sd-card",
+        name: "64 GB memory card for goggles",
+        blurb: "a microSD card to record your flights, it works with the DJI Goggles N3 and Walksnail Ascent",
+        note: "too big for the Fat Shark ECHO, that one takes 32 GB max",
+        fuel: 85,
+        picture: shopify(
+          "0587/1563/5868/files/kingston-canvas-go-plus-64-gb-class-10uhs-i-u3-v30-microsdxc-memory-card-sdcg464gb-4022530.jpg",
         ),
       },
       {
@@ -422,7 +444,6 @@ export const SHOP: ShopSection[] = [
         note: "runs on 1S to 3S",
         fuel: 100,
         picture: shopify("0036/3921/4169/files/walksnailascenthdliteplus-MainImage_9.webp"),
-        wide: true,
       },
       {
         id: "lego-artemis",
