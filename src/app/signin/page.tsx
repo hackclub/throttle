@@ -33,7 +33,7 @@ export default function SignInPage({ searchParams }: Props) {
 
         <div className="mt-4 rounded-lg border border-line bg-white p-6">
           <h1 className="text-xl font-bold text-hc-dark">Sign in to Throttle</h1>
-          <p className="mt-1 text-sm text-hc-muted">Your aircraft, flight log and reviewer notes all live in here.</p>
+          <p className="mt-1 text-sm text-hc-muted">Your aircraft, journal and reviewer notes all live in here.</p>
 
           <Suspense fallback={null}>
             <HackClubError searchParams={searchParams} />

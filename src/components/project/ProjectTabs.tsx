@@ -2,13 +2,13 @@ import Link from "next/link";
 import { cx } from "@/components/ui/cx";
 
 export const TABS = [
-  { key: "log", label: "Flight log" },
+  { key: "log", label: "Journal" },
   { key: "submissions", label: "Submissions" },
 ] as const;
 
 export type TabKey = (typeof TABS)[number]["key"];
 
-/** Submissions hold review feedback, so visitors only ever get the flight log. */
+/** Submissions hold review feedback, so visitors only ever get the journal. */
 export function parseTab(value: string | string[] | undefined, isPublic: boolean): TabKey {
   const v = Array.isArray(value) ? value[0] : value;
   return (!isPublic && TABS.find((t) => t.key === v)?.key) || "log";

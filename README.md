@@ -22,7 +22,7 @@ Add `&idv=pending` to try a maker whose ID is still in review. Dev sign-ins defa
 ## What's here
 
 - `src/app/page.tsx`: landing page (sky hero, how it works, tiers, safety, FAQ)
-- `src/app/(workspace)/`: Hangar, projects and flight log, submissions, docs, and the staff panel at `/admin`
+- `src/app/(workspace)/`: Hangar, projects and journals, submissions, docs, and the staff panel at `/admin`
 - `src/lib/db/`: Drizzle schema and connection; migrations live in `drizzle/`
 - `src/lib/tiers.ts`: grant and fuel maths
 - `ART_NEEDED.md`: illustrations still to draw

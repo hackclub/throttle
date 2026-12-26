@@ -282,7 +282,7 @@ async function Workspace({ params, searchParams }: Props) {
 
         <div className="min-w-0 space-y-5 lg:col-span-2 lg:col-start-1 lg:row-start-1">
           {isPublic ? (
-            <h2 className="border-b border-line pb-2.5 font-mono text-sm">Flight log</h2>
+            <h2 className="border-b border-line pb-2.5 font-mono text-sm">Journal</h2>
           ) : (
             <ProjectTabs projectId={project.id} active={tab} />
           )}
