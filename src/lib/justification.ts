@@ -231,12 +231,16 @@ export function airtableFields(review: ApprovedReview, context: Context): Airtab
   const claimed = review.hoursSubmitted;
   const approved = review.hoursOverride ?? claimed;
 
+  // Not every repo has a JOURNAL.md, so spot-checkers need the link. It ends its line to stay clickable.
   const tracking = [
-    `The maker logged each work session in a public journal on Throttle: ${journalSummary(review.kind, facts)}.`,
-    ...trackingText(facts, claimed, approved),
-    `Claimed: ${formatHoursExact(claimed)}. Approved: ${formatHoursExact(approved)}.`,
-    "The reviewer's reasons for trusting them are in the additional justification.",
-  ].join(" ");
+    `The submitter journalled on the Throttle website. The journal for this project can be found here: ${facts.url}`,
+    [
+      `It has ${journalSummary(review.kind, facts)}.`,
+      ...trackingText(facts, claimed, approved),
+      `Claimed: ${formatHoursExact(claimed)}. Approved: ${formatHoursExact(approved)}.`,
+      "The reviewer's reasons for trusting them are in the additional justification.",
+    ].join(" "),
+  ].join("\n");
 
   return [
     { name: "Optional - Override Hours Spent", value: String(Math.round(approved * 100) / 100) },
