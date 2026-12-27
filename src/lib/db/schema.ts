@@ -135,17 +135,24 @@ export const dailyVisits = pgTable(
   (t) => [primaryKey({ columns: [t.day, t.userId] })],
 );
 
-export const sessions = pgTable("sessions", {
-  // sha256 hex of the cookie token, so a DB leak can't be replayed as a cookie.
-  id: text("id").primaryKey(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  // Whether this sign-in asked Hack Club for a birthday and address. See lib/hca-details.ts.
-  askedForDetails: boolean("asked_for_details").default(false).notNull(),
-  createdAt: createdAt(),
-});
+export const sessions = pgTable(
+  "sessions",
+  {
+    // sha256 hex of the cookie token, so a DB leak can't be replayed as a cookie.
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    // Whether this sign-in asked Hack Club for a birthday and address. See lib/hca-details.ts.
+    askedForDetails: boolean("asked_for_details").default(false).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("sessions_user_idx").on(t.userId),
+    index("sessions_expires_idx").on(t.expiresAt),
+  ],
+);
 
 /** Hands out project ids: 1, 2, 3 and so on. */
 export const projectNumber = pgSequence("project_number");
@@ -176,23 +183,33 @@ export const projects = pgTable(
       .notNull()
       .$onUpdateFn(() => new Date()),
   },
-  (t) => [check("projects_tier_range", sql`${t.tier} between 1 and 3`)],
+  (t) => [
+    index("projects_owner_idx").on(t.ownerId),
+    check("projects_tier_range", sql`${t.tier} between 1 and 3`),
+  ],
 );
 
-export const logEntries = pgTable("log_entries", {
-  id: id(),
-  projectId: text("project_id")
-    .notNull()
-    .references(() => projects.id, { onDelete: "cascade", onUpdate: "cascade" }),
-  authorId: text("author_id")
-    .notNull()
-    .references(() => users.id),
-  minutes: integer("minutes").notNull(),
-  body: text("body").notNull(),
-  photos: jsonb("photos").$type<string[]>().default([]).notNull(),
-  phase: logPhase("phase").notNull(),
-  createdAt: createdAt(),
-});
+export const logEntries = pgTable(
+  "log_entries",
+  {
+    id: id(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id),
+    minutes: integer("minutes").notNull(),
+    body: text("body").notNull(),
+    photos: jsonb("photos").$type<string[]>().default([]).notNull(),
+    phase: logPhase("phase").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("log_entries_project_idx").on(t.projectId),
+    index("log_entries_author_idx").on(t.authorId),
+  ],
+);
 
 /** A maker's connection to Lapse. In its own table so the token never travels with a User. */
 export const lapseAccounts = pgTable("lapse_accounts", {
@@ -275,58 +292,73 @@ export const projectHackatime = pgTable(
   ],
 );
 
-export const submissions = pgTable("submissions", {
-  id: id(),
-  projectId: text("project_id")
-    .notNull()
-    .references(() => projects.id, { onDelete: "cascade", onUpdate: "cascade" }),
-  kind: submissionKind("kind").notNull(),
-  status: submissionStatus("status").default("pending").notNull(),
-  data: jsonb("data")
-    .$type<DesignSubmissionData | FlightSubmissionData>()
-    .notNull(),
-  claimedById: text("claimed_by_id").references(() => users.id),
-  claimedAt: timestamp("claimed_at", { withTimezone: true }),
-  createdAt: createdAt(),
-});
+export const submissions = pgTable(
+  "submissions",
+  {
+    id: id(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    kind: submissionKind("kind").notNull(),
+    status: submissionStatus("status").default("pending").notNull(),
+    data: jsonb("data")
+      .$type<DesignSubmissionData | FlightSubmissionData>()
+      .notNull(),
+    claimedById: text("claimed_by_id").references(() => users.id),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("submissions_project_idx").on(t.projectId),
+    index("submissions_queue_idx").on(t.status, t.kind, t.createdAt),
+  ],
+);
 
 /** What GitHub said about the repo's commits when a review was approved. Dates are ISO strings. */
 export type CommitEvidence = { url: string; count: number; first: string | null; last: string | null };
 
-export const reviews = pgTable("reviews", {
-  id: id(),
-  submissionId: text("submission_id")
-    .notNull()
-    .references(() => submissions.id),
-  projectId: text("project_id")
-    .notNull()
-    .references(() => projects.id, { onUpdate: "cascade" }),
-  reviewerId: text("reviewer_id")
-    .notNull()
-    .references(() => users.id),
-  result: reviewResult("result").notNull(),
-  hoursSubmitted: real("hours_submitted").notNull(),
-  hoursOverride: real("hours_override"),
-  // Frozen at review time so later tier edits don't rewrite history.
-  tier: integer("tier").notNull(),
-  tierOverride: integer("tier_override"),
-  grantCents: integer("grant_cents").default(0).notNull(),
-  // Design hours the grant didn't use. Set on the design review, then copied to
-  // the build (flight) review that pays them out as fuel.
-  unusedHours: real("unused_hours").default(0).notNull(),
-  fuel: integer("fuel").default(0).notNull(),
-  // Internal only, all three. What was built is asked for on approval, and the
-  // reason only when the hours changed. Null on reviews from before that.
-  justification: text("justification").notNull(),
-  technicalFeatures: text("technical_features"),
-  hoursChangeReason: text("hours_change_reason"),
-  // Saved on approval so it can't change afterwards. Null means GitHub couldn't be reached.
-  commits: jsonb("commits").$type<CommitEvidence>(),
-  // No longer used.
-  proof: jsonb("proof"),
-  feedback: text("feedback"), // shown to the maker
-  createdAt: createdAt(),
-});
+export const reviews = pgTable(
+  "reviews",
+  {
+    id: id(),
+    submissionId: text("submission_id")
+      .notNull()
+      .references(() => submissions.id),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onUpdate: "cascade" }),
+    reviewerId: text("reviewer_id")
+      .notNull()
+      .references(() => users.id),
+    result: reviewResult("result").notNull(),
+    hoursSubmitted: real("hours_submitted").notNull(),
+    hoursOverride: real("hours_override"),
+    // Frozen at review time so later tier edits don't rewrite history.
+    tier: integer("tier").notNull(),
+    tierOverride: integer("tier_override"),
+    grantCents: integer("grant_cents").default(0).notNull(),
+    // Design hours the grant didn't use. Set on the design review, then copied to
+    // the build (flight) review that pays them out as fuel.
+    unusedHours: real("unused_hours").default(0).notNull(),
+    fuel: integer("fuel").default(0).notNull(),
+    // Internal only, all three. What was built is asked for on approval, and the
+    // reason only when the hours changed. Null on reviews from before that.
+    justification: text("justification").notNull(),
+    technicalFeatures: text("technical_features"),
+    hoursChangeReason: text("hours_change_reason"),
+    // Saved on approval so it can't change afterwards. Null means GitHub couldn't be reached.
+    commits: jsonb("commits").$type<CommitEvidence>(),
+    // No longer used.
+    proof: jsonb("proof"),
+    feedback: text("feedback"), // shown to the maker
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("reviews_project_idx").on(t.projectId),
+    index("reviews_submission_idx").on(t.submissionId),
+    index("reviews_created_idx").on(t.createdAt),
+  ],
+);
 
 /**
  * Where an approved review stands with Airtable. No row means nobody has tried to send it.
@@ -435,15 +467,24 @@ export const userBans = pgTable("user_bans", {
   createdAt: createdAt(),
 });
 
-export const auditLog = pgTable("audit_log", {
-  id: id(),
-  actorId: text("actor_id").references(() => users.id),
-  action: text("action").notNull(),
-  targetType: text("target_type").notNull(),
-  targetId: text("target_id").notNull(),
-  meta: jsonb("meta").$type<Record<string, unknown>>(),
-  createdAt: createdAt(),
-});
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    id: id(),
+    actorId: text("actor_id").references(() => users.id),
+    action: text("action").notNull(),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id").notNull(),
+    meta: jsonb("meta").$type<Record<string, unknown>>(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("audit_log_target_idx").on(t.targetType, t.targetId),
+    index("audit_log_project_idx").on(sql`(${t.meta}->>'projectId')`),
+    index("audit_log_actor_idx").on(t.actorId),
+    index("audit_log_created_idx").on(t.createdAt),
+  ],
+);
 
 export type User = typeof users.$inferSelect;
 export type Project = typeof projects.$inferSelect;

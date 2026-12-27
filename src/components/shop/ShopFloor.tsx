@@ -3,8 +3,6 @@ import { SHOP, type ShopSection } from "@/lib/shop";
 import { GoalPass } from "./GoalPass";
 import { ItemCard, type CardShape } from "./ItemCard";
 
-export type Viewer = { state: "loading" } | { state: "out" } | { state: "in"; fuel: number };
-
 // The dearer the section, the bigger its cards.
 type Layout = { grid: string; sizes: string; wide?: { shape: CardShape; span: string; sizes: string } };
 const LAYOUT: Record<string, Layout> = {
@@ -36,19 +34,19 @@ const LAYOUT: Record<string, Layout> = {
   },
 };
 
-/** Everything on the shop page that depends on who is looking. */
-export function ShopFloor({ viewer }: { viewer: Viewer }) {
+/** The goals and every item. The same for everyone until <ShopViewer> says who's looking. */
+export function ShopFloor() {
   return (
     <div className="space-y-12">
-      <GoalPass viewer={viewer} />
+      <GoalPass />
       {SHOP.map((section) => (
-        <Section key={section.id} section={section} viewer={viewer} />
+        <Section key={section.id} section={section} />
       ))}
     </div>
   );
 }
 
-function Section({ section, viewer }: { section: ShopSection; viewer: Viewer }) {
+function Section({ section }: { section: ShopSection }) {
   const layout = LAYOUT[section.id];
   return (
     <section id={section.id} aria-labelledby={`${section.id}-title`} className="scroll-mt-6">
@@ -71,7 +69,6 @@ function Section({ section, viewer }: { section: ShopSection; viewer: Viewer }) 
             <ItemCard
               key={item.id}
               item={item}
-              viewer={viewer}
               sizes={wide?.sizes ?? layout.sizes}
               shape={wide?.shape}
               className={wide?.span}

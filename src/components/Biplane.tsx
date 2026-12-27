@@ -1,6 +1,9 @@
 import { cx } from "@/components/ui/cx";
 
-/** Both frames are 1537×1085 with the same framing; only the propeller differs. */
+/**
+ * The size both frames were drawn at, with the same framing; only the propeller
+ * differs. The files are smaller copies, since the plane never shows wider than 180px.
+ */
 export const BIPLANE_W = 1537;
 export const BIPLANE_H = 1085;
 
@@ -24,7 +27,7 @@ export function BiplaneFrames({
     <>
       <image
         className="prop-frame prop-frame-a"
-        href="/art/biplane-prop-a.png"
+        href="/art/biplane-prop-a.webp"
         x={x}
         y={y}
         width={width}
@@ -32,7 +35,7 @@ export function BiplaneFrames({
       />
       <image
         className="prop-frame prop-frame-b"
-        href="/art/biplane-prop-b.png"
+        href="/art/biplane-prop-b.webp"
         x={x}
         y={y}
         width={width}

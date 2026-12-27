@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ShopFloor } from "@/components/shop/ShopFloor";
+import { ShopViewer, ShopViewerProvider } from "@/components/shop/viewer";
 import { getCurrentUser } from "@/lib/auth/session";
 import { SHOP } from "@/lib/shop";
 import { FUEL_PER_HOUR } from "@/lib/tiers";
@@ -50,9 +51,12 @@ export default function ShopPage() {
         </nav>
       </header>
 
-      <Suspense fallback={<ShopFloor viewer={{ state: "loading" }} />}>
-        <ShopFloorForViewer />
-      </Suspense>
+      <ShopViewerProvider>
+        <Suspense fallback={null}>
+          <CurrentViewer />
+        </Suspense>
+        <ShopFloor />
+      </ShopViewerProvider>
 
       <dl className="grid gap-x-10 gap-y-5 border-t border-line pt-6 sm:grid-cols-3">
         <Fact term="Earning fuel">
@@ -72,9 +76,9 @@ export default function ShopPage() {
   );
 }
 
-async function ShopFloorForViewer() {
+async function CurrentViewer() {
   const user = await getCurrentUser();
-  return <ShopFloor viewer={user ? { state: "in", fuel: user.fuel } : { state: "out" }} />;
+  return <ShopViewer fuel={user ? user.fuel : null} />;
 }
 
 async function OrdersLink() {

@@ -9,12 +9,13 @@ import { FuelGauge } from "./FuelGauge";
 import { ItemPicture } from "./ItemPicture";
 import { goalKey, type ShopItem } from "@/lib/shop";
 import { clearGoal, useGoals } from "./goal";
-import type { Viewer } from "./ShopFloor";
+import { useViewer } from "./viewer";
 
 const label = "text-sm text-hc-muted";
 
 /** The goals, laid out like a boarding pass: the item on the left, what's left on the stub. */
-export function GoalPass({ viewer }: { viewer: Viewer }) {
+export function GoalPass() {
+  const viewer = useViewer();
   const goals = useGoals();
   const fuel = viewer.state === "in" ? viewer.fuel : 0;
 

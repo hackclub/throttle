@@ -10,7 +10,7 @@ import { GrantAmount } from "./GrantAmount";
 import { ItemPicture } from "./ItemPicture";
 import { OPTION_ROW, optionClass } from "./options";
 import { clearGoal, setGoal, useGoals } from "./goal";
-import type { Viewer } from "./ShopFloor";
+import { useViewer } from "./viewer";
 
 /** Card layouts: picture on top, picture on the left, or on the left from tablets up. */
 const SHAPES = {
@@ -44,18 +44,17 @@ export type CardShape = keyof typeof SHAPES;
 
 export function ItemCard({
   item,
-  viewer,
   sizes,
   shape = "tall",
   className,
 }: {
   item: ShopItem;
-  viewer: Viewer;
   sizes: string;
   shape?: CardShape;
   className?: string;
 }) {
   const s = SHAPES[shape];
+  const viewer = useViewer();
   const goal = useGoals()?.find((g) => g.id === item.id);
   const isGoal = goal !== undefined;
   const [picked, setPicked] = useState(item);

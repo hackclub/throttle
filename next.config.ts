@@ -35,6 +35,10 @@ const SHOP_PHOTOS = [
   "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/410340/**",
 ];
 
+// How long browsers (and Cloudflare, where it's allowed to) keep our own pictures and
+// clips. To change one sooner, give the new file a new name.
+const PICTURE_SECONDS = 24 * 60 * 60;
+
 const nextConfig: NextConfig = {
   // The Dockerfile sets BUILD_STANDALONE for a small self-contained server
   // (Coolify, Orchard). Vercel and `next start` use the normal output.
@@ -44,6 +48,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
     remotePatterns: SHOP_PHOTOS.map((url) => new URL(url)),
+    minimumCacheTTL: PICTURE_SECONDS,
   },
   async headers() {
     return [
@@ -67,6 +72,12 @@ const nextConfig: NextConfig = {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
           },
+        ],
+      },
+      {
+        source: "/:folder(art|memes|showcase)/:file*",
+        headers: [
+          { key: "Cache-Control", value: `public, max-age=${PICTURE_SECONDS}, stale-while-revalidate=604800` },
         ],
       },
     ];

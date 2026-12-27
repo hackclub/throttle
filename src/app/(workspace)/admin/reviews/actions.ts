@@ -173,66 +173,87 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
     fuel = fuelFor(hours + unusedHours);
   }
 
-  // Only one decision can flip it out of pending, so a double click or two
-  // reviewers deciding at once can't pay out twice.
-  const locked = await db
-    .update(submissions)
-    .set({ status: result, claimedById: null, claimedAt: null })
-    .where(and(eq(submissions.id, submission.id), eq(submissions.status, "pending")))
-    .returning({ id: submissions.id });
-  if (locked.length === 0) return { error: "Someone else just decided this one." };
+  // All of it saves or none of it does, so a dropped connection can't leave a
+  // project stuck in review or a maker unpaid.
+  let reviewId: string | null;
+  try {
+    reviewId = await db.transaction(async (tx) => {
+      // Only one decision can flip it out of pending, so a double click or two
+      // reviewers deciding at once can't pay out twice.
+      const locked = await tx
+        .update(submissions)
+        .set({ status: result, claimedById: null, claimedAt: null })
+        .where(and(eq(submissions.id, submission.id), eq(submissions.status, "pending")))
+        .returning({ id: submissions.id });
+      if (locked.length === 0) return null;
 
-  const [review] = await db
-    .insert(reviews)
-    .values({
-      submissionId: submission.id,
-      projectId: project.id,
-      reviewerId: user.id,
-      result,
-      hoursSubmitted,
-      hoursOverride,
-      tier: projectTier,
-      tierOverride,
-      grantCents: grant,
-      unusedHours,
-      fuel,
-      justification,
-      technicalFeatures: technicalFeatures || null,
-      hoursChangeReason: hoursChangeReason || null,
-      commits,
-      feedback: feedback || null,
-    })
-    .returning({ id: reviews.id });
+      const [review] = await tx
+        .insert(reviews)
+        .values({
+          submissionId: submission.id,
+          projectId: project.id,
+          reviewerId: user.id,
+          result,
+          hoursSubmitted,
+          hoursOverride,
+          tier: projectTier,
+          tierOverride,
+          grantCents: grant,
+          unusedHours,
+          fuel,
+          justification,
+          technicalFeatures: technicalFeatures || null,
+          hoursChangeReason: hoursChangeReason || null,
+          commits,
+          feedback: feedback || null,
+        })
+        .returning({ id: reviews.id });
 
-  await db
-    .update(projects)
-    .set({
-      status: NEXT_STATUS[submission.kind][result],
-      ...(approved && submission.kind === "design" ? { tier } : {}),
-      updatedAt: new Date(),
-    })
-    .where(eq(projects.id, project.id));
+      await tx
+        .update(projects)
+        .set({
+          status: NEXT_STATUS[submission.kind][result],
+          ...(approved && submission.kind === "design" ? { tier } : {}),
+          updatedAt: new Date(),
+        })
+        .where(eq(projects.id, project.id));
 
-  if (fuel > 0) {
-    await db
-      .update(users)
-      .set({ fuel: sql`${users.fuel} + ${fuel}` })
-      .where(eq(users.id, project.ownerId));
+      if (fuel > 0) {
+        await tx
+          .update(users)
+          .set({ fuel: sql`${users.fuel} + ${fuel}` })
+          .where(eq(users.id, project.ownerId));
+      }
+
+      await logAudit(
+        user.id,
+        `review.${result}`,
+        "submission",
+        submission.id,
+        {
+          projectId: project.id,
+          reviewId: review.id,
+          kind: submission.kind,
+          hoursSubmitted,
+          hoursOverride,
+          tier,
+          tierOverride,
+          grantCents: grant,
+          unusedHours,
+          fuel,
+        },
+        tx,
+      );
+      return review.id;
+    });
+  } catch (err) {
+    // Just the cause: the full error has the reviewer's private notes in it.
+    console.error("[reviews] couldn't save a decision", err instanceof Error ? (err.cause ?? err.message) : err);
+    return { error: "That didn't save, and nothing was changed. Give it another try." };
   }
-
-  await logAudit(user.id, `review.${result}`, "submission", submission.id, {
-    projectId: project.id,
-    reviewId: review.id,
-    kind: submission.kind,
-    hoursSubmitted,
-    hoursOverride,
-    tier,
-    tierOverride,
-    grantCents: grant,
-    unusedHours,
-    fuel,
-  });
-  after(() => notifyReviewed(review.id));
+  if (!reviewId) return { error: "Someone else just decided this one." };
+  const savedId = reviewId;
+  after(() => notifyReviewed(savedId));
 
   revalidatePath("/admin", "layout");
   revalidatePath(`/projects/${project.id}`);

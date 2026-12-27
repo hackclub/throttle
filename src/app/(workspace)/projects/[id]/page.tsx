@@ -31,7 +31,6 @@ import {
   canViewLapses,
   canViewPrivate,
   getProject,
-  latestApprovedReview,
   minutesByPhase,
   withoutLapses,
 } from "@/lib/projects";
@@ -120,9 +119,14 @@ async function Workspace({ params, searchParams }: Props) {
   const lapseResult = connectResult(query.lapse);
   const hackatimeResult = connectResult(query.hackatime);
 
-  const [approvedDesign, approvedFlight, lapse, hackatime] = await Promise.all([
-    latestApprovedReview(project.id, "design"),
-    latestApprovedReview(project.id, "flight"),
+  // Newest first, so this is the latest one of each kind.
+  const approved = (kind: "design" | "flight") =>
+    reviews.find(
+      (r) => r.result === "approved" && submissions.find((s) => s.id === r.submissionId)?.kind === kind,
+    ) ?? null;
+  const approvedDesign = approved("design");
+  const approvedFlight = approved("flight");
+  const [lapse, hackatime] = await Promise.all([
     user && isOwner ? lapseStatus(user.id) : ("off" as const),
     user && isOwner ? hackatimeStatus(user.id) : ("off" as const),
   ]);
