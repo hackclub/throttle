@@ -362,7 +362,28 @@ export const SHOP: ShopSection[] = [
         picture: shopify(
           "0723/6871/7869/files/FT-Mighty-Mini-Tiny-Trainer-5.5.23__13489.1683294394.1280.1280.jpg",
         ),
-        wide: true,
+      },
+      {
+        id: "blahaj",
+        name: "Blåhaj",
+        blurb: "the IKEA shark, it sits next to you while you CAD",
+        note: "the big one, 1 meter long",
+        fuel: 80,
+        picture: { kind: "photo", src: "https://www.ikea.com/us/en/images/products/blahaj-soft-toy-shark__0710175_pe727378_s5.jpg" },
+        options: [
+          { id: "big", label: "Big" },
+          {
+            id: "small",
+            label: "Small",
+            name: "Small Blåhaj",
+            note: "the baby one, 55 cm long",
+            fuel: 40,
+            picture: {
+              kind: "photo",
+              src: "https://www.ikea.com/us/en/images/products/blahaj-soft-toy-baby-shark__0716615_pe730956_s5.jpg",
+            },
+          },
+        ],
       },
       {
         id: "pinecil",
@@ -563,6 +584,26 @@ export const SHOP: ShopSection[] = [
         ),
       },
       {
+        id: "ag01-gimbals",
+        name: "RadioMaster AG01 gimbals",
+        blurb: "a pair of metal gimbals, so the sticks on your controller feel smoother",
+        note: "only for the RadioMaster Boxer or TX16S, and you fit them yourself",
+        fuel: 310,
+        picture: shopify("0701/8066/7584/files/03_bdc158bb-4e49-418d-8c8d-a8777a39bad3.jpg"),
+        options: [
+          { id: "boxer", label: "Boxer" },
+          {
+            // RadioMaster calls this size the AG01 Nano.
+            id: "pocket",
+            label: "Pocket",
+            name: "RadioMaster AG01 Nano gimbals",
+            note: "only for the RadioMaster Pocket, and you fit them yourself",
+            fuel: 155,
+            picture: shopify("0701/8066/7584/files/HP0157.AG01-Nano-SET-0.jpg"),
+          },
+        ],
+      },
+      {
         id: "hota-d6",
         name: "HOTA D6 Pro charger",
         blurb: "charges 2 packs at once",
@@ -578,7 +619,6 @@ export const SHOP: ShopSection[] = [
         note: "they only work with Ascent, and you need your own battery",
         fuel: 390,
         picture: shopify("1285/4651/files/walksnail-ascent-goggles-goggle-1220797357.jpg"),
-        wide: true,
       },
       {
         id: "dji-o4-wide",
