@@ -32,7 +32,6 @@ const SHOP_PHOTOS = [
   "https://store.bblcdn.com/s7/default/**", // Bambu Lab
   "https://pine64.com/wp-content/uploads/**",
   "https://img.bricklink.com/ItemImage/**",
-  "https://www.ikea.com/us/en/images/products/**",
   "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/410340/**",
 ];
 

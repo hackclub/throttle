@@ -369,7 +369,7 @@ export const SHOP: ShopSection[] = [
         blurb: "the IKEA shark, it sits next to you while you CAD",
         note: "the big one, 1 meter long",
         fuel: 80,
-        picture: { kind: "photo", src: "https://www.ikea.com/us/en/images/products/blahaj-soft-toy-shark__0710175_pe727378_s5.jpg" },
+        picture: { kind: "photo", src: "/art/blahaj.webp" },
         options: [
           { id: "big", label: "Big" },
           {
@@ -380,7 +380,7 @@ export const SHOP: ShopSection[] = [
             fuel: 40,
             picture: {
               kind: "photo",
-              src: "https://www.ikea.com/us/en/images/products/blahaj-soft-toy-baby-shark__0716615_pe730956_s5.jpg",
+              src: "/art/blahaj-small.webp",
             },
           },
         ],
