@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, gt, ne, not, or, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getDb } from "@/lib/db";
-import { isBannedSql } from "@/lib/db/bans";
+import { isBannedSql, isShadowBannedSql } from "@/lib/db/bans";
 import { hackatimeMinutesSql } from "@/lib/db/hackatime";
 import { displayNameSql } from "@/lib/db/names";
 import {
@@ -88,6 +88,8 @@ export type QueueRow = {
   minutes: number;
   waitingSeconds: number;
   claim: Claim | null;
+  ownerId: string;
+  shadowBanned: boolean;
 };
 
 /** Pending submissions of a kind, oldest first. */
@@ -100,6 +102,8 @@ export async function listQueue(kind: SubmissionKind): Promise<QueueRow[]> {
       title: projects.title,
       tier: projects.tier,
       makerName: displayNameSql<string>(owner),
+      ownerId: owner.id,
+      shadowBanned: isShadowBannedSql(projects.id),
       minutes: phaseMinutes,
       waitingSeconds: secondsSince(submissions.createdAt),
       claimedById: submissions.claimedById,
@@ -119,6 +123,8 @@ export async function listQueue(kind: SubmissionKind): Promise<QueueRow[]> {
     title: r.title,
     tier: r.tier,
     makerName: r.makerName,
+    ownerId: r.ownerId,
+    shadowBanned: r.shadowBanned,
     minutes: r.minutes,
     waitingSeconds: r.waitingSeconds,
     claim: freshClaim(r.claimedById, r.claimerName, r.claimAgeSeconds),
@@ -242,6 +248,7 @@ export type ReviewDetail = {
   project: Project;
   owner: { id: string; number: number; name: string; email: string; idvStatus: IdvStatus | null; newToHackClub: boolean | null; banned: boolean };
   waitingSeconds: number;
+  shadowBanned: boolean;
   /** Fresh claim by anyone (including the viewer), else null. */
   claim: Claim | null;
   /** All of the project's entries, newest first. */
@@ -338,6 +345,7 @@ export async function getReviewDetail(submissionId: string, includeAudit: boolea
       // Display name only; the review page never shows the legal name.
       owner: { id: owner.id, number: owner.number, name: displayNameSql<string>(owner), email: owner.email, idvStatus: owner.idvStatus, newToHackClub: owner.newToHackClub, banned: isBannedSql(owner.id) },
       waitingSeconds: secondsSince(submissions.createdAt),
+      shadowBanned: isShadowBannedSql(projects.id),
       claimerName: displayNameSql<string | null>(claimer),
       claimAgeSeconds: secondsSince(submissions.claimedAt),
     })
@@ -357,6 +365,7 @@ export async function getReviewDetail(submissionId: string, includeAudit: boolea
     project: head.project,
     owner: head.owner,
     waitingSeconds: head.waitingSeconds,
+    shadowBanned: head.shadowBanned,
     claim: freshClaim(head.submission.claimedById, head.claimerName, head.claimAgeSeconds),
     ...history,
   };

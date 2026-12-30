@@ -2,12 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq, exists, inArray, notExists, notInArray } from "drizzle-orm";
+import { and, eq, exists, inArray, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, type Db } from "@/lib/db";
-import { aircraftCategory, logEntries, logEntryLapses, projectHackatime, projects, submissions } from "@/lib/db/schema";
+import { aircraftCategory, logEntries, logEntryLapses, projectHackatime, projects } from "@/lib/db/schema";
 import { requireUser } from "@/lib/auth/session";
 import { logAudit } from "@/lib/audit";
+import { deleteProjectKeepingCopy } from "@/lib/delete-project";
 import { parseRepoUrl, repoWebUrl } from "@/lib/github";
 import { canUnlink, listHackatime, measureLink, myHackatimeProjects, refreshHackatime } from "@/lib/hackatime";
 import { MAX_HACKATIME_LINKS } from "@/lib/hackatime-time";
@@ -197,19 +198,20 @@ export async function deleteProject(
   void formData;
   const user = await requireUser();
   const db = await getDb();
-  const owned = and(eq(projects.id, projectId), eq(projects.ownerId, user.id));
   const error = await db.transaction(async (tx) => {
-    const [project] = await tx.select().from(projects).where(owned).for("update");
-    if (!project) return "You can't delete this aircraft.";
-    const entries = await tx.select({ minutes: logEntries.minutes }).from(logEntries)
-      .where(eq(logEntries.projectId, projectId)).for("update");
-    const [deleted] = await tx.delete(projects).where(and(
-      owned,
-      eq(projects.status, "drafting"),
-      notExists(tx.select({ id: submissions.id }).from(submissions)
-        .where(eq(submissions.projectId, projectId))),
-    )).returning({ id: projects.id });
-    if (!deleted) return "This aircraft has already been submitted, so it can't be deleted.";
+    const result = await deleteProjectKeepingCopy(tx, projectId, {
+      deletedById: user.id,
+      reason: null,
+      refuse: ({ project, submissions }) => {
+        if (project.ownerId !== user.id) return "You can't delete this aircraft.";
+        if (project.status !== "drafting" || submissions.length > 0) {
+          return "This aircraft has already been submitted, so it can't be deleted.";
+        }
+      },
+    });
+    if (!result) return "You can't delete this aircraft.";
+    if ("error" in result) return result.error;
+    const { project, entries } = result.copy;
     await logAudit(user.id, "project.delete", "project", projectId, {
       title: project.title,
       category: project.category,

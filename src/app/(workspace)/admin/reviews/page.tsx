@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { GrantsToSend } from "@/components/review/GrantsToSend";
+import { ShadowBannedPill } from "@/components/admin/AdminUI";
 import { TierPill } from "@/components/ui/Pill";
 import { Stat } from "@/components/ui/Stat";
 import { cx } from "@/components/ui/cx";
@@ -106,7 +107,7 @@ async function Queue({ searchParams }: Props) {
           Queue&apos;s clear. Nobody&apos;s waiting on you.
         </div>
       ) : (
-        <QueueTable rows={rows} viewerId={user.id} />
+        <QueueTable rows={rows} viewerId={user.id} admin={user.role === "admin"} />
       )}
     </div>
   );
@@ -114,7 +115,7 @@ async function Queue({ searchParams }: Props) {
 
 const th = "px-3 py-2 text-left font-medium first:pl-5 last:pr-5";
 
-function QueueTable({ rows, viewerId }: { rows: QueueRow[]; viewerId: string }) {
+function QueueTable({ rows, viewerId, admin }: { rows: QueueRow[]; viewerId: string; admin: boolean }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-line bg-white">
       <table className="w-full min-w-[44rem] text-sm">
@@ -170,9 +171,14 @@ function QueueTable({ rows, viewerId }: { rows: QueueRow[]; viewerId: string }) 
                   })}
                 </td>
                 <td className="max-w-64">
-                  {cell(<span className="block truncate font-medium">{r.title}</span>, {
-                    primary: true,
-                  })}
+                  {cell(
+                    <span className="flex items-center gap-2">
+                      <span className="truncate font-medium">{r.title}</span>
+                      {/* A reviewer never hears that their own aircraft is shadow banned. */}
+                      {r.shadowBanned && (admin || r.ownerId !== viewerId) && <ShadowBannedPill />}
+                    </span>,
+                    { primary: true },
+                  )}
                 </td>
                 <td className="max-w-48">
                   {cell(<span className="block truncate">{r.makerName}</span>)}

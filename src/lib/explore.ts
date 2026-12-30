@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, ilike, isNotNull, ne, not, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { isBannedSql } from "@/lib/db/bans";
+import { isBannedSql, isShadowBannedSql } from "@/lib/db/bans";
 import { displayNameSql } from "@/lib/db/names";
 import { logEntries, projectLikes, projects, staffPicks, users } from "@/lib/db/schema";
 import type { AircraftCategory } from "@/lib/categories";
@@ -17,13 +17,15 @@ export type ExploreSort = "updated" | "liked" | "hours";
 
 /**
  * Which projects may appear anywhere on Explore: cards, picks, journals and likes.
- * Every query here has to go through this.
+ * Every query here has to go through this. A shadow banned project is only there
+ * for its owner, so they can't tell.
  */
-function visible(): SQL {
+function visible(viewerId: string | null): SQL {
   return and(
     isNotNull(projects.coverUrl),
     ne(projects.status, "rejected"),
     not(isBannedSql(projects.ownerId)),
+    or(not(isShadowBannedSql(projects.id)), viewerId ? eq(projects.ownerId, viewerId) : undefined),
     sql`exists (select 1 from ${logEntries} where ${logEntries.projectId} = ${projects.id})`,
   )!;
 }
@@ -72,7 +74,7 @@ async function selectCards(opts: {
     .$dynamic();
   if (opts.picksOnly) query.innerJoin(staffPicks, eq(staffPicks.projectId, projects.id));
   const rows = await query
-    .where(and(visible(), opts.where))
+    .where(and(visible(opts.viewerId), opts.where))
     .groupBy(projects.id, users.id, ...(opts.picksOnly ? [staffPicks.projectId] : []))
     .orderBy(...opts.orderBy)
     .limit(opts.limit);
@@ -133,18 +135,18 @@ export async function listExploreProjects(opts: {
 }
 
 /** Types that have at least one project to show. */
-export async function listExploreTypes(): Promise<AircraftCategory[]> {
+export async function listExploreTypes(viewerId: string | null): Promise<AircraftCategory[]> {
   const db = await getDb();
   const rows = await db
     .selectDistinct({ category: projects.category })
     .from(projects)
-    .where(visible())
+    .where(visible(viewerId))
     .orderBy(asc(projects.category));
   return rows.map((r) => r.category);
 }
 
 /** The newest journal entries from those projects. */
-export async function listExploreJournals(show: number) {
+export async function listExploreJournals(show: number, viewerId: string | null) {
   const db = await getDb();
   const rows = await db
     .select({
@@ -163,7 +165,7 @@ export async function listExploreJournals(show: number) {
     .from(logEntries)
     .innerJoin(projects, eq(logEntries.projectId, projects.id))
     .innerJoin(users, eq(projects.ownerId, users.id))
-    .where(visible())
+    .where(visible(viewerId))
     .orderBy(desc(logEntries.createdAt), desc(logEntries.id))
     .limit(show + 1);
   const entries = withoutLapses(rows.slice(0, show).map((row) => ({ ...row, lapses: [] }))).map((e) => ({
@@ -181,7 +183,7 @@ export async function getLikeState(projectId: string, viewerId: string | null) {
     .select({ ownerId: projects.ownerId, likes: likeCount, liked: likedBy(viewerId) })
     .from(projects)
     .innerJoin(users, eq(projects.ownerId, users.id))
-    .where(and(eq(projects.id, projectId), visible()));
+    .where(and(eq(projects.id, projectId), visible(viewerId)));
   return row ? { likes: row.likes, liked: row.liked, own: row.ownerId === viewerId } : null;
 }
 

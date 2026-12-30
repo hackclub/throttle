@@ -178,6 +178,8 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
   let reviewId: string | null;
   try {
     reviewId = await db.transaction(async (tx) => {
+      // Holds the project still, so it can't be deleted halfway through.
+      await tx.select({ id: projects.id }).from(projects).where(eq(projects.id, project.id)).for("update");
       // Only one decision can flip it out of pending, so a double click or two
       // reviewers deciding at once can't pay out twice.
       const locked = await tx

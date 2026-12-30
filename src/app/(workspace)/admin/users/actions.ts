@@ -9,8 +9,7 @@ import { isBanned } from "@/lib/db/bans";
 import { fuelAdjustments, sessions, userBans, users } from "@/lib/db/schema";
 import {
   MAX_FUEL_CHANGE,
-  MAX_REASON_CHARS,
-  MIN_REASON_CHARS,
+  readReason,
   type AdminFormState,
 } from "../form-state";
 import { ROLES, type Role, type RoleState } from "./form-state";
@@ -39,13 +38,6 @@ export async function setUserRole(_prev: RoleState, formData: FormData): Promise
 
   revalidatePath("/admin", "layout");
   return { saved: true };
-}
-
-function readReason(formData: FormData): { reason: string; error?: string } {
-  const reason = String(formData.get("reason") ?? "").trim();
-  if (reason.length < MIN_REASON_CHARS) return { reason, error: "Say why." };
-  if (reason.length > MAX_REASON_CHARS) return { reason, error: `Keep the reason under ${MAX_REASON_CHARS} characters.` };
-  return { reason };
 }
 
 class BelowZero extends Error {}

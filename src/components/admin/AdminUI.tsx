@@ -75,6 +75,14 @@ export function BannedPill() {
   );
 }
 
+export function ShadowBannedPill() {
+  return (
+    <span className="inline-flex items-center rounded-md bg-hc-dark px-2 py-0.5 text-xs font-medium whitespace-nowrap text-white">
+      Shadow banned
+    </span>
+  );
+}
+
 export function PageTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">

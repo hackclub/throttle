@@ -4,7 +4,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { refreshSlackProfile } from "@/lib/auth/users";
 import { getDb } from "@/lib/db";
 import { displayNameSql } from "@/lib/db/names";
-import { logEntries, projects, users, type User } from "@/lib/db/schema";
+import { logEntries, projectShadowBans, projects, users, type User } from "@/lib/db/schema";
 import type { ProjectSummary } from "@/lib/projects";
 
 /** Everything a profile may show about someone. Never their legal name or email. */
@@ -45,6 +45,17 @@ export const getProfile = cache(async (number: string): Promise<Profile | null> 
 /** Other people don't see empty drafts, or that something was rejected. */
 export function onPublicProfile(project: Pick<ProjectSummary, "status" | "designMinutes" | "buildMinutes">): boolean {
   return project.status !== "rejected" && project.designMinutes + project.buildMinutes > 0;
+}
+
+/** The person's shadow banned aircraft, which only they and admins get to see on their profile. */
+export async function shadowBannedIds(userId: string): Promise<Set<string>> {
+  const db = await getDb();
+  const rows = await db
+    .select({ id: projects.id })
+    .from(projects)
+    .innerJoin(projectShadowBans, eq(projectShadowBans.projectId, projects.id))
+    .where(eq(projects.ownerId, userId));
+  return new Set(rows.map((r) => r.id));
 }
 
 /** Gets the person's latest Slack name and picture, so they're right even if they haven't been back. */

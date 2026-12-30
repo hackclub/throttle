@@ -7,22 +7,25 @@ import {
   BannedPill,
   DetailList,
   Section,
+  ShadowBannedPill,
   TableSkeleton,
   adminUserHref,
   panel,
 } from "@/components/admin/AdminUI";
+import { DeletedProjectView } from "@/components/admin/DeletedProjectView";
+import { DeleteProjectForm, ShadowBanForm, ShadowUnbanForm } from "@/components/admin/ProjectForms";
 import { StaffNotes } from "@/components/admin/StaffNotes";
 import { TierForm } from "@/components/admin/TierForm";
 import { AboutProject, HistoryPanel } from "@/components/review/ReviewPanels";
 import { Button } from "@/components/ui/Button";
 import { StatusPill, TierPill } from "@/components/ui/Pill";
 import { cx } from "@/components/ui/cx";
-import { getAdminProject } from "@/lib/admin";
+import { getAdminProject, getDeletedProject, getShadowBan } from "@/lib/admin";
 import { airtableEnabled } from "@/lib/airtable";
 import { requireAdmin } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
 import { getLikeState, isStaffPick } from "@/lib/explore";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { parseRepoUrl, repoWebUrl } from "@/lib/github";
 import { getProjectHistory, reviewHref } from "@/lib/reviews";
 import { listNotes } from "@/lib/staff-notes";
@@ -48,15 +51,24 @@ export default function AdminProjectPage({ params }: Props) {
 
 async function ProjectDetail({ params }: Props) {
   await requireAdmin();
-  const project = await getAdminProject((await params).id);
-  if (!project) notFound();
-  const [history, notes, picked, onExplore] = await Promise.all([
+  const { id } = await params;
+  const project = await getAdminProject(id);
+  if (!project) {
+    const deleted = await getDeletedProject(id);
+    if (!deleted) notFound();
+    return <DeletedProjectView project={deleted} />;
+  }
+  const [history, notes, picked, onExplore, shadowBan] = await Promise.all([
     getProjectHistory(project.id, true),
     listNotes({ projectId: project.id }),
     isStaffPick(project.id),
     getLikeState(project.id, null).then(Boolean),
+    getShadowBan(project.id),
   ]);
   const repo = parseRepoUrl(project.repoUrl);
+  const designApproved = history.history.some((r) => r.result === "approved" && r.kind === "design");
+  // The delete action checks this again with the project locked.
+  const canDelete = !history.history.some((r) => r.result === "approved" || r.airtable);
   const canSetTier = (TIER_EDITABLE_STATUSES as readonly string[]).includes(project.status);
 
   return (
@@ -71,6 +83,7 @@ async function ProjectDetail({ params }: Props) {
               {project.ownerName}
             </Link>
             {project.ownerBanned && <BannedPill />}
+            {shadowBan && <ShadowBannedPill />}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -96,7 +109,7 @@ async function ProjectDetail({ params }: Props) {
         </div>
         {!picked && !onExplore && (
           <p className="basis-full text-right text-xs text-hc-muted">
-            {project.status === "rejected" || project.ownerBanned
+            {project.status === "rejected" || project.ownerBanned || shadowBan
               ? "it isn't shown on Explore"
               : "needs a cover image and a journal entry first"}
           </p>
@@ -145,6 +158,52 @@ async function ProjectDetail({ params }: Props) {
         <Section title="Notes">
           <div className={panel}>
             <StaffNotes target={{ projectId: project.id }} notes={notes} />
+          </div>
+        </Section>
+      </div>
+
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <Section title="Shadow ban">
+          <div className={cx(panel, "space-y-3 px-5 py-4 text-sm")}>
+            {shadowBan ? (
+              <>
+                <p className="break-words whitespace-pre-line">{shadowBan.reason}</p>
+                <p className="text-xs text-hc-muted">
+                  {shadowBan.byName} ·{" "}
+                  <time dateTime={shadowBan.createdAt.toISOString()}>{formatDateTime(shadowBan.createdAt)}</time>
+                </p>
+              </>
+            ) : (
+              <p className="text-hc-dark/80">
+                Hides it from Explore, their profile and its project page for everyone but the maker and staff. The
+                maker isn&apos;t told.
+              </p>
+            )}
+            {designApproved && (
+              <p className="text-hc-muted">
+                The design was approved, so the project page still opens by direct link. Airtable links to it.
+              </p>
+            )}
+            {shadowBan ? <ShadowUnbanForm projectId={project.id} /> : <ShadowBanForm projectId={project.id} />}
+          </div>
+        </Section>
+
+        <Section title="Delete">
+          <div className={cx(panel, "space-y-3 px-5 py-4 text-sm")}>
+            {canDelete ? (
+              <DeleteProjectForm
+                projectId={project.id}
+                title={project.title}
+                entries={history.entries.length}
+                minutes={project.designMinutes + project.buildMinutes}
+                reviews={history.history.length}
+              />
+            ) : (
+              <p className="text-hc-dark/80">
+                Approved projects can&apos;t be deleted, because they hold the grant, fuel and hours records. Shadow ban
+                it instead.
+              </p>
+            )}
           </div>
         </Section>
       </div>

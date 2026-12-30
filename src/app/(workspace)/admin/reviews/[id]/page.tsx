@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { BannedPill, adminUserHref } from "@/components/admin/AdminUI";
+import { BannedPill, ShadowBannedPill, adminUserHref } from "@/components/admin/AdminUI";
 import { ClaimOnOpen } from "@/components/review/ClaimOnOpen";
 import { AboutProject, HistoryPanel, JournalPanel, SubmissionPanel } from "@/components/review/ReviewPanels";
 import { PreviousReviews } from "@/components/review/ReviewRow";
@@ -64,6 +64,8 @@ async function Review({ params, searchParams }: Props) {
   const { submission, project, owner, claim } = detail;
   const adminEmail = user.role === "admin" ? owner.email : undefined;
   const kind = submission.kind;
+  // A reviewer never hears that their own aircraft is shadow banned.
+  const showShadowBan = detail.shadowBanned && (user.role === "admin" || owner.id !== user.id);
   const pending = submission.status === "pending";
 
   const phaseEntries = reviewableEntries(detail.entries, submission);
@@ -100,7 +102,7 @@ async function Review({ params, searchParams }: Props) {
         makerName={owner.name}
         makerHref={user.role === "admin" ? adminUserHref(owner.number) : profileHref(owner.number)}
         makerEmail={adminEmail}
-        makerIdv={<>{owner.banned && <BannedPill />}<IdvPill status={owner.idvStatus} /><NewMemberPill isNew={owner.newToHackClub} /></>}
+        makerIdv={<>{owner.banned && <BannedPill />}{showShadowBan && <ShadowBannedPill />}<IdvPill status={owner.idvStatus} /><NewMemberPill isNew={owner.newToHackClub} /></>}
         waiting={pending ? `waiting ${formatDuration(detail.waitingSeconds)}` : "decided"}
         repoUrl={repo ? repoWebUrl(repo) : null}
         queueHref={queueHref}

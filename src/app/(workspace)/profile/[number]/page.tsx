@@ -15,7 +15,7 @@ import { cx } from "@/components/ui/cx";
 import { requireUser } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
 import { formatDate } from "@/lib/format";
-import { getProfile, onPublicProfile, recentPhotos, refreshProfile } from "@/lib/profiles";
+import { getProfile, onPublicProfile, recentPhotos, refreshProfile, shadowBannedIds } from "@/lib/profiles";
 import { listProjectsForUser, loggedDaysForUser, type ProjectSummary } from "@/lib/projects";
 import { publicStatus } from "@/lib/status";
 import { formatHours } from "@/lib/tiers";
@@ -63,7 +63,8 @@ async function ProfileContent({ params }: Props) {
   const isOwner = viewer.id === profile.id;
   const seesAll = isOwner || viewer.role === "admin";
   const all = await listProjectsForUser(profile.id);
-  const shown = seesAll ? all : all.filter(onPublicProfile);
+  const hidden = seesAll ? null : await shadowBannedIds(profile.id);
+  const shown = hidden ? all.filter((p) => onPublicProfile(p) && !hidden.has(p.id)) : all;
   const ids = shown.map((p) => p.id);
   const [days, photos] = await Promise.all([loggedDaysForUser(profile.id, ids), recentPhotos(ids, MAX_PHOTOS)]);
   // The viewer's own was already refreshed when their session was read.

@@ -18,12 +18,14 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getDb } from "@/lib/db";
-import { isBannedSql } from "@/lib/db/bans";
+import { isBannedSql, isShadowBannedSql } from "@/lib/db/bans";
 import { hackatimeMinutesSql } from "@/lib/db/hackatime";
 import { displayNameSql } from "@/lib/db/names";
 import {
   auditLog,
+  deletedProjects,
   logEntries,
+  projectShadowBans,
   projects,
   reviews,
   submissions,
@@ -327,6 +329,9 @@ export const PROJECT_FILTERS: { key: string; label: string; statuses: ProjectSta
   { key: "airborne", label: "Airborne", statuses: ["airborne"] },
   { key: "returned", label: "Returned", statuses: ["design_returned", "flight_returned"] },
   { key: "rejected", label: "Rejected", statuses: ["rejected"] },
+  { key: "shadow_banned", label: "Shadow banned", statuses: null },
+  // Its own list, from listDeletedProjects().
+  { key: "deleted", label: "Deleted", statuses: null },
 ];
 
 const ALL_STATUSES: readonly ProjectStatus[] = [
@@ -367,6 +372,7 @@ export type AdminProjectRow = Pick<
   ownerEmail: string;
   designMinutes: number;
   buildMinutes: number;
+  shadowBanned: boolean;
 };
 
 const projectRow = {
@@ -381,6 +387,7 @@ const projectRow = {
   ownerEmail: owner.email,
   designMinutes: phaseMinutes("design"),
   buildMinutes: phaseMinutes("build"),
+  shadowBanned: isShadowBannedSql(projects.id),
 };
 
 export type AdminProject = AdminProjectRow &
@@ -418,6 +425,7 @@ export function paged<T>(rows: T[], total: number, page: number): Paged<T> {
 
 export async function listAllProjects(opts: {
   statuses: ProjectStatus[] | null;
+  shadowBanned?: boolean;
   q: string;
   page: number;
 }): Promise<Paged<AdminProjectRow>> {
@@ -425,6 +433,7 @@ export async function listAllProjects(opts: {
   const pattern = contains(opts.q);
   const where = and(
     opts.statuses ? inArray(projects.status, opts.statuses) : undefined,
+    opts.shadowBanned ? isShadowBannedSql(projects.id) : undefined,
     opts.q
       ? or(
           ilike(projects.title, pattern),
@@ -453,6 +462,100 @@ export async function listAllProjects(opts: {
 
   return paged(rows, totals?.n ?? 0, opts.page);
 }
+
+/** Why a project is shadow banned, who did it and when. Null when it isn't. */
+export async function getShadowBan(projectId: string) {
+  const db = await getDb();
+  const [row] = await db
+    .select({
+      reason: projectShadowBans.reason,
+      byName: displayNameSql<string>(actor),
+      createdAt: projectShadowBans.createdAt,
+    })
+    .from(projectShadowBans)
+    .innerJoin(actor, eq(projectShadowBans.bannedById, actor.id))
+    .where(eq(projectShadowBans.projectId, projectId))
+    .limit(1);
+  return row ?? null;
+}
+
+// ---- Deleted projects --------------------------------------------------------
+
+const deletedRow = {
+  id: deletedProjects.projectId,
+  title: deletedProjects.title,
+  category: deletedProjects.category,
+  status: deletedProjects.status,
+  minutes: deletedProjects.minutes,
+  reason: deletedProjects.reason,
+  deletedAt: deletedProjects.deletedAt,
+  deletedByName: displayNameSql<string>(actor),
+  ownerNumber: owner.number,
+  ownerName: displayNameSql<string>(owner),
+  ownerEmail: owner.email,
+};
+
+/** Newest first. */
+export async function listDeletedProjects(opts: { q: string; page: number }) {
+  const db = await getDb();
+  const pattern = contains(opts.q);
+  const where = opts.q
+    ? or(
+        ilike(deletedProjects.title, pattern),
+        ilike(owner.name, pattern),
+        ilike(owner.displayName, pattern),
+        ilike(owner.email, pattern),
+      )
+    : undefined;
+
+  const [rows, [totals]] = await Promise.all([
+    db
+      .select(deletedRow)
+      .from(deletedProjects)
+      .innerJoin(owner, eq(deletedProjects.ownerId, owner.id))
+      .innerJoin(actor, eq(deletedProjects.deletedById, actor.id))
+      .where(where)
+      .orderBy(desc(deletedProjects.deletedAt), asc(deletedProjects.projectId))
+      .limit(PAGE_SIZE)
+      .offset((opts.page - 1) * PAGE_SIZE),
+    db
+      .select({ n: count() })
+      .from(deletedProjects)
+      .innerJoin(owner, eq(deletedProjects.ownerId, owner.id))
+      .where(where),
+  ]);
+
+  return paged(rows, totals?.n ?? 0, opts.page);
+}
+
+export type DeletedProjectRow = Awaited<ReturnType<typeof listDeletedProjects>>["rows"][number];
+
+/** A deleted project with its copy, and the names of the people in it. */
+export async function getDeletedProject(id: string) {
+  const db = await getDb();
+  const [row] = await db
+    .select({ ...deletedRow, tier: deletedProjects.tier, ownerBanned: isBannedSql(owner.id), snapshot: deletedProjects.snapshot })
+    .from(deletedProjects)
+    .innerJoin(owner, eq(deletedProjects.ownerId, owner.id))
+    .innerJoin(actor, eq(deletedProjects.deletedById, actor.id))
+    .where(eq(deletedProjects.projectId, id))
+    .limit(1);
+  if (!row) return null;
+
+  const { reviews: reviewed, notes, shadowBan, staffPick } = row.snapshot;
+  const ids = [
+    ...reviewed.map((r) => r.reviewerId),
+    ...notes.map((n) => n.authorId),
+    ...(shadowBan ? [shadowBan.bannedById] : []),
+    ...(staffPick ? [staffPick.pickedById] : []),
+  ];
+  const people = ids.length
+    ? await db.select({ id: users.id, name: displayNameSql<string>(users) }).from(users).where(inArray(users.id, ids))
+    : [];
+  return { ...row, names: new Map(people.map((p) => [p.id, p.name])) };
+}
+
+export type DeletedProject = NonNullable<Awaited<ReturnType<typeof getDeletedProject>>>;
 
 // ---- Users -------------------------------------------------------------------
 

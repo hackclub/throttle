@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { DeleteProjectControl } from "@/components/project/DeleteProjectControl";
 import { NewProjectForm } from "@/components/project/NewProjectForm";
 import { FlightLogComposer } from "@/components/project/FlightLogComposer";
@@ -20,8 +20,9 @@ import { REPO_EDITABLE_STATUSES } from "@/app/(workspace)/projects/form-state";
 import { LikeButton } from "@/components/explore/LikeButton";
 import { ScrollToEntry } from "@/components/explore/ScrollToEntry";
 import { StatusPill, TierPill } from "@/components/ui/Pill";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, isReviewer } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
+import { isShadowBanned } from "@/lib/db/bans";
 import { getLikeState } from "@/lib/explore";
 import { profileHref } from "@/lib/profiles";
 import { hackatimeStatus } from "@/lib/hackatime";
@@ -44,10 +45,26 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
+/**
+ * getProject(), except that a shadow banned aircraft is only there for its owner
+ * and staff. With an approved design it stays up by direct link, because Hack
+ * Club's record of it links here.
+ */
+const findProject = cache(async (id: string) => {
+  const detail = await getProject(id);
+  if (!detail) return null;
+  const user = await getCurrentUser();
+  if (user && (user.id === detail.project.ownerId || isReviewer(user))) return detail;
+  const designApproved = detail.reviews.some(
+    (r) => r.result === "approved" && detail.submissions.find((s) => s.id === r.submissionId)?.kind === "design",
+  );
+  return !designApproved && (await isShadowBanned(detail.project.id)) ? null : detail;
+});
+
 /** Names the aircraft when its link is pasted in Slack and the like. */
 export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
   await connection();
-  const detail = await getProject((await params).id);
+  const detail = await findProject((await params).id);
   if (!detail) return { title: "Aircraft · Throttle" };
   const { project, owner } = detail;
   const title = `${project.title} · Throttle`;
@@ -99,7 +116,7 @@ async function Workspace({ params, searchParams }: Props) {
   await connection();
   const user = await getCurrentUser();
   const { id } = await params;
-  const detail = await getProject(id);
+  const detail = await findProject(id);
   if (!detail) notFound();
 
   const { project, owner, submissions, reviews } = detail;

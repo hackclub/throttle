@@ -124,7 +124,7 @@ async function Explore({ searchParams }: { searchParams: SearchParams }) {
     { label: "Journals", href: "/explore?tab=journals", active: query.journals },
   ];
   const body = query.journals
-    ? await journalsTab(query.show, !!viewer)
+    ? await journalsTab(query.show, viewer?.id ?? null)
     : await projectsTab(query, viewer?.id ?? null);
 
   return (
@@ -153,7 +153,7 @@ async function projectsTab(query: Query, viewerId: string | null) {
   const { q, type, sort, show } = query;
   const signedIn = viewerId !== null;
   const plain = !q && !type && sort === "updated";
-  const [picks, types] = await Promise.all([plain ? listStaffPicks(viewerId) : [], listExploreTypes()]);
+  const [picks, types] = await Promise.all([plain ? listStaffPicks(viewerId) : [], listExploreTypes(viewerId)]);
   const { cards, more } = await listExploreProjects({
     viewerId,
     q,
@@ -256,8 +256,9 @@ async function projectsTab(query: Query, viewerId: string | null) {
   );
 }
 
-async function journalsTab(show: number, signedIn: boolean) {
-  const { entries, more, now } = await listExploreJournals(show);
+async function journalsTab(show: number, viewerId: string | null) {
+  const signedIn = viewerId !== null;
+  const { entries, more, now } = await listExploreJournals(show, viewerId);
   return (
     <div className="mx-auto max-w-[45rem] space-y-6">
       <h2 className="sr-only">Journals</h2>

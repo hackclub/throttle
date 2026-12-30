@@ -497,6 +497,64 @@ export const userBans = pgTable("user_bans", {
   createdAt: createdAt(),
 });
 
+/**
+ * Projects only their maker and staff can see. The maker isn't told, so this
+ * stays out of the Project type and everything handed to their pages.
+ */
+export const projectShadowBans = pgTable("project_shadow_bans", {
+  projectId: text("project_id")
+    .primaryKey()
+    .references(() => projects.id, { onDelete: "cascade", onUpdate: "cascade" }),
+  reason: text("reason").notNull(),
+  bannedById: text("banned_by_id")
+    .notNull()
+    .references(() => users.id),
+  createdAt: createdAt(),
+});
+
+/** A row as it reads back out of jsonb, where dates are strings. */
+type Stored<T> = {
+  [K in keyof T]: T[K] extends Date ? string : T[K] extends Date | null ? string | null : T[K];
+};
+
+/** Everything a project had when it was deleted. Ids only for people: no emails, legal names or tokens. */
+export type DeletedSnapshot = {
+  project: Stored<typeof projects.$inferSelect>;
+  /** Newest first, like the lists below. */
+  entries: (Stored<typeof logEntries.$inferSelect> & {
+    lapses: Stored<typeof logEntryLapses.$inferSelect>[];
+  })[];
+  hackatime: Stored<typeof projectHackatime.$inferSelect>[];
+  submissions: Stored<typeof submissions.$inferSelect>[];
+  reviews: Stored<typeof reviews.$inferSelect>[];
+  notes: Stored<typeof staffNotes.$inferSelect>[];
+  likes: number;
+  staffPick: Stored<typeof staffPicks.$inferSelect> | null;
+  shadowBan: Stored<typeof projectShadowBans.$inferSelect> | null;
+};
+
+/** Projects that were deleted, kept for admins. See lib/delete-project.ts. */
+export const deletedProjects = pgTable("deleted_projects", {
+  // No foreign key: the project is gone. Numbers are never handed out twice.
+  projectId: text("project_id").primaryKey(),
+  ownerId: text("owner_id")
+    .notNull()
+    .references(() => users.id),
+  title: text("title").notNull(),
+  category: text("category", { enum: aircraftCategory.enumValues }).notNull(),
+  tier: integer("tier").notNull(),
+  status: text("status", { enum: projectStatus.enumValues }).notNull(),
+  // Journal and Hackatime time together.
+  minutes: integer("minutes").notNull(),
+  // Null when the maker deleted their own draft.
+  reason: text("reason"),
+  deletedById: text("deleted_by_id")
+    .notNull()
+    .references(() => users.id),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }).defaultNow().notNull(),
+  snapshot: jsonb("snapshot").$type<DeletedSnapshot>().notNull(),
+});
+
 export const auditLog = pgTable(
   "audit_log",
   {
