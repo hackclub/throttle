@@ -70,7 +70,7 @@ export function FlightLogFeed({ entries, deletable, lapse = "off" }: Props) {
           </>
         );
         return (
-          <li key={entry.id} className="px-5 py-5">
+          <li key={entry.id} id={`entry-${entry.id}`} className="scroll-mt-6 px-5 py-5">
             {deletable.has(entry.id) ? (
               <EditableLogEntry entry={entry} lapse={lapse}>{content}</EditableLogEntry>
             ) : content}

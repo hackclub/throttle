@@ -47,7 +47,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   images: {
-    remotePatterns: SHOP_PHOTOS.map((url) => new URL(url)),
+    // The second one is uploaded covers and journal photos on R2 (see lib/picture-src.ts).
+    remotePatterns: [...SHOP_PHOTOS, "https://throttle.hackclub-assets.com/photos/**"].map((url) => new URL(url)),
     minimumCacheTTL: PICTURE_SECONDS,
   },
   async headers() {

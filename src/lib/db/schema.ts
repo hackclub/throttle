@@ -208,8 +208,38 @@ export const logEntries = pgTable(
   (t) => [
     index("log_entries_project_idx").on(t.projectId),
     index("log_entries_author_idx").on(t.authorId),
+    index("log_entries_created_idx").on(t.createdAt),
   ],
 );
+
+/** Likes on the Explore page. One per person per project. */
+export const projectLikes = pgTable(
+  "project_likes",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade", onUpdate: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.projectId, t.userId] }),
+    index("project_likes_user_idx").on(t.userId),
+  ],
+);
+
+/** Projects admins put at the top of Explore. Its own table so picking one doesn't bump the project's updatedAt. */
+export const staffPicks = pgTable("staff_picks", {
+  projectId: text("project_id")
+    .primaryKey()
+    .references(() => projects.id, { onDelete: "cascade", onUpdate: "cascade" }),
+  pickedById: text("picked_by_id")
+    .notNull()
+    .references(() => users.id),
+  createdAt: createdAt(),
+});
 
 /** A maker's connection to Lapse. In its own table so the token never travels with a User. */
 export const lapseAccounts = pgTable("lapse_accounts", {

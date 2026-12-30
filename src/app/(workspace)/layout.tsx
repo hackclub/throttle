@@ -6,12 +6,13 @@ import { NavLink } from "@/components/NavLink";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Fuel } from "@/components/ui/Fuel";
+import { cx } from "@/components/ui/cx";
 import { getCurrentUser } from "@/lib/auth/session";
 import { displayNameOf } from "@/lib/names";
 import { profileHref } from "@/lib/profiles";
 
 const navBase =
-  "rounded-md px-2 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40";
+  "rounded-md px-1.5 py-1 text-sm transition-colors sm:px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40";
 const navIdle = "text-hc-dark/70 hover:text-hc-dark";
 const navLink = `${navBase} ${navIdle}`;
 const navActive = "font-bold text-hc-dark";
@@ -68,11 +69,13 @@ function SectionLink({ href, match, children }: { href: string; match?: string[]
 }
 
 function NavLinks({ role }: { role?: User["role"] }) {
+  const staff = role === "admin" || role === "reviewer";
   return (
-    <nav className="flex min-w-0 items-center gap-2 sm:gap-4">
+    <nav className="flex min-w-0 items-center gap-0.5 sm:gap-3">
       <Link
         href={role ? "/hangar" : "/"}
-        className="mr-2 shrink-0 font-bold tracking-tight"
+        // Staff have one more link, which only fits on a phone without the name. Hangar goes to the same place.
+        className={cx("mr-2 shrink-0 font-bold tracking-tight", staff && "max-sm:hidden")}
       >
         Throttle
       </Link>
@@ -81,8 +84,10 @@ function NavLinks({ role }: { role?: User["role"] }) {
           Hangar
         </SectionLink>
       )}
+      <SectionLink href="/explore">Explore</SectionLink>
+      <SectionLink href="/guides">Guides</SectionLink>
       <SectionLink href="/shop">Shop</SectionLink>
-      {(role === "admin" || role === "reviewer") && (
+      {staff && (
         <SectionLink href={role === "admin" ? "/admin" : "/admin/reviews"}>
           <span className="inline-flex items-center gap-1.5">
             <span aria-hidden className="size-1.5 rounded-full bg-hc-red" />

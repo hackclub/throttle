@@ -136,6 +136,13 @@ export default function Home() {
           </a>
 
           <nav aria-label="Main" className="absolute right-4 top-4 z-20 flex items-center gap-5 sm:right-6 sm:top-5 sm:gap-6">
+            {/* Hidden on phones, where the flag needs the space. */}
+            <Link href="/explore" className={`${navLink} max-sm:hidden`}>
+              Explore
+            </Link>
+            <Link href="/guides" className={`${navLink} max-sm:hidden`}>
+              Guides
+            </Link>
             <Link href="/shop" className={navLink}>
               Shop
             </Link>

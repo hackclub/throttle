@@ -21,12 +21,14 @@ import { getAdminProject } from "@/lib/admin";
 import { airtableEnabled } from "@/lib/airtable";
 import { requireAdmin } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
+import { getLikeState, isStaffPick } from "@/lib/explore";
 import { formatDate } from "@/lib/format";
 import { parseRepoUrl, repoWebUrl } from "@/lib/github";
 import { getProjectHistory, reviewHref } from "@/lib/reviews";
 import { listNotes } from "@/lib/staff-notes";
 import { isInReview } from "@/lib/status";
 import { formatHours } from "@/lib/tiers";
+import { setStaffPick } from "../actions";
 import { TIER_EDITABLE_STATUSES } from "../form-state";
 
 export const metadata: Metadata = { title: "Project · Admin · Throttle" };
@@ -48,9 +50,11 @@ async function ProjectDetail({ params }: Props) {
   await requireAdmin();
   const project = await getAdminProject((await params).id);
   if (!project) notFound();
-  const [history, notes] = await Promise.all([
+  const [history, notes, picked, onExplore] = await Promise.all([
     getProjectHistory(project.id, true),
     listNotes({ projectId: project.id }),
+    isStaffPick(project.id),
+    getLikeState(project.id, null).then(Boolean),
   ]);
   const repo = parseRepoUrl(project.repoUrl);
   const canSetTier = (TIER_EDITABLE_STATUSES as readonly string[]).includes(project.status);
@@ -82,7 +86,21 @@ async function ProjectDetail({ params }: Props) {
               {isInReview(project.status) ? "Review it" : "Last review"}
             </Button>
           )}
+          <form action={setStaffPick}>
+            <input type="hidden" name="projectId" value={project.id} />
+            <input type="hidden" name="picked" value={String(!picked)} />
+            <Button type="submit" variant="secondary" size="sm" disabled={!picked && !onExplore}>
+              {picked ? "Remove from staff picks" : "Add to staff picks"}
+            </Button>
+          </form>
         </div>
+        {!picked && !onExplore && (
+          <p className="basis-full text-right text-xs text-hc-muted">
+            {project.status === "rejected" || project.ownerBanned
+              ? "it isn't shown on Explore"
+              : "needs a cover image and a journal entry first"}
+          </p>
+        )}
       </header>
 
       <AboutProject project={project} />

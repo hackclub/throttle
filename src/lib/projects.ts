@@ -66,7 +66,8 @@ const publicReviewColumns = {
   createdAt: reviews.createdAt,
 };
 
-const minutesIn = (phase: LogEntry["phase"]) =>
+/** Journal plus Hackatime minutes in one phase. For queries grouped by project with log_entries joined. */
+export const minutesIn = (phase: LogEntry["phase"]) =>
   sql<number>`coalesce(sum(${logEntries.minutes}) filter (where ${logEntries.phase} = ${phase}), 0)
     + ${hackatimeMinutesSql(projects.id, phase)}`.mapWith(Number);
 
@@ -316,12 +317,12 @@ const MARKDOWN_LAPSE_LINK = new RegExp(String.raw`\[([^\]]*)\]\(\s*<?${LAPSE_LIN
 const BARE_LAPSE_LINK = new RegExp(LAPSE_LINK, "gi");
 
 /** Entries with their Lapses taken out, including Lapse links pasted into the notes. */
-export function withoutLapses(entries: EntryWithLapses[]): EntryWithLapses[] {
-  return entries.map((e) => ({
-    ...e,
-    lapses: [],
-    body: e.body.replace(MARKDOWN_LAPSE_LINK, "$1").replace(BARE_LAPSE_LINK, "(private Lapse)"),
-  }));
+export function withoutLapses<E extends Pick<EntryWithLapses, "body" | "lapses">>(entries: E[]): E[] {
+  return entries.map((e) => ({ ...e, lapses: [], body: stripLapseLinks(e.body) }));
+}
+
+export function stripLapseLinks(text: string): string {
+  return text.replace(MARKDOWN_LAPSE_LINK, "$1").replace(BARE_LAPSE_LINK, "(private Lapse)");
 }
 
 export function canEdit(user: Viewer, project: Pick<Project, "ownerId" | "status">): boolean {

@@ -17,9 +17,12 @@ import { ProjectTabs, parseTab } from "@/components/project/ProjectTabs";
 import { SubmissionsList } from "@/components/project/SubmissionsList";
 import { RepoLinkEditor } from "@/components/project/RepoLinkEditor";
 import { REPO_EDITABLE_STATUSES } from "@/app/(workspace)/projects/form-state";
+import { LikeButton } from "@/components/explore/LikeButton";
+import { ScrollToEntry } from "@/components/explore/ScrollToEntry";
 import { StatusPill, TierPill } from "@/components/ui/Pill";
 import { getCurrentUser } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
+import { getLikeState } from "@/lib/explore";
 import { profileHref } from "@/lib/profiles";
 import { hackatimeStatus } from "@/lib/hackatime";
 import { lapseStatus } from "@/lib/lapse";
@@ -126,9 +129,10 @@ async function Workspace({ params, searchParams }: Props) {
     ) ?? null;
   const approvedDesign = approved("design");
   const approvedFlight = approved("flight");
-  const [lapse, hackatime] = await Promise.all([
+  const [lapse, hackatime, like] = await Promise.all([
     user && isOwner ? lapseStatus(user.id) : ("off" as const),
     user && isOwner ? hackatimeStatus(user.id) : ("off" as const),
+    getLikeState(project.id, user?.id ?? null),
   ]);
 
   const minutes = minutesByPhase(entries);
@@ -221,6 +225,7 @@ async function Workspace({ params, searchParams }: Props) {
               />
             </>
           )}
+          {like && <LikeButton projectId={project.id} title={project.title} signedIn={!!user} {...like} />}
         </div>
         {project.pitch && (
           <p className="mt-3 max-w-2xl text-hc-dark/80">{project.pitch}</p>
@@ -306,7 +311,10 @@ async function Workspace({ params, searchParams }: Props) {
                   {journalPublic ? "Nothing logged yet." : "This journal isn't public."}
                 </div>
               ) : (
-                <FlightLogFeed entries={entries} deletable={deletable} lapse={lapse} />
+                <>
+                  <FlightLogFeed entries={entries} deletable={deletable} lapse={lapse} />
+                  <ScrollToEntry />
+                </>
               )}
             </>
           )}

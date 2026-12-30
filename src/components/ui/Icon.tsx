@@ -35,6 +35,7 @@ const paths = {
     </>
   ),
   play: <path d="M7 4.5v15l12-7.5z" />,
+  heart: <path d="M12 20s-8-4.6-8-10.5A4.5 4.5 0 0 1 12 6.6a4.5 4.5 0 0 1 8 2.9C20 15.4 12 20 12 20Z" />,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof paths;

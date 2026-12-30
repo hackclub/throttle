@@ -134,6 +134,13 @@
       "when": 1798358154467,
       "tag": "0018_speed_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798630648114,
+      "tag": "0019_spooky_toad_men",
+      "breakpoints": true
     }
   ]
 }

@@ -27,6 +27,17 @@ export function formatDateTime(date: Date): string {
   return dateTimeFmt.format(date);
 }
 
+/** "just now", "5 minutes ago", "3 days ago", and the date once it's over a month old. */
+export function timeAgo(date: Date, now: Date): string {
+  const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);
+  if (minutes < 1) return "just now";
+  const ago = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+  if (minutes < 60) return ago(minutes, "minute");
+  if (minutes < 60 * 24) return ago(Math.floor(minutes / 60), "hour");
+  if (minutes < 60 * 24 * 30) return ago(Math.floor(minutes / (60 * 24)), "day");
+  return formatDate(date);
+}
+
 /** Nov 20, 2026 at 14:05 UTC */
 export function formatTimestamp(date: Date): string {
   const time = date.toISOString().slice(11, 16);
