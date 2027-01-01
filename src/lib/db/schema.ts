@@ -118,6 +118,10 @@ export const users = pgTable(
     avatarUrl: text("avatar_url"),
     role: userRole("role").default("maker").notNull(),
     fuel: integer("fuel").default(0).notNull(),
+    // From their browser, like "Asia/Kolkata". Null until they've been back since we started asking.
+    timeZone: text("time_zone"),
+    // Whether the bot may DM them before their streak ends.
+    streakDms: boolean("streak_dms").default(true).notNull(),
     createdAt: createdAt(),
   },
   (t) => [
@@ -204,6 +208,9 @@ export const logEntries = pgTable(
     body: text("body").notNull(),
     photos: jsonb("photos").$type<string[]>().default([]).notNull(),
     phase: logPhase("phase").notNull(),
+    // The day it counts for in a streak, on the maker's own clock. Set once, so
+    // travelling can't change it. Null on entries from before streaks.
+    day: date("day"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -472,6 +479,58 @@ export const staffNotes = pgTable(
     check("staff_notes_one_target", sql`num_nonnulls(${t.userId}, ${t.projectId}) = 1`),
   ],
 );
+
+export const fuelBonusKinds = ["streak", "resolution"] as const;
+
+/**
+ * Extra fuel on top of an approved Build Review, one row per reason. It's already
+ * added to users.fuel. reviews.fuel stays without it. See lib/streaks.ts.
+ */
+export const fuelBonuses = pgTable(
+  "fuel_bonuses",
+  {
+    reviewId: text("review_id")
+      .notNull()
+      .references(() => reviews.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: fuelBonusKinds }).notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    percent: integer("percent").notNull(),
+    fuel: integer("fuel").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.reviewId, t.kind] }),
+    index("fuel_bonuses_user_idx").on(t.userId),
+    check("fuel_bonuses_kind", sql`${t.kind} in ('streak', 'resolution')`),
+    check("fuel_bonuses_positive", sql`${t.fuel} > 0`),
+  ],
+);
+
+/** A promise to journal on a number of days by the end of February. One per person. */
+export const resolutions = pgTable(
+  "resolutions",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    goalDays: integer("goal_days").notNull(),
+    // A few words of their own. Everyone can see it.
+    note: text("note"),
+    // Days before this one don't count.
+    startsOn: date("starts_on").notNull(),
+    keptAt: timestamp("kept_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [check("resolutions_goal", sql`${t.goalDays} between 1 and 366`)],
+);
+
+/** What the bot already said about streaks, so nothing goes out twice. */
+export const streakNotices = pgTable("streak_notices", {
+  key: text("key").primaryKey(),
+  createdAt: createdAt(),
+});
 
 /** Fuel an admin gave or took by hand. The balance itself is users.fuel. */
 export const fuelAdjustments = pgTable(

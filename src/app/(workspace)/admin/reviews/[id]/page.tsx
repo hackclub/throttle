@@ -19,6 +19,8 @@ import { journalFacts, journalSummary } from "@/lib/justification";
 import { latestApprovedReview, reviewableEntries, reviewableHackatime, reviewableMinutes } from "@/lib/projects";
 import { profileHref } from "@/lib/profiles";
 import { currentSubmissionId, getReviewDetail, nextPendingProject, reviewHref } from "@/lib/reviews";
+import { bonusPercents } from "@/lib/streak-bonuses";
+import { RESOLUTION_ENDS, streakDay } from "@/lib/streaks";
 import { minutesToHours, toTier } from "@/lib/tiers";
 
 export const metadata: Metadata = { title: "Review · Throttle" };
@@ -78,6 +80,11 @@ async function Review({ params, searchParams }: Props) {
     kind === "design" ? (submission.data as DesignSubmissionData).costCents : undefined;
   const design = kind === "flight" ? await latestApprovedReview(project.id, "design") : null;
   const unusedHours = design?.unusedHours ?? 0;
+  const percents =
+    kind === "flight" && pending
+      ? await bonusPercents(owner.id, project.createdAt, submission.createdAt)
+      : undefined;
+  const resolutionOpen = percents?.resolution === "open" && streakDay(new Date(), null) <= RESOLUTION_ENDS;
   // Approving saves these with the review.
   const commits = pending
     ? await fetchCommits(project.repoUrl, { since: design?.createdAt ?? null, until: submission.createdAt })
@@ -169,6 +176,8 @@ async function Review({ params, searchParams }: Props) {
         projectTier={toTier(project.tier)}
         costCents={costCents}
         unusedHours={unusedHours}
+        percents={percents}
+        resolutionOpen={resolutionOpen}
       />
     </>
   );

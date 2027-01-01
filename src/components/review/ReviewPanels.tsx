@@ -4,7 +4,7 @@ import { FlightLogFeed } from "@/components/project/FlightLogFeed";
 import { AirtableText } from "@/components/review/AirtableText";
 import { ReviewTexts } from "@/components/review/ReviewTexts";
 import { SendToAirtable } from "@/components/review/SendToAirtable";
-import { Fuel } from "@/components/ui/Fuel";
+import { PaidFuel } from "@/components/streaks/SavedBonuses";
 import { Icon } from "@/components/ui/Icon";
 import { SubmissionPill } from "@/components/ui/Pill";
 import { cx } from "@/components/ui/cx";
@@ -344,7 +344,7 @@ function Equation({ review }: { review: HistoryReview }) {
     <>
       {review.fuel === fuelFor(hours + unused) &&
         `${unused > 0 ? `(${formatHoursExact(hours)} + ${formatHoursExact(unused)} unused)` : formatHoursExact(hours)} × ${FUEL_PER_HOUR} = `}
-      <Fuel amount={review.fuel} />
+      <PaidFuel reviewId={review.id} fuel={review.fuel} />
     </>
   );
 }

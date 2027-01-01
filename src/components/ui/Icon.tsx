@@ -5,6 +5,7 @@ const paths = {
   "chevron-left": <path d="m15 18-6-6 6-6" />,
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
+  snowflake: <path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3" />,
   check: <path d="M20 6 9 17l-5-5" />,
   upload: (
     <>

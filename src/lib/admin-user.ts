@@ -6,6 +6,7 @@ import { displayNameSql } from "@/lib/db/names";
 import {
   dailyVisits,
   fuelAdjustments,
+  fuelBonuses,
   hackatimeAccounts,
   lapseAccounts,
   projects,
@@ -53,15 +54,16 @@ export async function getAdminUser(number: string): Promise<AdminUser | null> {
   if (!row) return null;
 
   const userId = row.user.id;
-  const total = (column: typeof reviews.fuel | typeof shopOrders.fuel) =>
+  const total = (column: typeof reviews.fuel | typeof shopOrders.fuel | typeof fuelBonuses.fuel) =>
     sql<number>`coalesce(sum(${column}), 0)`.mapWith(Number);
-  const [[visits], [earned], [spent], adjustments] = await Promise.all([
+  const [[visits], [earned], [bonus], [spent], adjustments] = await Promise.all([
     db.select({ at: max(dailyVisits.lastSeenAt) }).from(dailyVisits).where(eq(dailyVisits.userId, userId)),
     db
       .select({ fuel: total(reviews.fuel) })
       .from(reviews)
       .innerJoin(projects, eq(reviews.projectId, projects.id))
       .where(and(eq(projects.ownerId, userId), eq(reviews.result, "approved"))),
+    db.select({ fuel: total(fuelBonuses.fuel) }).from(fuelBonuses).where(eq(fuelBonuses.userId, userId)),
     db
       .select({ fuel: total(shopOrders.fuel) })
       .from(shopOrders)
@@ -91,7 +93,7 @@ export async function getAdminUser(number: string): Promise<AdminUser | null> {
     hasLapse: row.lapseId !== null,
     hasHackatime: row.hackatimeId !== null,
     fuel: {
-      earned: earned?.fuel ?? 0,
+      earned: (earned?.fuel ?? 0) + (bonus?.fuel ?? 0),
       spent: spent?.fuel ?? 0,
       adjusted: adjustments.reduce((sum, a) => sum + a.amount, 0),
     },

@@ -1,3 +1,11 @@
+import {
+  DAY_ENDS_HOUR,
+  DAY_MINUTES,
+  FREEZE_FROM,
+  RESOLUTION_MIN_DAYS,
+  RESOLUTION_PERCENT,
+  STREAK_BONUSES,
+} from "@/lib/streaks";
 import { FUEL_PER_HOUR, TIERS } from "@/lib/tiers";
 
 // What the help bot can answer in #throttle-help. The AI only picks one of these
@@ -64,6 +72,27 @@ export const HELP_ANSWERS: HelpAnswer[] = [
     when: "Asks what work counts towards hours, such as research, sketches, CAD, planning or watching tutorials, or how long one journal entry should be. Not for how many hours a certain project will get.",
     text: "sketching, CAD, picking parts, sims, wiring diagrams and firmware all count. research counts too if you write down what you found and what you picked because of it, but hours of just watching videos won't. write an entry with a photo every time you work on it",
     page: "/docs/journaling",
+  },
+  {
+    id: "streak",
+    question: "How do streaks work?",
+    when: "Asks how streaks work, what counts as a streak day, when a day ends, or what the streak bonus is. Not for a streak that looks wrong or got lost by a bug, and not for a question only about the freeze.",
+    text: `a day counts when you journal *${DAY_MINUTES} minutes or more*, and it ends at ${DAY_ENDS_HOUR}am your time. Hackatime time doesn't count. your best streak while working on an aircraft adds extra fuel to its Build Review: ${STREAK_BONUSES.map((b) => `+${b.percent}% at ${b.days} days`).join(", ")}. only the highest one counts`,
+    page: "/docs/streaks",
+  },
+  {
+    id: "freeze",
+    question: "What does the streak freeze do?",
+    when: "Asks about the freeze, what happens if they miss a day, or how to get another freeze.",
+    text: `you get *one freeze ever*. it uses itself when you miss a single day and your streak is ${FREEZE_FROM} days or more. that day doesn't add to your streak. it can't save two missed days in a row`,
+    page: "/docs/streaks",
+  },
+  {
+    id: "resolution",
+    question: "What is a resolution?",
+    when: "Asks what a resolution is, how to make, change or keep one, or what you get for keeping it.",
+    text: `you say you'll journal on N days by *February 28, 2027*, at least ${RESOLUTION_MIN_DAYS}. only days from the day you make it count, and they don't have to be in a row. you can raise it until it's kept, but only lower it on the day you made it. keep it for *+${RESOLUTION_PERCENT}% fuel* on Build Reviews, including ones approved after you made it. make one in your hangar`,
+    page: "/docs/streaks",
   },
   {
     id: "lapse",

@@ -5,6 +5,7 @@ import { appUrl } from "@/lib/auth/hackclub";
 import { getDb } from "@/lib/db";
 import { displayNameSql } from "@/lib/db/names";
 import { projects, reviews, shopOrders, submissions, users, type Submission } from "@/lib/db/schema";
+import { bonusesForReview } from "@/lib/maker-streak";
 import { reviewHref } from "@/lib/reviews";
 import { slackIdForEmail } from "@/lib/slack";
 import { escapeSlack, quoteSlack, section, slackCall } from "@/lib/slack-api";
@@ -156,6 +157,8 @@ export async function notifyReviewed(reviewId: string): Promise<void> {
     .where(eq(users.id, row.reviewerId))
     .limit(1);
 
+  const bonuses = await bonusesForReview(reviewId);
+  const fuel = bonuses.reduce((sum, b) => sum + b.fuel, row.fuel);
   const title = `*${escapeSlack(row.title)}*`;
   const review = REVIEW_NAME[row.kind];
   const design = row.kind === "design";
@@ -167,8 +170,13 @@ export async function notifyReviewed(reviewId: string): Promise<void> {
     paragraphs.push(
       design
         ? `:tada: The design for ${title} is approved!${row.grantCents > 0 ? ` Your parts grant is *${formatUSD(row.grantCents)}*.` : ""}`
-        : `:airplane: ${title} is officially airborne! You earned *${row.fuel} fuel*.`,
+        : `:airplane: ${title} is officially airborne! You earned *${fuel} fuel*.`,
     );
+    if (bonuses.length) {
+      paragraphs.push(
+        bonuses.map((b) => `${b.fuel} of that is your ${b.percent}% ${b.kind} bonus`).join("\n"),
+      );
+    }
     // Say so when the numbers changed, rather than leaving people to work it out.
     const submitted = formatHoursExact(row.hoursSubmitted);
     const approved = formatHoursExact(row.hoursOverride ?? row.hoursSubmitted);
@@ -186,7 +194,7 @@ export async function notifyReviewed(reviewId: string): Promise<void> {
     }
     staffLine = design
       ? `:white_check_mark: ${who} passed ${review}. ${row.grantCents > 0 ? `There's a *${formatUSD(row.grantCents)}* grant to send.` : "There's no grant to send."}`
-      : `:airplane: ${who} passed ${review} and earned ${row.fuel} fuel.`;
+      : `:airplane: ${who} passed ${review} and earned ${fuel} fuel.`;
   } else if (row.result === "returned") {
     paragraphs.push(`:wrench: ${title} needs a few changes before it can pass ${review}. Fix them and send it in again.`);
     staffLine = `:wrench: ${who} was sent back in ${review}.`;

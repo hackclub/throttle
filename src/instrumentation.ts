@@ -29,6 +29,10 @@ export async function register() {
     startReminder();
   }
 
+  // Without Slack it still marks resolutions as kept.
+  const { startStreakTimer } = await import("./lib/streak-slack");
+  startStreakTimer();
+
   // In the background, so a lot of files can't hold up the start.
   const { copyUploadsToR2 } = await import("./lib/copy-uploads");
   void copyUploadsToR2();

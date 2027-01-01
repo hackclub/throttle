@@ -72,6 +72,8 @@ The site sends Slack DMs itself; there's no separate bot to run.
 
 - **Makers** hear when they submit, when a review is approved, sent back or rejected (with the reviewer's feedback), when their grant is sent, and when a shop order is sent or cancelled.
 - **Staff** in `SLACK_STAFF_IDS` hear when a project joins the queue, is reviewed, or has its grant sent, when someone orders from the shop, and when a maker couldn't be DMed. That last one also shows as `slack.dm_failed` on the admin Activity page.
+- **Streaks**: the bot DMs makers in the evening when a streak of 3 days or more is about to end (they can turn that off in the hangar).
+- With `SLACK_CHANNEL_ID` set to the public #throttle channel (invite the bot), it also posts the top streaks on Sundays and shouts out kept resolutions.
 
 To set it up:
 

@@ -25,6 +25,7 @@ import { listHackatime } from "@/lib/hackatime";
 import { latestApprovedReview, reviewableMinutes } from "@/lib/projects";
 import { CLAIM_MINUTES, nextPendingProject, reviewHref } from "@/lib/reviews";
 import { notifyGrantSent, notifyReviewed } from "@/lib/slack-notify";
+import { bonusPercents, payReviewBonuses } from "@/lib/streak-bonuses";
 import { fuelFor, grantFor, isTier, minutesToHours, toTier } from "@/lib/tiers";
 import {
   MAX_OVERRIDE_HOURS,
@@ -172,6 +173,10 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
     unusedHours = design?.unusedHours ?? 0;
     fuel = fuelFor(hours + unusedHours);
   }
+  // Worked out before the transaction. The resolution is read inside it.
+  const streak = fuel > 0
+    ? (await bonusPercents(project.ownerId, project.createdAt, submission.createdAt)).streakPercent
+    : 0;
 
   // All of it saves or none of it does, so a dropped connection can't leave a
   // project stuck in review or a maker unpaid.
@@ -226,6 +231,10 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
           .set({ fuel: sql`${users.fuel} + ${fuel}` })
           .where(eq(users.id, project.ownerId));
       }
+      // Fuel is only ever above 0 on an approved Build Review.
+      const bonuses = fuel > 0
+        ? await payReviewBonuses(tx, { userId: project.ownerId, reviewId: review.id, fuel, streak })
+        : [];
 
       await logAudit(
         user.id,
@@ -243,6 +252,7 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
           grantCents: grant,
           unusedHours,
           fuel,
+          ...(bonuses.length ? { bonuses: bonuses.map(({ kind, percent, fuel }) => ({ kind, percent, fuel })) } : {}),
         },
         tx,
       );

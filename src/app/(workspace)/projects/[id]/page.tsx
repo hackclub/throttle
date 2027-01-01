@@ -311,6 +311,11 @@ async function Workspace({ params, searchParams }: Props) {
             status={project.status}
             approvedDesign={approvedDesign}
             approvedFlight={approvedFlight}
+            ownerId={project.ownerId}
+            projectCreatedAt={project.createdAt}
+            submittedAt={
+              submissions.find((s) => s.kind === "flight" && s.status === "pending")?.createdAt ?? null
+            }
           />
           <Suspense fallback={<NextStepSkeleton />}>
             <NextStep

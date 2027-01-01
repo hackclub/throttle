@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { RolePill } from "@/components/admin/AdminUI";
 import { ActivityGrid } from "@/components/hangar/ActivityGrid";
 import { ProfileEditor } from "@/components/profile/ProfileEditor";
+import { ProfileStreak } from "@/components/streaks/ProfileStreak";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -15,6 +16,7 @@ import { cx } from "@/components/ui/cx";
 import { requireUser } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
 import { formatDate } from "@/lib/format";
+import { getStreakView } from "@/lib/maker-streak";
 import { getProfile, onPublicProfile, recentPhotos, refreshProfile, shadowBannedIds } from "@/lib/profiles";
 import { listProjectsForUser, loggedDaysForUser, type ProjectSummary } from "@/lib/projects";
 import { publicStatus } from "@/lib/status";
@@ -66,7 +68,11 @@ async function ProfileContent({ params }: Props) {
   const hidden = seesAll ? null : await shadowBannedIds(profile.id);
   const shown = hidden ? all.filter((p) => onPublicProfile(p) && !hidden.has(p.id)) : all;
   const ids = shown.map((p) => p.id);
-  const [days, photos] = await Promise.all([loggedDaysForUser(profile.id, ids), recentPhotos(ids, MAX_PHOTOS)]);
+  const [days, photos, streak] = await Promise.all([
+    loggedDaysForUser(profile.id, ids),
+    recentPhotos(ids, MAX_PHOTOS),
+    getStreakView(profile.id, !seesAll),
+  ]);
   // The viewer's own was already refreshed when their session was read.
   if (!isOwner) after(() => refreshProfile(profile.id));
 
@@ -138,6 +144,8 @@ async function ProfileContent({ params }: Props) {
           />
         ))}
       </div>
+
+      {streak && <ProfileStreak view={streak} own={isOwner} />}
 
       <section className={cx(card, "min-w-0 px-5 py-4")}>
         <h2 className={cx("mb-3", panelTitle)}>Activity</h2>

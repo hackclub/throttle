@@ -1,7 +1,7 @@
 import "server-only";
 import { count, eq, isNotNull, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { dailyVisits, logEntries, projects, reviews, submissions, users } from "@/lib/db/schema";
+import { dailyVisits, fuelBonuses, logEntries, projects, reviews, submissions, users } from "@/lib/db/schema";
 import { grantSent } from "@/lib/reviews";
 
 const today = sql`(now() at time zone 'UTC')::date`;
@@ -10,7 +10,7 @@ export async function getProgramStats(days: 7 | 30) {
   const db = await getDb();
   const start = sql`(${today} - ${days - 1}::int)`;
   const since = sql`(${start}::timestamp at time zone 'UTC')`;
-  const [daily, [accounts], [presence], stages, [work], decisions] = await Promise.all([
+  const [daily, [accounts], [presence], stages, [work], decisions, [bonus]] = await Promise.all([
     db.select({
       day: sql<string>`calendar.day::text`,
       signups: sql<number>`coalesce(signups.total, 0)`.mapWith(Number),
@@ -66,7 +66,16 @@ export async function getProgramStats(days: 7 | 30) {
       .innerJoin(submissions, eq(reviews.submissionId, submissions.id))
       .where(sql`${reviews.createdAt} >= ${since}`)
       .groupBy(submissions.kind),
+    // By when they were paid, which for a resolution can be well after the review.
+    db.select({ fuel: sql<number>`coalesce(sum(${fuelBonuses.fuel}), 0)`.mapWith(Number) })
+      .from(fuelBonuses).where(sql`${fuelBonuses.createdAt} >= ${since}`),
   ]);
+
+  if (bonus.fuel > 0) {
+    const flight = decisions.find((d) => d.kind === "flight");
+    if (flight) flight.fuel += bonus.fuel;
+    else decisions.push({ kind: "flight", total: 0, approved: 0, returned: 0, rejected: 0, turnaround: 0, hours: 0, grants: 0, sent: 0, fuel: bonus.fuel });
+  }
 
   return { daily, accounts, presence, stages, work, decisions };
 }

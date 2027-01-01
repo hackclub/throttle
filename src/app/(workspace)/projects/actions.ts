@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { and, eq, exists, inArray, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, type Db } from "@/lib/db";
-import { aircraftCategory, logEntries, logEntryLapses, projectBoms, projectHackatime, projects } from "@/lib/db/schema";
+import { aircraftCategory, logEntries, logEntryLapses, projectBoms, projectHackatime, projects, users } from "@/lib/db/schema";
 import type { BomRow } from "@/lib/bom";
 import { MAX_BOM_ROWS, isEmptyDraft, readDraft } from "@/lib/bom-list";
 import { requireUser } from "@/lib/auth/session";
@@ -18,6 +18,8 @@ import { myLapses } from "@/lib/lapse";
 import { MAX_LAPSES, lapseMinutes, type LapseInfo } from "@/lib/lapse-time";
 import { canDeleteEntry, canEdit, canEditEntry } from "@/lib/projects";
 import { OPEN_STATUSES, isInReview, logPhaseFor } from "@/lib/status";
+import { syncResolution } from "@/lib/streak-bonuses";
+import { streakDay, validTimeZone } from "@/lib/streaks";
 import { COVER_ERROR, isCoverUrl, isUploadUrl } from "@/lib/upload-rules";
 import {
   DETAILS_EDITABLE_STATUSES,
@@ -43,6 +45,15 @@ const SANITY_MAX_MINUTES = 60_000;
 function str(formData: FormData, key: string): string {
   const v = formData.get(key);
   return typeof v === "string" ? v : "";
+}
+
+/** After journal entries change. It never fails the save: the timer catches up. */
+async function keepResolutionRight(userId: string): Promise<void> {
+  try {
+    await syncResolution(userId);
+  } catch (err) {
+    console.error(`[streaks] resolution sync failed: ${err instanceof Error ? err.name : "unknown"}`);
+  }
 }
 
 function fieldErrorsFrom(error: z.ZodError): FieldErrors {
@@ -223,6 +234,7 @@ export async function deleteProject(
     }, tx);
   });
   if (error) return { error };
+  await keepResolutionRight(user.id);
   revalidatePath("/hangar");
   redirect("/hangar");
 }
@@ -399,12 +411,15 @@ export async function addLogEntry(
   if (Object.keys(fieldErrors).length) return fail({ fieldErrors });
 
   const phase = logPhaseFor(project.status);
+  // The day it counts for in a streak, on their own clock.
+  const sentZone = validTimeZone(str(formData, "timeZone"));
+  const day = streakDay(new Date(), sentZone ?? user.timeZone);
   let entry: { id: string };
   try {
     entry = await db.transaction(async (tx) => {
       const [created] = await tx
         .insert(logEntries)
-        .values({ projectId, authorId: user.id, minutes, body, photos, phase })
+        .values({ projectId, authorId: user.id, minutes, body, photos, phase, day })
         .returning({ id: logEntries.id });
       await saveLapses(tx, created.id, lapses);
       return created;
@@ -415,6 +430,9 @@ export async function addLogEntry(
   }
   // Bumps updatedAt so the hangar sorts recently worked-on aircraft first.
   await db.update(projects).set({ updatedAt: new Date() }).where(eq(projects.id, projectId));
+  if (sentZone && sentZone !== user.timeZone) {
+    await db.update(users).set({ timeZone: sentZone }).where(eq(users.id, user.id));
+  }
 
   await logAudit(user.id, "log.create", "log_entry", entry.id, {
     projectId,
@@ -423,6 +441,7 @@ export async function addLogEntry(
     photos: photos.length,
     lapses: lapses.length,
   });
+  await keepResolutionRight(user.id);
   revalidatePath(`/projects/${projectId}`);
   revalidatePath("/hangar");
   return { savedId: entry.id };
@@ -484,6 +503,7 @@ export async function updateLogEntry(
     throw err;
   }
   if (!projectId) return { error: "This journal entry is locked right now." };
+  await keepResolutionRight(user.id);
   revalidatePath(`/projects/${projectId}`);
   revalidatePath("/hangar");
   return { savedId: entryId };
@@ -531,6 +551,7 @@ export async function deleteLogEntry(formData: FormData): Promise<void> {
     minutes: row.entry.minutes,
     phase: row.entry.phase,
   });
+  await keepResolutionRight(user.id);
   revalidatePath(`/projects/${row.project.id}`);
   revalidatePath("/hangar");
 }

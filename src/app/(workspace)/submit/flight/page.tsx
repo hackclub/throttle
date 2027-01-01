@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Checklist, type CheckItem } from "@/components/submit/Checklist";
 import { DetailsHint, detailsChecklistItems } from "@/components/submit/DetailsChecklist";
 import { FlightSubmitForm } from "@/components/submit/FlightSubmitForm";
+import { BONUS_NAME, previewBonuses, totalFuel } from "@/components/streaks/money";
 import { Fuel, FuelIcon } from "@/components/ui/Fuel";
 import { IdvHint, idvChecklistItem } from "@/components/submit/IdvChecklist";
 import { idvMessage, refreshIdv } from "@/lib/auth/idv";
@@ -18,6 +19,8 @@ import {
   loadOwnProject,
   repoEditHref,
 } from "@/lib/submissions";
+import { bonusPercents } from "@/lib/streak-bonuses";
+import { RESOLUTION_ENDS, RESOLUTION_PERCENT, streakDay } from "@/lib/streaks";
 import { FUEL_PER_HOUR, formatHoursExact, fuelFor, minutesToHours } from "@/lib/tiers";
 
 export const metadata: Metadata = { title: "Maiden flight · Throttle" };
@@ -62,6 +65,36 @@ async function FlightSubmit({ searchParams }: Props) {
   const hours = minutesToHours(checks.minutes);
   const unused = (await latestApprovedReview(project.id, "design"))?.unusedHours ?? 0;
 
+  const base = fuelFor(hours + unused);
+  const percents = await bonusPercents(user.id, project.createdAt, new Date());
+  const bonuses = previewBonuses(base, percents);
+  const stillOpen = percents.resolution === "open" && streakDay(new Date(), user.timeZone) <= RESOLUTION_ENDS;
+  const bonusItems: CheckItem[] = bonuses.map((b) => ({
+    ok: true,
+    info: true,
+    label:
+      b.kind === "streak"
+        ? `${BONUS_NAME.streak} +${b.percent}% (best streak ${percents.streakDays} days)`
+        : `${BONUS_NAME.resolution} +${b.percent}%`,
+    value: <Fuel amount={b.fuel} />,
+  }));
+  if (stillOpen) {
+    bonusItems.push({
+      ok: true,
+      info: true,
+      label: `${BONUS_NAME.resolution}, once you keep your resolution`,
+      value: `+${RESOLUTION_PERCENT}% later`,
+    });
+  }
+  if (bonuses.length > 0) {
+    bonusItems.push({
+      ok: true,
+      info: true,
+      label: "Total if every hour is approved",
+      value: <Fuel amount={totalFuel(base, bonuses)} />,
+    });
+  }
+
   const idvItem = idvChecklistItem(idv);
   const accountBlock = idvItem.ok ? detailsMessage(details) : idvMessage(idv.status, idv.fresh);
   const items: CheckItem[] = [
@@ -99,6 +132,7 @@ async function FlightSubmit({ searchParams }: Props) {
           },
         ]
       : []),
+    ...(base > 0 ? bonusItems : []),
   ];
 
   return (

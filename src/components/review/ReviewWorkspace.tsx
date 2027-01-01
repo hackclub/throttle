@@ -7,6 +7,7 @@ import { Button, buttonClass } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { cx } from "@/components/ui/cx";
 import type { Tier } from "@/lib/tiers";
+import type { Percents } from "@/components/streaks/money";
 import { DecisionPanel, type DecisionHandle, type JournalEvidence } from "./DecisionPanel";
 
 const TABS = [
@@ -56,6 +57,9 @@ type Props = {
   costCents?: number;
   /** Flight only: design hours the grant didn't use, which turn into fuel now. */
   unusedHours: number;
+  /** Flight only: the maker's streak and resolution bonuses. */
+  percents?: Percents;
+  resolutionOpen?: boolean;
 };
 
 function isTyping(target: EventTarget | null): boolean {
@@ -293,6 +297,8 @@ export function ReviewWorkspace(props: Props) {
               projectTier={props.projectTier}
               costCents={props.costCents}
               unusedHours={props.unusedHours}
+              percents={props.percents}
+              resolutionOpen={props.resolutionOpen}
             />
           )}
         </aside>

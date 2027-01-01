@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { FlightStepper } from "@/components/project/FlightStepper";
 import { ActivityGrid } from "@/components/hangar/ActivityGrid";
 import { DateLabel } from "@/components/hangar/DateLabel";
+import { HangarStreak } from "@/components/streaks/HangarStreak";
 import { Button } from "@/components/ui/Button";
 import { Fuel, FuelIcon } from "@/components/ui/Fuel";
 import { Icon } from "@/components/ui/Icon";
@@ -13,6 +14,7 @@ import { cx } from "@/components/ui/cx";
 import { requireUser } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
 import { formatDate } from "@/lib/format";
+import { getStreakView } from "@/lib/maker-streak";
 import { displayNameOf } from "@/lib/names";
 import {
   approvedGrantCentsForUser,
@@ -73,6 +75,7 @@ async function Greeting() {
 function HangarSkeleton() {
   return (
     <div className="space-y-6" aria-hidden>
+      <div className={`h-72 ${card}`} />
       <div className={`h-20 ${card}`} />
       <div className={`h-56 ${card}`} />
       <div className="grid gap-6 lg:grid-cols-2">
@@ -86,11 +89,12 @@ function HangarSkeleton() {
 
 async function HangarContent() {
   const user = await requireUser();
-  const [list, grantTotal, returned, days] = await Promise.all([
+  const [list, grantTotal, returned, days, streak] = await Promise.all([
     listProjectsForUser(user.id),
     approvedGrantCentsForUser(user.id),
     listReturnedForUser(user.id),
     loggedDaysForUser(user.id),
+    getStreakView(user.id),
   ]);
 
   const loggedMinutes = list.reduce((sum, p) => sum + p.designMinutes + p.buildMinutes, 0);
@@ -106,6 +110,8 @@ async function HangarContent() {
 
   return (
     <div className="space-y-6">
+      {streak && <HangarStreak view={streak} />}
+
       <div className={`grid grid-cols-2 sm:grid-cols-4 ${card}`}>
         {stats.map((s, i) => (
           <Stat

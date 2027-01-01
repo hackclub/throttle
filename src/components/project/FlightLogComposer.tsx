@@ -158,6 +158,8 @@ export function ComposerForm({
     if (busy || tooManyFiles) return;
     // The file input has no name, so only URLs end up in the form data.
     const data = new FormData(e.currentTarget);
+    // So the entry counts for the right day in their streak.
+    data.set("timeZone", Intl.DateTimeFormat().resolvedOptions().timeZone);
     setUploadError(null);
 
     const urls = [...existing];

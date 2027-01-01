@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ReviewTexts } from "@/components/review/ReviewTexts";
-import { Fuel } from "@/components/ui/Fuel";
+import { PaidFuel } from "@/components/streaks/SavedBonuses";
 import { Icon } from "@/components/ui/Icon";
 import { SubmissionPill } from "@/components/ui/Pill";
 import { cx } from "@/components/ui/cx";
@@ -93,7 +93,7 @@ export function ReviewRow({
           </span>
           {r.result === "approved" && (
             <span className="text-hc-dark/80">
-              {r.kind === "design" ? `${formatUSD(r.grantCents)} grant` : <Fuel amount={r.fuel} />}
+              {r.kind === "design" ? `${formatUSD(r.grantCents)} grant` : <PaidFuel reviewId={r.id} fuel={r.fuel} />}
             </span>
           )}
           <span className="text-hc-muted">{formatDateTime(r.createdAt)}</span>

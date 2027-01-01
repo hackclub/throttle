@@ -19,6 +19,7 @@ import {
   type DecideState,
   type ReviewResult,
 } from "@/app/(workspace)/admin/reviews/form-state";
+import { BONUS_NAME, previewBonuses, totalFuel, type Percents } from "@/components/streaks/money";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, Textarea, describedBy } from "@/components/ui/Field";
 import { Fuel } from "@/components/ui/Fuel";
@@ -100,16 +101,28 @@ type Props = {
   costCents?: number;
   /** Flight only: design hours the grant didn't use, which turn into fuel now. */
   unusedHours: number;
+  /** Flight only: the maker's streak and resolution bonuses. */
+  percents?: Percents;
+  /** Their resolution isn't kept yet, but still can be. */
+  resolutionOpen?: boolean;
 };
 
 const initial: DecideState = {};
 
-type Payout = Pick<Props, "kind" | "costCents" | "unusedHours"> & { hours: number; tier: Tier };
+type Payout = Pick<Props, "kind" | "costCents" | "unusedHours" | "percents" | "resolutionOpen"> & {
+  hours: number;
+  tier: Tier;
+};
 
 /** What approving pays, as plain text for the confirm dialog. */
-function payoutLine({ kind, hours, tier, costCents, unusedHours }: Payout): string {
+function payoutLine({ kind, hours, tier, costCents, unusedHours, percents }: Payout): string {
   if (kind === "flight") {
-    return `${fuelFor(hours + unusedHours).toLocaleString("en-US")} fuel`;
+    const base = fuelFor(hours + unusedHours);
+    const bonuses = percents ? previewBonuses(base, percents) : [];
+    const total = `${totalFuel(base, bonuses).toLocaleString("en-US")} fuel`;
+    if (bonuses.length === 0) return total;
+    const parts = bonuses.map((b) => `${b.fuel.toLocaleString("en-US")} ${BONUS_NAME[b.kind].toLowerCase()}`);
+    return `${total} (${[base.toLocaleString("en-US"), ...parts].join(" + ")})`;
   }
   const grant = grantFor(hours, tier, costCents);
   const fuel = fuelFor(grant.unusedHours);
@@ -117,17 +130,37 @@ function payoutLine({ kind, hours, tier, costCents, unusedHours }: Payout): stri
 }
 
 /** The same for the page, with the working shown. */
-function PayoutRows({ kind, hours, tier, costCents, unusedHours }: Payout) {
+function PayoutRows({ kind, hours, tier, costCents, unusedHours, percents, resolutionOpen }: Payout) {
   if (kind === "flight") {
+    const base = fuelFor(hours + unusedHours);
+    const bonuses = percents ? previewBonuses(base, percents) : [];
     return (
       <>
         <Row label="Build hours">{formatHoursExact(hours)}</Row>
         {unusedHours > 0 && (
           <Row label="Unused design hours">{formatHoursExact(unusedHours)}</Row>
         )}
-        <Row label={`Fuel if approved (${FUEL_PER_HOUR} / h)`} strong>
-          <Fuel amount={fuelFor(hours + unusedHours)} />
+        <Row label={`${bonuses.length > 0 ? "Base fuel" : "Fuel if approved"} (${FUEL_PER_HOUR} / h)`} strong={bonuses.length === 0}>
+          <Fuel amount={base} />
         </Row>
+        {bonuses.map((b) => (
+          <Row
+            key={b.kind}
+            label={`${BONUS_NAME[b.kind]} +${b.percent}%${b.kind === "streak" ? ` (best streak ${percents?.streakDays} days)` : ""}`}
+          >
+            <Fuel amount={b.fuel} />
+          </Row>
+        ))}
+        {bonuses.length > 0 && (
+          <Row label="Fuel if approved" strong>
+            <Fuel amount={totalFuel(base, bonuses)} />
+          </Row>
+        )}
+        {resolutionOpen && (
+          <div className="text-xs text-hc-muted">
+            Their resolution isn&apos;t kept yet. If they keep it, its bonus is added later.
+          </div>
+        )}
       </>
     );
   }
@@ -172,6 +205,8 @@ export function DecisionPanel({
   projectTier,
   costCents,
   unusedHours,
+  percents,
+  resolutionOpen,
 }: Props) {
   const [state, formAction, pending] = useActionState(decide, initial);
   const [override, setOverride] = useState("");
@@ -193,7 +228,7 @@ export function DecisionPanel({
     overrideNum === null ||
     (Number.isFinite(overrideNum) && overrideNum >= 0 && overrideNum <= MAX_OVERRIDE_HOURS);
   const hours = overrideNum !== null && overrideValid ? overrideNum : hoursSubmitted;
-  const payout: Payout = { kind, hours, tier, costCents, unusedHours };
+  const payout: Payout = { kind, hours, tier, costCents, unusedHours, percents, resolutionOpen };
   const line = payoutLine(payout);
   const hoursChanged = !sameHours(hours, hoursSubmitted);
   const aiProblem = aiWarning(hoursSubmitted, hours, journal.aiHours);

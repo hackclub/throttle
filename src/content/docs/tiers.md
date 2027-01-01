@@ -34,6 +34,8 @@ fuel = (approved build hours + unused design hours) × 10
 
 it's 10 fuel an hour for every tier. so 20 h of building and 4 h of unused design time is `(20 + 4) × 10 = 240` fuel.
 
+[streaks and resolutions](/docs/streaks) can add extra fuel on top of a Build Review.
+
 if you don't need any parts, you can put $0 as your cost. you won't get a grant, and all of your design hours turn into fuel after Build Review.
 
 ## When your tier changes
