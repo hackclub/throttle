@@ -35,7 +35,7 @@ function Resolution({ view }: { view: StreakView }) {
         </h2>
         <p className="text-sm text-hc-dark/80">
           Say how many days you&apos;ll journal on by {ENDS_LABEL}. Keep it and you get +
-          {RESOLUTION_PERCENT}% fuel on Build Reviews. <DocsLink />
+          {RESOLUTION_PERCENT}% fuel on Build Reviews, unused design hours included. <DocsLink />
         </p>
         <ResolutionForm
           open="Make a resolution"
@@ -67,7 +67,7 @@ function Resolution({ view }: { view: StreakView }) {
       {kept ? (
         <p className="text-sm text-hc-dark">
           <strong>You kept it.</strong> {plural(r.doneDays, "day")} journaled. +{RESOLUTION_PERCENT}% fuel on your
-          Build Reviews.
+          Build Reviews, unused design hours included.
         </p>
       ) : (
         <div className="space-y-1.5">

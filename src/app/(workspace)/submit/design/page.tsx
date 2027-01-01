@@ -18,6 +18,7 @@ import {
   loadOwnProject,
   repoEditHref,
 } from "@/lib/submissions";
+import { bonusPercents } from "@/lib/streak-bonuses";
 import { formatHoursExact, minutesToHours, toTier } from "@/lib/tiers";
 
 export const metadata: Metadata = { title: "Design Review · Throttle" };
@@ -59,7 +60,11 @@ async function DesignSubmit({ searchParams }: Props) {
 
   await connection();
   const checks = designChecks(project, entries, hackatime);
-  const [idv, details] = await Promise.all([refreshIdv(user), detailsStatus(user)]);
+  const [idv, details, percents] = await Promise.all([
+    refreshIdv(user),
+    detailsStatus(user),
+    bonusPercents(user.id, project.createdAt, new Date()),
+  ]);
   const tier = toTier(project.tier);
   const hours = minutesToHours(checks.minutes);
 
@@ -161,6 +166,7 @@ async function DesignSubmit({ searchParams }: Props) {
           projectId={project.id}
           defaultTier={tier}
           designMinutes={checks.minutes}
+          percents={percents}
           blockedReason={accountBlock ?? checklistReason}
         />
       </div>

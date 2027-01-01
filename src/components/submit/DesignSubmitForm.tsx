@@ -3,8 +3,10 @@
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { submitDesign } from "@/app/(workspace)/submit/actions";
 import { COST_MESSAGE, type SubmitState } from "@/app/(workspace)/submit/form-state";
+import { previewBonuses, totalFuel, type Percents } from "@/components/streaks/money";
 import { Button } from "@/components/ui/Button";
 import { Field, Input, Select, describedBy } from "@/components/ui/Field";
+import { MAX_BONUS_PERCENT } from "@/lib/streaks";
 import {
   FUEL_PER_HOUR,
   TIERS,
@@ -26,11 +28,13 @@ type Props = {
   projectId: string;
   defaultTier: Tier;
   designMinutes: number;
+  /** Their streak and resolution bonuses, as they stand today. */
+  percents: Percents;
   /** Why the checklist blocks submitting, or null when it's complete. */
   blockedReason: string | null;
 };
 
-export function DesignSubmitForm({ projectId, defaultTier, designMinutes, blockedReason }: Props) {
+export function DesignSubmitForm({ projectId, defaultTier, designMinutes, percents, blockedReason }: Props) {
   const [state, formAction, pending] = useActionState(submitDesign, initial);
   const [tier, setTier] = useState<Tier>(defaultTier);
   const [cost, setCost] = useState("");
@@ -40,6 +44,8 @@ export function DesignSubmitForm({ projectId, defaultTier, designMinutes, blocke
 
   const costCents = parseUSDCents(cost);
   const grant = grantFor(hours, tier, costCents ?? undefined);
+  const unusedFuel = fuelFor(grant.unusedHours);
+  const bonuses = previewBonuses(unusedFuel, percents);
   const tooMuch = costCents !== null && costCents > grant.maxCents;
   const costError = tooMuch
     ? `That's more than your hours allow. The most you can ask for is ${formatUSD(grant.maxCents)}.`
@@ -131,9 +137,12 @@ export function DesignSubmitForm({ projectId, defaultTier, designMinutes, blocke
               You&apos;d get a {formatUSD(grant.cents)} grant. The other{" "}
               {formatHoursExact(grant.unusedHours)} turns into{" "}
               <strong className="text-hc-dark">
-                {fuelFor(grant.unusedHours).toLocaleString("en-US")} fuel
+                {unusedFuel.toLocaleString("en-US")} fuel
               </strong>{" "}
-              after Build Review.
+              after Build Review.{" "}
+              {bonuses.length > 0
+                ? `With your ${bonuses.map((b) => `+${b.percent}% ${b.kind}`).join(" and ")} bonus, that's ${totalFuel(unusedFuel, bonuses).toLocaleString("en-US")} as of today.`
+                : `Streaks and a kept resolution can add up to ${MAX_BONUS_PERCENT}% on top.`}
             </>
           ) : (
             <>You&apos;d get a {formatUSD(grant.cents)} grant, which uses all of your hours.</>

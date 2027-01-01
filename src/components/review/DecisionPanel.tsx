@@ -101,7 +101,7 @@ type Props = {
   costCents?: number;
   /** Flight only: design hours the grant didn't use, which turn into fuel now. */
   unusedHours: number;
-  /** Flight only: the maker's streak and resolution bonuses. */
+  /** The maker's streak and resolution bonuses. At Design Review, as they stand today. */
   percents?: Percents;
   /** Their resolution isn't kept yet, but still can be. */
   resolutionOpen?: boolean;
@@ -114,53 +114,66 @@ type Payout = Pick<Props, "kind" | "costCents" | "unusedHours" | "percents" | "r
   tier: Tier;
 };
 
+/** "276 fuel (240 + 12 streak bonus + 24 resolution bonus)" */
+function fuelLine(base: number, percents?: Percents): string {
+  const bonuses = percents ? previewBonuses(base, percents) : [];
+  const total = `${totalFuel(base, bonuses).toLocaleString("en-US")} fuel`;
+  if (bonuses.length === 0) return total;
+  const parts = bonuses.map((b) => `${b.fuel.toLocaleString("en-US")} ${BONUS_NAME[b.kind].toLowerCase()}`);
+  return `${total} (${[base.toLocaleString("en-US"), ...parts].join(" + ")})`;
+}
+
 /** What approving pays, as plain text for the confirm dialog. */
 function payoutLine({ kind, hours, tier, costCents, unusedHours, percents }: Payout): string {
-  if (kind === "flight") {
-    const base = fuelFor(hours + unusedHours);
-    const bonuses = percents ? previewBonuses(base, percents) : [];
-    const total = `${totalFuel(base, bonuses).toLocaleString("en-US")} fuel`;
-    if (bonuses.length === 0) return total;
-    const parts = bonuses.map((b) => `${b.fuel.toLocaleString("en-US")} ${BONUS_NAME[b.kind].toLowerCase()}`);
-    return `${total} (${[base.toLocaleString("en-US"), ...parts].join(" + ")})`;
-  }
+  if (kind === "flight") return fuelLine(fuelFor(hours + unusedHours), percents);
   const grant = grantFor(hours, tier, costCents);
   const fuel = fuelFor(grant.unusedHours);
-  return `${formatUSD(grant.cents)} grant${fuel ? `, then ${fuel.toLocaleString("en-US")} fuel after Build Review` : ""}`;
+  return `${formatUSD(grant.cents)} grant${fuel ? `, then about ${fuelLine(fuel, percents)} after Build Review` : ""}`;
 }
+
+/** Each bonus on that fuel, then the total. Nothing without a bonus. */
+function BonusRows({ base, percents, totalLabel, strong }: { base: number; percents?: Percents; totalLabel: string; strong?: boolean }) {
+  const bonuses = percents ? previewBonuses(base, percents) : [];
+  if (bonuses.length === 0) return null;
+  return (
+    <>
+      {bonuses.map((b) => (
+        <Row
+          key={b.kind}
+          label={`${BONUS_NAME[b.kind]} +${b.percent}%${b.kind === "streak" ? ` (best streak ${percents?.streakDays} days)` : ""}`}
+        >
+          <Fuel amount={b.fuel} />
+        </Row>
+      ))}
+      <Row label={totalLabel} strong={strong}>
+        <Fuel amount={totalFuel(base, bonuses)} />
+      </Row>
+    </>
+  );
+}
+
+const resolutionNote = (
+  <div className="text-xs text-hc-muted">
+    Their resolution isn&apos;t kept yet. If they keep it, its bonus is added later.
+  </div>
+);
 
 /** The same for the page, with the working shown. */
 function PayoutRows({ kind, hours, tier, costCents, unusedHours, percents, resolutionOpen }: Payout) {
   if (kind === "flight") {
     const base = fuelFor(hours + unusedHours);
-    const bonuses = percents ? previewBonuses(base, percents) : [];
+    const hasBonus = percents !== undefined && previewBonuses(base, percents).length > 0;
     return (
       <>
         <Row label="Build hours">{formatHoursExact(hours)}</Row>
         {unusedHours > 0 && (
           <Row label="Unused design hours">{formatHoursExact(unusedHours)}</Row>
         )}
-        <Row label={`${bonuses.length > 0 ? "Base fuel" : "Fuel if approved"} (${FUEL_PER_HOUR} / h)`} strong={bonuses.length === 0}>
+        <Row label={`${hasBonus ? "Base fuel" : "Fuel if approved"} (${FUEL_PER_HOUR} / h)`} strong={!hasBonus}>
           <Fuel amount={base} />
         </Row>
-        {bonuses.map((b) => (
-          <Row
-            key={b.kind}
-            label={`${BONUS_NAME[b.kind]} +${b.percent}%${b.kind === "streak" ? ` (best streak ${percents?.streakDays} days)` : ""}`}
-          >
-            <Fuel amount={b.fuel} />
-          </Row>
-        ))}
-        {bonuses.length > 0 && (
-          <Row label="Fuel if approved" strong>
-            <Fuel amount={totalFuel(base, bonuses)} />
-          </Row>
-        )}
-        {resolutionOpen && (
-          <div className="text-xs text-hc-muted">
-            Their resolution isn&apos;t kept yet. If they keep it, its bonus is added later.
-          </div>
-        )}
+        <BonusRows base={base} percents={percents} totalLabel="Fuel if approved" strong />
+        {resolutionOpen && resolutionNote}
       </>
     );
   }
@@ -177,9 +190,17 @@ function PayoutRows({ kind, hours, tier, costCents, unusedHours, percents, resol
         {formatUSD(grant.cents)}
       </Row>
       {grant.unusedHours > 0 && (
-        <Row label={`Unused ${formatHoursExact(grant.unusedHours)}, after Build Review`}>
-          <Fuel amount={fuelFor(grant.unusedHours)} />
-        </Row>
+        <>
+          <Row label={`Unused ${formatHoursExact(grant.unusedHours)}, after Build Review`}>
+            <Fuel amount={fuelFor(grant.unusedHours)} />
+          </Row>
+          <BonusRows
+            base={fuelFor(grant.unusedHours)}
+            percents={percents}
+            totalLabel="Fuel after Build Review, as of today"
+          />
+          {resolutionOpen && resolutionNote}
+        </>
       )}
     </>
   );

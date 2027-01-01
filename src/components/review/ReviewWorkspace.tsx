@@ -57,7 +57,7 @@ type Props = {
   costCents?: number;
   /** Flight only: design hours the grant didn't use, which turn into fuel now. */
   unusedHours: number;
-  /** Flight only: the maker's streak and resolution bonuses. */
+  /** The maker's streak and resolution bonuses. At Design Review, as they stand today. */
   percents?: Percents;
   resolutionOpen?: boolean;
 };

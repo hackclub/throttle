@@ -1,4 +1,4 @@
-streaks and resolutions give you extra fuel on a Build Review. they never change your parts grant.
+streaks and resolutions give you extra fuel on a Build Review. that includes the fuel for design hours your grant didn't use, since you get it at the same time. they never change your parts grant.
 
 ## What counts as a day
 
@@ -43,7 +43,7 @@ if you delete entries and drop below your number before any resolution bonus was
 
 ## How the fuel works out
 
-bonuses are a percentage of the fuel for that Build Review, and each one is rounded on its own. for example, a review worth 240 fuel with a 14 day streak and a kept resolution:
+bonuses are a percentage of the fuel for that Build Review, and each one is rounded on its own. for example, 20 h of building and 4 h of unused design time is 240 fuel. with a 14 day streak and a kept resolution, you get:
 
 ```
 240 + 12 (5%) + 24 (10%) = 276 fuel

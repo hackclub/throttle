@@ -56,7 +56,7 @@ export const HELP_ANSWERS: HelpAnswer[] = [
     id: "leftover",
     question: "What happens to hours my grant doesn't use?",
     when: "Asks what happens to leftover money or hours when the project costs less than the grant could be, or how to get only fuel and no grant.",
-    text: `they turn into fuel for the shop, ${FUEL_PER_HOUR} for every hour. for example, you have 10 approved hours on Tier 2 and your parts cost $22. you get a $22 grant ( thats 4 hours ) and the other 6 hours turn into ${6 * FUEL_PER_HOUR} fuel. if your cost is $0, all of them turn into fuel. you get it once your Build Review is approved`,
+    text: `they turn into fuel for the shop, ${FUEL_PER_HOUR} for every hour. for example, you have 10 approved hours on Tier 2 and your parts cost $22. you get a $22 grant ( thats 4 hours ) and the other 6 hours turn into ${6 * FUEL_PER_HOUR} fuel. if your cost is $0, all of them turn into fuel. you get it once your Build Review is approved, and streak and resolution bonuses count on it too`,
     page: "/docs/tiers",
   },
   {
@@ -77,7 +77,7 @@ export const HELP_ANSWERS: HelpAnswer[] = [
     id: "streak",
     question: "How do streaks work?",
     when: "Asks how streaks work, what counts as a streak day, when a day ends, or what the streak bonus is. Not for a streak that looks wrong or got lost by a bug, and not for a question only about the freeze.",
-    text: `a day counts when you journal *${DAY_MINUTES} minutes or more*, and it ends at ${DAY_ENDS_HOUR}am your time. Hackatime time doesn't count. your best streak while working on an aircraft adds extra fuel to its Build Review: ${STREAK_BONUSES.map((b) => `+${b.percent}% at ${b.days} days`).join(", ")}. only the highest one counts`,
+    text: `a day counts when you journal *${DAY_MINUTES} minutes or more*, and it ends at ${DAY_ENDS_HOUR}am your time. Hackatime time doesn't count. your best streak while working on an aircraft adds extra fuel to its Build Review, unused design hours included: ${STREAK_BONUSES.map((b) => `+${b.percent}% at ${b.days} days`).join(", ")}. only the highest one counts`,
     page: "/docs/streaks",
   },
   {
@@ -91,7 +91,7 @@ export const HELP_ANSWERS: HelpAnswer[] = [
     id: "resolution",
     question: "What is a resolution?",
     when: "Asks what a resolution is, how to make, change or keep one, or what you get for keeping it.",
-    text: `you say you'll journal on N days by *February 28, 2027*, at least ${RESOLUTION_MIN_DAYS}. only days from the day you make it count, and they don't have to be in a row. you can raise it until it's kept, but only lower it on the day you made it. keep it for *+${RESOLUTION_PERCENT}% fuel* on Build Reviews, including ones approved after you made it. make one in your hangar`,
+    text: `you say you'll journal on N days by *February 28, 2027*, at least ${RESOLUTION_MIN_DAYS}. only days from the day you make it count, and they don't have to be in a row. you can raise it until it's kept, but only lower it on the day you made it. keep it for *+${RESOLUTION_PERCENT}% fuel* on Build Reviews ( unused design hours count too ), including ones approved after you made it. make one in your hangar`,
     page: "/docs/streaks",
   },
   {

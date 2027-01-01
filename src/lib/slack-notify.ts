@@ -6,6 +6,7 @@ import { getDb } from "@/lib/db";
 import { displayNameSql } from "@/lib/db/names";
 import { projects, reviews, shopOrders, submissions, users, type Submission } from "@/lib/db/schema";
 import { bonusesForReview } from "@/lib/maker-streak";
+import { MAX_BONUS_PERCENT } from "@/lib/streaks";
 import { reviewHref } from "@/lib/reviews";
 import { slackIdForEmail } from "@/lib/slack";
 import { escapeSlack, quoteSlack, section, slackCall } from "@/lib/slack-api";
@@ -189,7 +190,7 @@ export async function notifyReviewed(reviewId: string): Promise<void> {
     if (changes.length) paragraphs.push(changes.join(" "));
     if (design && row.unusedHours > 0) {
       paragraphs.push(
-        `Your grant didn't use ${formatHoursExact(row.unusedHours)} of your design hours, so you'll get *${fuelFor(row.unusedHours)} fuel* for them after Build Review.`,
+        `Your grant didn't use ${formatHoursExact(row.unusedHours)} of your design hours, so you'll get *${fuelFor(row.unusedHours)} fuel* for them after Build Review. Streaks and a kept resolution can add up to ${MAX_BONUS_PERCENT}% on top.`,
       );
     }
     staffLine = design

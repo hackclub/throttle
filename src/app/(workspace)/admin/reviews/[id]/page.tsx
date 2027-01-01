@@ -80,10 +80,10 @@ async function Review({ params, searchParams }: Props) {
     kind === "design" ? (submission.data as DesignSubmissionData).costCents : undefined;
   const design = kind === "flight" ? await latestApprovedReview(project.id, "design") : null;
   const unusedHours = design?.unusedHours ?? 0;
-  const percents =
-    kind === "flight" && pending
-      ? await bonusPercents(owner.id, project.createdAt, submission.createdAt)
-      : undefined;
+  // At Design Review it's only a preview: their streak can still grow before Build Review.
+  const percents = pending
+    ? await bonusPercents(owner.id, project.createdAt, kind === "flight" ? submission.createdAt : new Date())
+    : undefined;
   const resolutionOpen = percents?.resolution === "open" && streakDay(new Date(), null) <= RESOLUTION_ENDS;
   // Approving saves these with the review.
   const commits = pending

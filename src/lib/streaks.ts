@@ -23,6 +23,8 @@ export const STREAK_BONUSES = [
   { days: 7, percent: 3 },
   { days: 14, percent: 5 },
 ] as const;
+/** The most both can add together. */
+export const MAX_BONUS_PERCENT = RESOLUTION_PERCENT + Math.max(...STREAK_BONUSES.map((b) => b.percent));
 
 /** Days are "YYYY-MM-DD" in the maker's own time zone. */
 export type DayMinutes = { day: string; minutes: number };
