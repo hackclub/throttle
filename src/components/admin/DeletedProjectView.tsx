@@ -6,7 +6,6 @@ import { ReviewRow } from "@/components/review/ReviewRow";
 import { StatusPill, SubmissionPill, TierPill } from "@/components/ui/Pill";
 import { cx } from "@/components/ui/cx";
 import type { DeletedProject } from "@/lib/admin";
-import { CATEGORY_LABEL } from "@/lib/categories";
 import { formatDate, formatDateTime, formatDuration } from "@/lib/format";
 import { parseRepoUrl, repoWebUrl } from "@/lib/github";
 import { formatHours } from "@/lib/tiers";
@@ -66,7 +65,6 @@ export function DeletedProjectView({ project }: { project: DeletedProject }) {
                     {project.ownerBanned && <BannedPill />}
                   </span>,
                 ],
-                ["Category", CATEGORY_LABEL[project.category]],
                 ["Tier", <TierPill key="tier" tier={project.tier} />],
                 ["Status it had", <StatusPill key="status" status={project.status} />],
                 ["Time", formatHours(project.minutes, "minutes")],

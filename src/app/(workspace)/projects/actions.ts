@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { and, eq, exists, inArray, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, type Db } from "@/lib/db";
-import { aircraftCategory, logEntries, logEntryLapses, projectBoms, projectHackatime, projects, users } from "@/lib/db/schema";
+import { logEntries, logEntryLapses, projectBoms, projectHackatime, projects, users } from "@/lib/db/schema";
 import type { BomRow } from "@/lib/bom";
 import { MAX_BOM_ROWS, isEmptyDraft, readDraft } from "@/lib/bom-list";
 import { requireUser } from "@/lib/auth/session";
@@ -83,7 +83,6 @@ const projectInput = z.object({
     .trim()
     .min(3, "Give it a name. 3 characters or more.")
     .max(80, "That name's too long. Keep it under 80 characters."),
-  category: z.enum(aircraftCategory.enumValues, { error: "Pick a category." }),
   tier: z.enum(["1", "2", "3"], { error: "Pick a tier." }).transform(Number),
   repoUrl: optionalRepoUrl,
   pitch: z
@@ -103,7 +102,6 @@ const detailsInput = projectInput.omit({ repoUrl: true });
 function projectDetails(formData: FormData) {
   return {
     title: str(formData, "title"),
-    category: str(formData, "category"),
     tier: str(formData, "tier"),
     pitch: str(formData, "pitch"),
     coverUrl: str(formData, "coverUrl"),
@@ -122,18 +120,17 @@ export async function createProject(
   });
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error) };
 
-  const { title, category, tier, pitch, coverUrl } = parsed.data;
+  const { title, tier, pitch, coverUrl } = parsed.data;
   const repoUrl = canonicalRepoUrl(parsed.data.repoUrl);
 
   const db = await getDb();
   const [created] = await db
     .insert(projects)
-    .values({ ownerId: user.id, title, category, tier, repoUrl, pitch, coverUrl })
+    .values({ ownerId: user.id, title, tier, repoUrl, pitch, coverUrl })
     .returning({ id: projects.id });
 
   await logAudit(user.id, "project.create", "project", created.id, {
     tier,
-    category,
     hasRepo: repoUrl !== null,
   });
   revalidatePath("/hangar");
@@ -159,7 +156,7 @@ export async function updateProject(
     const [before] = await tx.select().from(projects).where(allowed).for("update");
     if (!before) return false;
     const changes: Record<string, { from: string | number | null; to: string | number | null }> = {};
-    for (const field of ["title", "category", "tier", "pitch", "coverUrl"] as const) {
+    for (const field of ["title", "tier", "pitch", "coverUrl"] as const) {
       const to = parsed.data[field];
       if (before[field] !== to) changes[field] = { from: before[field], to };
     }
@@ -227,7 +224,6 @@ export async function deleteProject(
     const { project, entries } = result.copy;
     await logAudit(user.id, "project.delete", "project", projectId, {
       title: project.title,
-      category: project.category,
       tier: project.tier,
       entries: entries.length,
       minutes: entries.reduce((sum, entry) => sum + entry.minutes, 0),

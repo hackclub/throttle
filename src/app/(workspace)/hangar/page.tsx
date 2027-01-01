@@ -12,7 +12,6 @@ import { StatusPill, TierPill } from "@/components/ui/Pill";
 import { Stat } from "@/components/ui/Stat";
 import { cx } from "@/components/ui/cx";
 import { requireUser } from "@/lib/auth/session";
-import { CATEGORY_LABEL } from "@/lib/categories";
 import { formatDate } from "@/lib/format";
 import { getStreakView } from "@/lib/maker-streak";
 import { displayNameOf } from "@/lib/names";
@@ -156,10 +155,7 @@ async function HangarContent() {
                 href={`/projects/${p.id}`}
                 className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-mist focus-visible:bg-mist focus-visible:outline-none"
               >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{p.title}</p>
-                  <p className="text-sm text-hc-muted">{CATEGORY_LABEL[p.category]}</p>
-                </div>
+                <p className="min-w-0 flex-1 truncate font-medium">{p.title}</p>
                 <TierPill tier={p.tier} className="hidden sm:inline-flex" />
                 <span className="hidden w-16 text-right font-mono text-sm tabular-nums text-hc-dark/80 sm:inline">
                   {formatHours(p.designMinutes + p.buildMinutes, "minutes")}

@@ -30,7 +30,6 @@ import {
   type DeletedProjectRow,
 } from "@/lib/admin";
 import { requireAdmin } from "@/lib/auth/session";
-import { CATEGORY_LABEL } from "@/lib/categories";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { formatHours } from "@/lib/tiers";
 
@@ -113,9 +112,6 @@ function ProjectsTable({ rows }: { rows: AdminProjectRow[] }) {
               Maker
             </th>
             <th scope="col" className={th}>
-              Category
-            </th>
-            <th scope="col" className={th}>
               Tier
             </th>
             <th scope="col" className={th}>
@@ -146,9 +142,6 @@ function ProjectsTable({ rows }: { rows: AdminProjectRow[] }) {
                   {p.ownerName}
                 </Link>
                 <span className="block truncate font-mono text-xs text-hc-muted">{p.ownerEmail}</span>
-              </td>
-              <td className={cx(td, "whitespace-nowrap text-hc-dark/80")}>
-                {CATEGORY_LABEL[p.category]}
               </td>
               <td className={td}>
                 <TierPill tier={p.tier} />
@@ -186,9 +179,6 @@ function DeletedTable({ rows }: { rows: DeletedProjectRow[] }) {
               Maker
             </th>
             <th scope="col" className={th}>
-              Category
-            </th>
-            <th scope="col" className={th}>
               Status it had
             </th>
             <th scope="col" className={cx(th, "text-right")}>
@@ -219,7 +209,6 @@ function DeletedTable({ rows }: { rows: DeletedProjectRow[] }) {
                 </Link>
                 <span className="block truncate font-mono text-xs text-hc-muted">{p.ownerEmail}</span>
               </td>
-              <td className={cx(td, "whitespace-nowrap text-hc-dark/80")}>{CATEGORY_LABEL[p.category]}</td>
               <td className={cx(td, "whitespace-nowrap")}>
                 <StatusPill status={p.status} />
               </td>

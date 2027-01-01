@@ -174,7 +174,8 @@ export const projects = pgTable(
       .notNull()
       .references(() => users.id),
     title: text("title").notNull(),
-    category: aircraftCategory("category").notNull(),
+    // Not used anymore. Kept so older projects don't lose what was picked.
+    category: aircraftCategory("category"),
     tier: integer("tier").notNull(),
     // Optional while drafting; required before submitting for review.
     repoUrl: text("repo_url"),
@@ -655,7 +656,8 @@ export const deletedProjects = pgTable("deleted_projects", {
     .notNull()
     .references(() => users.id),
   title: text("title").notNull(),
-  category: text("category", { enum: aircraftCategory.enumValues }).notNull(),
+  // Not used anymore, like the one on projects.
+  category: text("category", { enum: aircraftCategory.enumValues }),
   tier: integer("tier").notNull(),
   status: text("status", { enum: projectStatus.enumValues }).notNull(),
   // Journal and Hackatime time together.

@@ -1,10 +1,9 @@
 import "server-only";
-import { and, asc, count, desc, eq, ilike, isNotNull, ne, not, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, ilike, isNotNull, ne, not, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { isBannedSql, isShadowBannedSql } from "@/lib/db/bans";
 import { displayNameSql } from "@/lib/db/names";
 import { logEntries, projectLikes, projects, staffPicks, users } from "@/lib/db/schema";
-import type { AircraftCategory } from "@/lib/categories";
 import { minutesIn, stripLapseLinks, withoutLapses } from "@/lib/projects";
 import { publicStatus } from "@/lib/status";
 
@@ -44,7 +43,6 @@ const cardColumns = (viewerId: string | null) => ({
   ownerId: projects.ownerId,
   title: projects.title,
   pitch: projects.pitch,
-  category: projects.category,
   status: projects.status,
   coverUrl: projects.coverUrl,
   makerName: displayNameSql<string>(users),
@@ -104,7 +102,6 @@ export function listStaffPicks(viewerId: string | null): Promise<ExploreCard[]> 
 export async function listExploreProjects(opts: {
   viewerId: string | null;
   q: string;
-  type: AircraftCategory | null;
   sort: ExploreSort;
   show: number;
   exclude: string[];
@@ -125,24 +122,12 @@ export async function listExploreProjects(opts: {
             sql`${displayNameSql(users)} ilike ${pattern}`,
           )
         : undefined,
-      opts.type ? eq(projects.category, opts.type) : undefined,
       opts.exclude.length ? notInArray(projects.id, opts.exclude) : undefined,
     ),
     orderBy: [...first, desc(lastEntry), desc(projects.id)],
     limit: opts.show + 1,
   });
   return { cards: rows.slice(0, opts.show), more: rows.length > opts.show };
-}
-
-/** Types that have at least one project to show. */
-export async function listExploreTypes(viewerId: string | null): Promise<AircraftCategory[]> {
-  const db = await getDb();
-  const rows = await db
-    .selectDistinct({ category: projects.category })
-    .from(projects)
-    .where(visible(viewerId))
-    .orderBy(asc(projects.category));
-  return rows.map((r) => r.category);
 }
 
 /** The newest journal entries from those projects. */

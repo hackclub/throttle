@@ -24,7 +24,6 @@ import { ScrollToEntry } from "@/components/explore/ScrollToEntry";
 import { StatusPill, TierPill } from "@/components/ui/Pill";
 import { appUrl } from "@/lib/auth/hackclub";
 import { getCurrentUser, isReviewer } from "@/lib/auth/session";
-import { CATEGORY_LABEL } from "@/lib/categories";
 import { isShadowBanned } from "@/lib/db/bans";
 import { getLikeState } from "@/lib/explore";
 import { profileHref } from "@/lib/profiles";
@@ -219,10 +218,6 @@ async function Workspace({ params, searchParams }: Props) {
               </span>
             </>
           )}
-          <span>{CATEGORY_LABEL[project.category]}</span>
-          <span aria-hidden className="text-hc-muted">
-            ·
-          </span>
           <TierPill tier={project.tier} />
           {!(isPublic && rejected) && (
             <>
@@ -289,7 +284,7 @@ async function Workspace({ params, searchParams }: Props) {
         <section className="mt-4 max-w-2xl rounded-lg border border-line bg-white p-5">
           <h2 className="mb-4 font-medium">Edit aircraft details</h2>
           <NewProjectForm project={{
-            id: project.id, title: project.title, category: project.category, tier: project.tier, pitch: project.pitch,
+            id: project.id, title: project.title, tier: project.tier, pitch: project.pitch,
             coverUrl: project.coverUrl,
           }} />
           {user && canDeleteProject(user, project, submissions.length) && (

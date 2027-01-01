@@ -4,7 +4,6 @@ import { Picture } from "@/components/explore/Picture";
 import { Avatar } from "@/components/ui/Avatar";
 import { StatusPill } from "@/components/ui/Pill";
 import { cx } from "@/components/ui/cx";
-import { CATEGORY_LABEL } from "@/lib/categories";
 import type { ExploreCard } from "@/lib/explore";
 import { pictureSource } from "@/lib/picture-src";
 import { profileHref } from "@/lib/profiles";
@@ -69,10 +68,7 @@ export function ProjectCard({
           <Avatar name={card.makerName} url={card.makerAvatar} className="size-6 text-xs" />
           <Maker name={card.makerName} number={card.makerNumber} signedIn={signedIn} />
         </div>
-        <p className="text-sm text-hc-muted">
-          {CATEGORY_LABEL[card.category]} ·{" "}
-          <span className="font-mono tabular-nums">{formatHours(card.minutes, "minutes")}</span>
-        </p>
+        <p className="font-mono text-sm tabular-nums text-hc-muted">{formatHours(card.minutes, "minutes")}</p>
         {card.pitch && <p className="line-clamp-2 text-sm break-words text-hc-dark/80">{card.pitch}</p>}
         <div className="mt-auto flex items-center justify-between gap-3 pt-1">
           <StatusPill status={card.status} />

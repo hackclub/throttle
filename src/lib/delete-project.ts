@@ -81,7 +81,6 @@ export async function deleteProjectKeepingCopy(
     projectId,
     ownerId: project.ownerId,
     title: project.title,
-    category: project.category,
     tier: project.tier,
     status: project.status,
     minutes,

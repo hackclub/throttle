@@ -365,7 +365,7 @@ const phaseMinutes = (phase: "design" | "build") =>
 
 export type AdminProjectRow = Pick<
   Project,
-  "id" | "title" | "category" | "tier" | "status" | "updatedAt"
+  "id" | "title" | "tier" | "status" | "updatedAt"
 > & {
   ownerNumber: number;
   ownerName: string;
@@ -378,7 +378,6 @@ export type AdminProjectRow = Pick<
 const projectRow = {
   id: projects.id,
   title: projects.title,
-  category: projects.category,
   tier: projects.tier,
   status: projects.status,
   updatedAt: projects.updatedAt,
@@ -484,7 +483,6 @@ export async function getShadowBan(projectId: string) {
 const deletedRow = {
   id: deletedProjects.projectId,
   title: deletedProjects.title,
-  category: deletedProjects.category,
   status: deletedProjects.status,
   minutes: deletedProjects.minutes,
   reason: deletedProjects.reason,

@@ -14,7 +14,6 @@ import { StatusPill, TierPill } from "@/components/ui/Pill";
 import { Stat } from "@/components/ui/Stat";
 import { cx } from "@/components/ui/cx";
 import { requireUser } from "@/lib/auth/session";
-import { CATEGORY_LABEL } from "@/lib/categories";
 import { formatDate } from "@/lib/format";
 import { getStreakView } from "@/lib/maker-streak";
 import { getProfile, onPublicProfile, recentPhotos, refreshProfile, shadowBannedIds } from "@/lib/profiles";
@@ -219,11 +218,8 @@ function AircraftCard({ project, status }: { project: ProjectSummary; status: Pr
         <div className="flex flex-1 flex-col gap-2 px-4 py-3">
           <div className="min-w-0">
             <h3 className="truncate font-medium">{project.title}</h3>
-            <p className="text-sm text-hc-muted">
-              {CATEGORY_LABEL[project.category]} ·{" "}
-              <span className="font-mono tabular-nums">
-                {formatHours(project.designMinutes + project.buildMinutes, "minutes")}
-              </span>
+            <p className="font-mono text-sm tabular-nums text-hc-muted">
+              {formatHours(project.designMinutes + project.buildMinutes, "minutes")}
             </p>
           </div>
           {project.pitch && <p className="line-clamp-2 text-sm break-words text-hc-dark/80">{project.pitch}</p>}

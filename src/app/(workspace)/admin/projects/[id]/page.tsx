@@ -23,7 +23,6 @@ import { cx } from "@/components/ui/cx";
 import { getAdminProject, getDeletedProject, getShadowBan } from "@/lib/admin";
 import { airtableEnabled } from "@/lib/airtable";
 import { requireAdmin } from "@/lib/auth/session";
-import { CATEGORY_LABEL } from "@/lib/categories";
 import { getLikeState, isStaffPick } from "@/lib/explore";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { parseRepoUrl, repoWebUrl } from "@/lib/github";
@@ -123,7 +122,6 @@ async function ProjectDetail({ params }: Props) {
           <div className={cx(panel, "px-5 py-4")}>
             <DetailList
               items={[
-                ["Category", CATEGORY_LABEL[project.category]],
                 [
                   "Tier",
                   canSetTier ? (

@@ -132,7 +132,6 @@ export async function deleteProjectAsAdmin(_prev: AdminFormState, formData: Form
     const { project, entries } = deleted.copy;
     await logAudit(admin.id, "project.delete", "project", projectId, {
       title: project.title,
-      category: project.category,
       tier: project.tier,
       entries: entries.length,
       minutes: entries.reduce((sum, entry) => sum + entry.minutes, 0),

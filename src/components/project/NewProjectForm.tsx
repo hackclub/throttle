@@ -5,10 +5,9 @@ import { startTransition, useActionState, useEffect, useRef, useState, type Form
 import { createProject, updateProject } from "@/app/(workspace)/projects/actions";
 import { MAX_PITCH_CHARS, type CreateProjectState } from "@/app/(workspace)/projects/form-state";
 import { Button } from "@/components/ui/Button";
-import { Field, Input, Select, Textarea, describedBy } from "@/components/ui/Field";
+import { Field, Input, Textarea, describedBy } from "@/components/ui/Field";
 import { TierPill } from "@/components/ui/Pill";
 import { cx } from "@/components/ui/cx";
-import { CATEGORY_LABEL, type AircraftCategory } from "@/lib/categories";
 import type { Project } from "@/lib/db/schema";
 import { checkFile, uploadFile } from "@/lib/upload-client";
 import { COVER_ERROR, COVER_TYPES } from "@/lib/upload-rules";
@@ -19,7 +18,7 @@ const TIER_HINT = "Pick the one closest to your build. A reviewer can bump it up
 
 const initial: CreateProjectState = {};
 
-type Props = { project?: Pick<Project, "id" | "title" | "category" | "tier" | "pitch" | "coverUrl"> };
+type Props = { project?: Pick<Project, "id" | "title" | "tier" | "pitch" | "coverUrl"> };
 
 /** `url` is set once it's stored. A freshly picked file only has a local preview. */
 type Cover = { preview: string; file?: File; url?: string };
@@ -97,26 +96,6 @@ export function NewProjectForm({ project }: Props) {
           invalid={!!fe.title}
           aria-describedby={describedBy("title", { error: fe.title })}
         />
-      </Field>
-
-      <Field label="Category" htmlFor="category" error={fe.category}>
-        <Select
-          id="category"
-          name="category"
-          defaultValue={project?.category ?? ""}
-          required
-          invalid={!!fe.category}
-          aria-describedby={describedBy("category", { error: fe.category })}
-        >
-          <option value="" disabled>
-            Pick one
-          </option>
-          {(Object.keys(CATEGORY_LABEL) as AircraftCategory[]).map((c) => (
-            <option key={c} value={c}>
-              {CATEGORY_LABEL[c]}
-            </option>
-          ))}
-        </Select>
       </Field>
 
       <fieldset className="space-y-1.5" aria-describedby="tier-hint">

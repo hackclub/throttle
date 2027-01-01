@@ -9,14 +9,12 @@ import { buttonClass } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
 import { cx } from "@/components/ui/cx";
 import { getCurrentUser } from "@/lib/auth/session";
-import { CATEGORY_LABEL, type AircraftCategory } from "@/lib/categories";
 import {
   JOURNAL_PAGE,
   MAX_SHOWN,
   PROJECT_PAGE,
   listExploreJournals,
   listExploreProjects,
-  listExploreTypes,
   listStaffPicks,
   type ExploreSort,
 } from "@/lib/explore";
@@ -40,29 +38,26 @@ const SORTS: { key: ExploreSort; label: string }[] = [
   { key: "hours", label: "Most hours" },
 ];
 
-type Query = { journals: boolean; q: string; type: AircraftCategory | null; sort: ExploreSort; show: number };
+type Query = { journals: boolean; q: string; sort: ExploreSort; show: number };
 
 function parseQuery(params: Awaited<SearchParams>): Query {
   const one = (key: string) => [params[key] ?? ""].flat()[0];
   const journals = one("tab") === "journals";
   const page = journals ? JOURNAL_PAGE : PROJECT_PAGE;
-  const type = one("type");
   const show = /^\d{1,6}$/.test(one("show")) ? Number(one("show")) : page;
   return {
     journals,
     // Postgres can't take a null character.
     q: Array.from(one("q").replaceAll("\0", "").trim()).slice(0, 80).join("").trim(),
-    type: Object.hasOwn(CATEGORY_LABEL, type) ? (type as AircraftCategory) : null,
     sort: SORTS.find((s) => s.key === one("sort"))?.key ?? "updated",
     show: Math.min(MAX_SHOWN, Math.max(page, show)),
   };
 }
 
 /** The projects tab's address. Defaults stay out of it. */
-function projectsHref({ q, type, sort, show }: Partial<Query>): string {
+function projectsHref({ q, sort, show }: Partial<Query>): string {
   const params = new URLSearchParams();
   if (q) params.set("q", q);
-  if (type) params.set("type", type);
   if (sort && sort !== "updated") params.set("sort", sort);
   if (show && show > PROJECT_PAGE) params.set("show", String(show));
   return params.size ? `/explore?${params}` : "/explore";
@@ -150,20 +145,16 @@ async function Explore({ searchParams }: { searchParams: SearchParams }) {
 }
 
 async function projectsTab(query: Query, viewerId: string | null) {
-  const { q, type, sort, show } = query;
+  const { q, sort, show } = query;
   const signedIn = viewerId !== null;
-  const plain = !q && !type && sort === "updated";
-  const [picks, types] = await Promise.all([plain ? listStaffPicks(viewerId) : [], listExploreTypes(viewerId)]);
+  const picks = !q && sort === "updated" ? await listStaffPicks(viewerId) : [];
   const { cards, more } = await listExploreProjects({
     viewerId,
     q,
-    type,
     sort,
     show,
     exclude: picks.map((p) => p.id),
   });
-  // A type from the address with nothing in it still needs its chip, so it can be seen and cleared.
-  const chips = type && !types.includes(type) ? [...types, type] : types;
 
   return (
     <>
@@ -183,9 +174,8 @@ async function projectsTab(query: Query, viewerId: string | null) {
         </section>
       )}
 
-      <div className="space-y-3">
-        <Form action="/explore" role="search">
-          {type && <input type="hidden" name="type" value={type} />}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Form action="/explore" role="search" className="w-full max-w-md lg:flex-1">
           {sort !== "updated" && <input type="hidden" name="sort" value={sort} />}
           {/* Remounts when the address changes, so Back puts the old words back. */}
           <Input
@@ -197,28 +187,16 @@ async function projectsTab(query: Query, viewerId: string | null) {
             enterKeyHint="search"
             aria-label="search projects or makers"
             placeholder="search projects or makers"
-            className="h-10 max-w-md"
+            className="h-10"
           />
         </Form>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav aria-label="Filter by type" className="flex flex-wrap gap-1.5">
-            <Chip href={projectsHref({ q, sort })} active={!type}>
-              All
+        <nav aria-label="Sort" className="flex flex-wrap gap-1.5">
+          {SORTS.map((s) => (
+            <Chip key={s.key} href={projectsHref({ q, sort: s.key })} active={sort === s.key}>
+              {s.label}
             </Chip>
-            {chips.map((t) => (
-              <Chip key={t} href={projectsHref({ q, sort, type: t })} active={type === t}>
-                {CATEGORY_LABEL[t]}
-              </Chip>
-            ))}
-          </nav>
-          <nav aria-label="Sort" className="flex flex-wrap gap-1.5">
-            {SORTS.map((s) => (
-              <Chip key={s.key} href={projectsHref({ q, type, sort: s.key })} active={sort === s.key}>
-                {s.label}
-              </Chip>
-            ))}
-          </nav>
-        </div>
+          ))}
+        </nav>
       </div>
 
       {cards.length > 0 ? (
@@ -233,11 +211,11 @@ async function projectsTab(query: Query, viewerId: string | null) {
       ) : (
         picks.length === 0 && (
           <div className={emptyBox}>
-            {q || type ? (
+            {q ? (
               <>
-                <p>nothing matches that, try a different search or clear the filters</p>
+                <p>nothing matches that, try a different search</p>
                 <Link href="/explore" className="mt-3 inline-block font-bold text-hc-blue-dark underline underline-offset-2">
-                  Clear filters
+                  Clear search
                 </Link>
               </>
             ) : (
@@ -246,7 +224,7 @@ async function projectsTab(query: Query, viewerId: string | null) {
           </div>
         )
       )}
-      {more && show < MAX_SHOWN && <ShowMore href={projectsHref({ q, type, sort, show: show + PROJECT_PAGE })} />}
+      {more && show < MAX_SHOWN && <ShowMore href={projectsHref({ q, sort, show: show + PROJECT_PAGE })} />}
       {(cards.length > 0 || picks.length > 0) && (
         <p className="text-center text-sm text-hc-muted">
           want your project here? add a cover image and write atleast one journal entry, thats it
@@ -281,8 +259,8 @@ function Skeleton() {
         <div className="h-4 w-16 rounded-md bg-line" />
         <div className="h-4 w-16 rounded-md bg-line" />
       </div>
-      <div className="space-y-3">
-        <div className="h-10 max-w-md rounded-lg border border-line bg-white" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="h-10 w-full max-w-md rounded-lg border border-line bg-white lg:flex-1" />
         <div className="h-10 w-80 max-w-full rounded-md bg-line/60" />
       </div>
       <div className={grid}>
