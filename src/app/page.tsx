@@ -140,6 +140,9 @@ export default function Home() {
             <Link href="/explore" className={`${navLink} max-sm:hidden`}>
               Explore
             </Link>
+            <Link href="/docs" className={`${navLink} max-sm:hidden`}>
+              Docs
+            </Link>
             <Link href="/guides" className={`${navLink} max-sm:hidden`}>
               Guides
             </Link>
@@ -365,6 +368,13 @@ export default function Home() {
                 </details>
               ))}
             </div>
+            <p className="mt-6 text-[15px] text-hc-muted">
+              More in the{" "}
+              <Link href="/docs" className={textLink}>
+                docs
+              </Link>
+              .
+            </p>
           </Section>
         </div>
       </main>
@@ -377,6 +387,11 @@ export default function Home() {
             Program sponsored by <span className="font-bold text-white">Johnny</span>.
           </p>
           <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <li>
+              <Link href="/docs" className="transition-colors hover:text-white">
+                Docs
+              </Link>
+            </li>
             <li>
               <a href="https://hackclub.com/slack" className="transition-colors hover:text-white">
                 #throttle on Slack

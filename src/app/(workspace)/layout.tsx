@@ -85,6 +85,7 @@ function NavLinks({ role }: { role?: User["role"] }) {
         </SectionLink>
       )}
       <SectionLink href="/explore">Explore</SectionLink>
+      <SectionLink href="/docs">Docs</SectionLink>
       <SectionLink href="/guides">Guides</SectionLink>
       <SectionLink href="/shop">Shop</SectionLink>
       {staff && (

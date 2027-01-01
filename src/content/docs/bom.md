@@ -1,16 +1,18 @@
-Your bill of materials is the shopping list for your build. You can submit for Design Review without one, but add it if you can: reviewers use it to check your plan.
+your BOM ( bill of materials ) is the list of parts you need for your build. the submit button doesn't check for one, but reviewers use it to check your plan, so please add it before you submit.
 
 ## Where it goes
 
-Put a file called `bom.csv` in the **root of your repo**, next to your README. Throttle reads it straight from GitHub, so the repo has to be public and the file has to be pushed.
+put a file called `bom.csv` in the **root of your repo**, next to your README. Throttle reads it from GitHub, so your repo has to be public and the file has to be pushed.
+
+you don't have to write it by hand. open the BOM tab on your project, fill in your parts and copy the file from there.
 
 ## Columns
 
-Four columns, in this order: `part,qty,unit_price,link`
+four columns, in this order: `part,qty,unit_price,link`
 
-- `part`: what it is, specific enough that someone could order it.
+- `part`: what it is, with enough detail that someone else could order it.
 - `qty`: how many.
-- `unit_price`: the price of one, in **USD**, without a `$` sign.
+- `unit_price`: the price of one in **USD**, without a `$` sign.
 - `link`: where you're buying it.
 
 ## Example
@@ -30,18 +32,22 @@ XT30 connector + cable,1,0.64,https://click.world.taobao.com/_b.acEJqe
 470uF low ESR capacitor,1,0.42,https://click.world.taobao.com/_b.ecEuQ7
 ```
 
-Sample build by Anson.
+sample build by Anson.
 
-Throttle works out qty × unit price for each row, adds them up and shows the total on your project page.
+## How it works with your grant
 
-## How it relates to your grant
+your grant is the **total cost you enter when you submit**, up to your approved design hours × your tier rate. your BOM should add up to that number. [Tier rates](/docs/tiers) has the math.
 
-Your grant is the **total cost you enter when you submit**, up to your approved design hours × your tier rate. The BOM should back that number up. See [Tier rates](/docs/tiers).
+reviewers check that the parts match your design and that you actually need everything on the list.
 
-Reviewers use the BOM to check that the plan holds up: the parts match the design and nothing on the list is out of scope. If your parts cost more than your grant, you cover the difference. If they cost less, the design hours you didn't use turn into fuel.
+if your parts cost less than what your hours can pay for, the design hours you didn't use turn into fuel.
+
+if they cost more, you can put more design work into your project before you submit, make the BOM cheaper, or cover the rest another way. log a few more hours than you need, in case some don't get approved.
 
 ## Tips
 
-- Only include tools you actually need to buy for this build.
-- Keep an eye on weight. Weigh each part or check its spec sheet, because a plane that comes out too heavy won't fly.
-- Prices change. If you switch parts before submitting, update the file.
+- only add tools you actually need to buy for this build.
+- the radio you need to fly it can go in too.
+- already own a part? add it at its real price with a note. your grant only covers what you still need to buy.
+- check the weight of each part, because a plane that's too heavy won't fly.
+- prices change, so update the file if you switch parts before you submit.

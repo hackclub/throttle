@@ -1,30 +1,28 @@
-Here's the whole thing in a paragraph. You design an aircraft and log the hours you put into it. A reviewer checks the design, and if it holds up, Throttle pays for your parts. Then you build it, film it flying, and your build hours turn into fuel for the shop. That makes two reviews, one for the design and one for the flight.
+you design something that flies and log your hours. if the design gets approved, we pay for your parts. then you build it, film it flying, and your build hours turn into fuel for the shop. so there are two reviews, one for the design and one for the build.
 
 ## The steps
 
-1. Create your aircraft. Give it a name, a category and a short description, then pick a tier (see [Tier rates](/docs/tiers)). You can add the GitHub repo and a cover image now or later, but Design Review needs both.
-2. Log your design hours. After every work session, write an entry: what you did, a photo, how long it took. Sketching, CAD, picking parts, running sims and writing firmware all count. [Good journaling](/docs/journaling) has an example.
-3. Submit for Design Review. You need at least one design entry, a repo link, a description and a cover image.
-4. Get the grant. A reviewer reads your journal and looks over the design. If it passes, the cost of your project lands on an HCB card for parts, up to your design hours × your tier rate.
-5. Build it. Order parts, build, test, crash, fix. Build hours count separately from design hours, so keep writing entries.
-6. Submit for Build Review. Film the first real flight and send the video with a final photo.
-7. Collect your fuel. Once the flight is approved, your build hours turn into fuel for the shop and the aircraft is marked Airborne, which means it's shipped.
+1. Create your aircraft. give it a name, a category and a short description, then pick a tier ( see [Tier rates](/docs/tiers) ). you can add your GitHub repo and cover image later, but you need both for Design Review.
+2. Log your design hours. write an entry every time you work on it: what you did, a photo and how long it took. sketching, CAD, picking parts, sims and firmware all count. [Good journaling](/docs/journaling) has an example.
+3. Submit for Design Review. you need atleast one design entry, a repo, a description and a cover image.
+4. Get your grant. a reviewer reads your journal and checks the design. if it passes, you get what your project costs on an HCB card, up to your design hours × your tier rate.
+5. Build it! order your parts, build, test, crash, fix. build hours are counted separately from design hours, so keep writing entries.
+6. Submit for Build Review. film a real flight and send the video with a final photo.
+7. Get your fuel. once it's approved, your build hours turn into fuel for the shop and your aircraft is marked Airborne.
 
-What reviewers look at in each review is on [Submitting and review](/docs/submitting).
+[Submitting and review](/docs/submitting) has what reviewers look for.
 
 ## Statuses
 
-Every aircraft is in one of these:
-
 - Drafting: you're designing and logging design hours.
-- In design review: a reviewer has it, and your journal is locked until it comes back.
-- Design sent back: the reviewer wants changes. Read the feedback, fix things and resubmit.
-- Parts funded: the grant is approved. Go build, and log your build hours.
-- In build review: a reviewer is watching your maiden flight.
-- Build sent back: something's missing, or the flight needs another go. The feedback says which.
-- Airborne: shipped. Your fuel is on its way.
-- Rejected: this one won't go any further. The feedback explains why.
+- In design review: a reviewer has it. your journal is locked until they're done.
+- Design sent back: something needs to change. read the feedback, fix it and submit again.
+- Parts funded: your grant is approved. go build it and log your build hours.
+- In build review: a reviewer is checking your flight video.
+- Build sent back: something is missing, or you need another flight. the feedback says which.
+- Airborne: you're done! your fuel has been added.
+- Rejected: this one can't go any further. the feedback says why.
 
 ## Stuck?
 
-Ask in [#throttle on Slack](https://hackclub.com/slack). Somebody there has probably snapped the same part.
+ask in #throttle-help on the [Hack Club Slack](https://hackclub.com/slack), someone there has probably had the same problem.

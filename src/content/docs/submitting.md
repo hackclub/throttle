@@ -1,41 +1,50 @@
-You send in two things, a design and then a flight. A reviewer reads everything you attach, so the easier you make it, the faster it comes back.
+you submit twice, once for the design and once for the build. reviewers go through everything you send.
 
 ## Design Review
 
-This one pays for your parts. The Submit button needs:
+this one pays for your parts. the submit button needs:
 
-- at least one design journal entry
+- atleast one design entry in your journal
 - your GitHub repo added to the project
-- a description and a cover image on the project
+- a description and a cover image
 
-A `bom.csv` in the repo root isn't required, but it helps the reviewer check your parts. See [bom.csv and funding](/docs/bom).
+the button doesn't check for a BOM, but your reviewer needs one to check your parts, so put a `bom.csv` in your repo. see [BOM and funding](/docs/bom).
 
-The reviewer looks at four things. They want hours that look real, with photos and honest times. They want the parts on your BOM to match the design, and the tier to fit the build. And they want the design to be yours.
+the reviewer checks four things:
+
+- your hours look real, with photos and honest times
+- the parts on your BOM match the design
+- the tier fits the build
+- the design is yours
 
 ### A repo someone else could build from
 
-It doesn't need to be polished, but a stranger should be able to see what you made. The repos reviewers like best have:
+it doesn't have to be perfect. please have:
 
-- a README saying what it is and why you made it
-- a render or screenshot of the CAD, so they can see the whole aircraft
-- the CAD files, plus any firmware or config you wrote
-- a wiring diagram, if you wired anything by hand
-- the BOM, linked from the README
+- a README that says what it is and why you made it
+- a render or screenshot of the full CAD
+- the CAD files, and any firmware or config you wrote
+- a wiring diagram, if it has electronics
+- your BOM, linked in the README
 
 ## Build Review
 
-This one turns your build hours into fuel. You send in a video of the first real flight, a final photo of the finished aircraft, and a short note on what you learned.
+this one turns your build hours into fuel. you send a video of a real flight, a final photo of the finished aircraft and a short note on what you learned.
 
-One good flight is enough. It doesn't have to be your first try, and a crash before it doesn't count against you.
+one good flight is enough. it doesn't have to be the first one, and crashing before that is fine.
 
-Film the whole thing, from the aircraft sitting on the ground to the landing. Ask a friend to film so you can watch the plane. Showing the aircraft before launch helps the reviewer see it's the one in your journal.
+film the whole flight, from the ground to the landing. ask a friend to film so you can watch the plane. please show the aircraft before you launch it, so the reviewer can see it's the one from your journal.
+
+## How long it takes
+
+we aim for under a week, but reviewers are volunteers so it can take longer. the Throttle bot DMs you on Slack when it's done. if it's been over 2 weeks, ask in #throttle-help in case something broke.
 
 ## If it's sent back
 
-Sent back isn't a no. The feedback says what to fix. It's usually a missing photo, hours that look padded, or a BOM that doesn't match the design. Fix it and resubmit, and your journal stays open while you do. Only Rejected is final.
+read the feedback, fix what it says and submit again. it's usually a missing photo, hours that look padded, or a BOM that doesn't match the design. your journal is open again while you fix it. only Rejected is final.
 
 ## Your design has to be yours
 
-Plans and tutorials are fine as a starting point. Change something, and say what in your journal. Off-the-shelf motors, ESCs and flight controllers are fine too. A ready-to-fly kit you only assembled isn't, and neither is a copied design.
+you can start from a plan, a tutorial or an open-source design. just credit it, change it to make it your own, and say what you changed in your journal. off-the-shelf motors, ESCs and flight controllers are fine too. a ready-to-fly kit you only put together doesn't count, and neither does a copied design.
 
-Write your own journal entries and take your own photos. Entries or images made with AI can get a submission rejected.
+write your own journal entries and take your own photos. entries or pictures made with AI can get you rejected.
