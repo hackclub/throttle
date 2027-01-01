@@ -1,6 +1,6 @@
 import "server-only";
 
-export type SlackResult = { ok: true } | { ok: false; error: string };
+export type SlackResult = { ok: true; data: Record<string, unknown> } | { ok: false; error: string };
 
 /** SLACK_API_URL points tests at a fake Slack. */
 export function slackApiUrl(): string {
@@ -15,9 +15,14 @@ const wait = (seconds: number) => new Promise((resolve) => setTimeout(resolve, s
 /**
  * Calls a Slack Web API method as the bot. Never throws. Waits out rate limits
  * and retries when Slack is down, but not after a timeout: the message may have
- * gone through, and posting it twice is worse.
+ * gone through, and posting it twice is worse. Slack's read methods don't take
+ * JSON, so pass form for those.
  */
-export async function slackCall(method: string, body: Record<string, unknown>): Promise<SlackResult> {
+export async function slackCall(
+  method: string,
+  body: Record<string, unknown>,
+  { form = false }: { form?: boolean } = {},
+): Promise<SlackResult> {
   const token = process.env.SLACK_BOT_TOKEN;
   if (!token) return { ok: false, error: "not_configured" };
 
@@ -28,9 +33,11 @@ export async function slackCall(method: string, body: Record<string, unknown>): 
         method: "POST",
         headers: {
           authorization: `Bearer ${token}`,
-          "content-type": "application/json; charset=utf-8",
+          "content-type": form ? "application/x-www-form-urlencoded" : "application/json; charset=utf-8",
         },
-        body: JSON.stringify(body),
+        body: form
+          ? new URLSearchParams(Object.entries(body).map(([key, value]) => [key, String(value)])).toString()
+          : JSON.stringify(body),
         cache: "no-store",
         signal: AbortSignal.timeout(10_000),
       });
@@ -42,8 +49,8 @@ export async function slackCall(method: string, body: Record<string, unknown>): 
         }
         continue;
       }
-      const data = (await res.json()) as { ok?: boolean; error?: string };
-      if (data.ok) return { ok: true };
+      const data = (await res.json()) as Record<string, unknown> & { ok?: boolean; error?: string };
+      if (data.ok) return { ok: true, data };
       error = data.error ?? "unknown";
       break;
     } catch (err) {

@@ -567,6 +567,46 @@ export const deletedProjects = pgTable("deleted_projects", {
   snapshot: jsonb("snapshot").$type<DeletedSnapshot>().notNull(),
 });
 
+export const helpTicketStatuses = ["open", "claimed", "resolved"] as const;
+
+/**
+ * One per question in the help channel. The question's text is never kept here,
+ * since Hack Club's Slack rules treat that as scraping. See lib/help.
+ */
+export const helpTickets = pgTable(
+  "help_tickets",
+  {
+    id: id(),
+    channelId: text("channel_id").notNull(),
+    questionTs: text("question_ts").notNull(),
+    askerSlackId: text("asker_slack_id").notNull(),
+    status: text("status", { enum: helpTicketStatuses }).default("open").notNull(),
+    claimedBySlackId: text("claimed_by_slack_id"),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    firstReplyAt: timestamp("first_reply_at", { withTimezone: true }),
+    resolvedBySlackId: text("resolved_by_slack_id"),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    // The bot's reply in the thread and its card in the team channel.
+    replyTs: text("reply_ts"),
+    cardTs: text("card_ts"),
+    // From src/lib/help-answers.ts, when the AI picked one.
+    answerId: text("answer_id"),
+    answerWrong: boolean("answer_wrong").default(false).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("help_tickets_question_idx").on(t.channelId, t.questionTs),
+    index("help_tickets_status_idx").on(t.status),
+    check("help_tickets_status", sql`${t.status} in ('open', 'claimed', 'resolved')`),
+  ],
+);
+
+/** The days the unanswered reminder has run, so it goes out once a day across restarts and servers. */
+export const helpReminders = pgTable("help_reminders", {
+  day: date("day").primaryKey(),
+  createdAt: createdAt(),
+});
+
 export const auditLog = pgTable(
   "audit_log",
   {

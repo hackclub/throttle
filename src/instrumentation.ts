@@ -22,6 +22,13 @@ export async function register() {
     }
   }
 
+  // After the migrations, since it reads the help tables.
+  const { helpConfig } = await import("./lib/help/config");
+  if (helpConfig()) {
+    const { startReminder } = await import("./lib/help/reminder");
+    startReminder();
+  }
+
   // In the background, so a lot of files can't hold up the start.
   const { copyUploadsToR2 } = await import("./lib/copy-uploads");
   void copyUploadsToR2();

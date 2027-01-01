@@ -2,7 +2,7 @@
 # Its picture is promo/slack/throttle-bot.png. Create it at https://api.slack.com/apps → From a manifest.
 display_information:
   name: Throttle
-  description: Tells makers when their aircraft is reviewed or funded
+  description: "Tells makers when their aircraft is reviewed or funded, and helps with questions in #throttle-help"
   background_color: "#1f6fb5"
 features:
   app_home:
@@ -17,6 +17,16 @@ oauth_config:
       - chat:write
       - users:read
       - users:read.email
+      - channels:history
+      - groups:read
+      - reactions:write
 settings:
+  event_subscriptions:
+    request_url: https://throttle.hackclub.com/api/slack/events
+    bot_events:
+      - message.channels
+  interactivity:
+    is_enabled: true
+    request_url: https://throttle.hackclub.com/api/slack/interact
   org_deploy_enabled: false
   socket_mode_enabled: false
