@@ -1,208 +1,198 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Suspense, type ReactNode } from "react";
-import {
-  BannedPill,
-  EmptyPanel,
-  FilterTabs,
-  PageTitle,
-  Pager,
-  TableSkeleton,
-  adminUserHref,
-  hrefWith,
-  monoLabel,
-  panel,
-} from "@/components/admin/AdminUI";
-import { CopyButton, DeleteOrder, PendingOrderActions, UndoFulfilled } from "@/components/admin/OrderActions";
-import { ItemPicture } from "@/components/shop/ItemPicture";
-import { OrderStatus } from "@/components/shop/OrderStatus";
-import { Fuel } from "@/components/ui/Fuel";
+import { Suspense } from "react";
+import { BackLink, EmptyPanel, FilterTabs, Pager, TableSkeleton } from "@/components/admin/AdminUI";
+import { FlashProvider, FocusHeading } from "@/components/fulfilment/Flash";
+import { Keys } from "@/components/fulfilment/Keys";
+import { OrderDetail } from "@/components/fulfilment/OrderDetail";
+import { OrderList } from "@/components/fulfilment/OrderList";
+import { Poll } from "@/components/fulfilment/Poll";
+import { Queue } from "@/components/fulfilment/Queue";
+import { buyer } from "@/components/fulfilment/order";
+import { fulfilmentHref, perHour } from "@/components/fulfilment/view";
 import { cx } from "@/components/ui/cx";
-import { addressLines } from "@/lib/address";
 import { parsePage } from "@/lib/admin";
 import { requireAdmin } from "@/lib/auth/session";
-import { formatDate } from "@/lib/format";
 import {
   ORDER_FILTERS,
+  countOrders,
+  getAdminOrder,
   listOrders,
   parseOrderFilter,
+  spendSummary,
   type AdminOrder,
   type OrderFilter,
 } from "@/lib/orders";
-import { findShopItem } from "@/lib/shop";
+import { sourcingEnabled } from "@/lib/sourcing";
+import { MAX_CENTS_PER_HOUR, centsPerHour } from "@/lib/sourcing/types";
+import { formatUSD } from "@/lib/tiers";
 
 export const metadata: Metadata = { title: "Fulfilment · Admin · Throttle" };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 const EMPTY: Record<OrderFilter, string> = {
-  pending: "Nothing to send. Every order is done",
-  fulfilled: "No orders fulfilled yet",
+  pending: "Nothing to order. You're all caught up.",
+  ordered: "Nothing on the way",
+  fulfilled: "No orders done yet",
   cancelled: "No cancelled orders",
   all: "Nobody has ordered anything yet",
 };
 
 export default function FulfilmentPage({ searchParams }: Props) {
   return (
-    <div className="space-y-6">
-      <PageTitle title="Fulfilment" />
-      <Suspense fallback={<TableSkeleton />}>
-        <Orders searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <FlashProvider>
+      <div className="space-y-4 pb-16">
+        <FocusHeading id="list" as="h1" className="text-2xl font-bold">
+          Fulfilment
+        </FocusHeading>
+        <Suspense fallback={<TableSkeleton />}>
+          <Orders searchParams={searchParams} />
+        </Suspense>
+      </div>
+    </FlashProvider>
   );
 }
+
+const clock = () => Date.now();
 
 async function Orders({ searchParams }: Props) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const params = await searchParams;
   const filter = parseOrderFilter(params.filter);
-  const result = await listOrders({ filter, page: parsePage(params.page) });
-  const hrefFor = (key: OrderFilter, page = 1) =>
-    hrefWith("/admin/fulfilment", {
-      filter: key === "pending" ? undefined : key,
-      page: page > 1 ? page : undefined,
-    });
+  const asked = typeof params.order === "string" ? params.order : null;
+  const [result, counts, spend] = await Promise.all([
+    listOrders({ filter, page: parsePage(params.page) }),
+    countOrders(),
+    spendSummary(),
+  ]);
+  const now = clock();
+  const count: Partial<Record<OrderFilter, number>> = { pending: counts.pending, ordered: counts.ordered };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      <Facts counts={counts} spend={spend} />
       <FilterTabs
         label="Order status"
-        items={ORDER_FILTERS.map((f) => ({ href: hrefFor(f.key), label: f.label, current: f.key === filter }))}
+        items={ORDER_FILTERS.map((f) => ({
+          href: fulfilmentHref({ filter: f.key }),
+          label: count[f.key] === undefined ? f.label : `${f.label} ${count[f.key]}`,
+          current: f.key === filter,
+        }))}
       />
-      {result.rows.length === 0 ? (
+      {filter === "pending" ? (
+        <ToOrder orders={result.rows} asked={asked} page={result.page} me={admin.id} now={now} />
+      ) : result.rows.length === 0 ? (
         <EmptyPanel>{EMPTY[filter]}</EmptyPanel>
       ) : (
-        <ul className="space-y-4">
-          {result.rows.map((order) => (
-            <OrderCard key={order.id} order={order} />
-          ))}
-        </ul>
+        <OrderList orders={result.rows} current={asked} now={now} />
       )}
-      <Pager
-        page={result.page}
-        pageCount={result.pageCount}
-        total={result.total}
-        noun={result.total === 1 ? "order" : "orders"}
-        hrefFor={(page) => hrefFor(filter, page)}
-      />
+      {(result.pageCount > 1 || (filter !== "pending" && result.total > 0)) && (
+        <Pager
+          page={result.page}
+          pageCount={result.pageCount}
+          total={result.total}
+          noun={result.total === 1 ? "order" : "orders"}
+          hrefFor={(page) => fulfilmentHref({ filter, page })}
+        />
+      )}
     </div>
   );
 }
 
-const STATUS_LABEL = { pending: "To fulfil", fulfilled: "Fulfilled", cancelled: "Cancelled" };
-
-function OrderCard({ order }: { order: AdminOrder }) {
-  const item = findShopItem(order.itemId);
+function Facts({
+  counts,
+  spend,
+}: {
+  counts: { pending: number; ordered: number; late: number };
+  spend: { costCents: number; fuel: number };
+}) {
+  const hourly = spend.fuel > 0 ? centsPerHour(spend.costCents, spend.fuel) : null;
   return (
-    <li className={cx(panel, "text-sm")}>
-      <div className="flex items-start gap-4 px-5 py-4">
-        <div className="@container relative size-14 shrink-0">
-          {item && <ItemPicture picture={item.picture} sizes="56px" />}
-        </div>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-base font-bold break-words">{order.itemName}</h2>
-          <p className="text-hc-muted">
-            #{order.id} · <Fuel amount={order.fuel} /> ·{" "}
-            <time dateTime={order.createdAt.toISOString()}>{formatDate(order.createdAt)}</time>
-          </p>
-        </div>
-        <OrderStatus status={order.status} label={STATUS_LABEL[order.status]} />
-      </div>
-
-      <div className="grid gap-5 border-t border-line px-5 py-4 sm:grid-cols-2">
-        <Detail label="Ordered by">
-          <p className="font-medium">
-            <Link href={adminUserHref(order.makerNumber)} className="hover:underline">
-              {order.makerName}
-            </Link>{" "}
-            {order.makerBanned && <BannedPill />}
-          </p>
-          <p className="text-hc-muted">Legal name: {order.makerLegalName}</p>
-          <p className="font-mono text-xs leading-5 text-hc-muted">{order.makerEmail}</p>
-          {order.makerSlackId && (
-            <a
-              href={`https://hackclub.slack.com/team/${order.makerSlackId}`}
-              target="_blank"
-              rel="noreferrer"
-              className="text-hc-blue-dark hover:underline"
-            >
-              Open on Slack
-            </a>
-          )}
-        </Detail>
-        <Detail label="Ship to">
-          <Address address={order.address} status={order.status} isGrant={!!item?.grant} />
-        </Detail>
-        {order.makerNote && (
-          <Detail label={item?.ask ?? "Their note"} className="sm:col-span-2">
-            <p className="whitespace-pre-line">{order.makerNote}</p>
-          </Detail>
-        )}
-      </div>
-
-      <div className="border-t border-line px-5 py-3">
-        {order.status === "pending" ? (
-          <PendingOrderActions orderId={order.id} fuel={order.fuel} />
-        ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 break-words">
-              <p className="text-hc-muted">
-                {STATUS_LABEL[order.status]} by {order.handledBy}
-                {order.handledAt && ` on ${formatDate(order.handledAt)}`}
-              </p>
-              {order.staffNote && <p className="whitespace-pre-line">{order.staffNote}</p>}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {order.status === "fulfilled" && <UndoFulfilled orderId={order.id} />}
-              <DeleteOrder orderId={order.id} refund={order.status === "fulfilled" ? order.fuel : 0} />
-            </div>
-          </div>
-        )}
-      </div>
-    </li>
-  );
-}
-
-function Detail({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
-  return (
-    <div className={cx("min-w-0 break-words", className)}>
-      <h3 className={cx(monoLabel, "mb-1")}>{label}</h3>
-      {children}
-    </div>
-  );
-}
-
-function Address({
-  address,
-  status,
-  isGrant,
-}: Pick<AdminOrder, "address" | "status"> & { isGrant: boolean }) {
-  if (address === "unreadable") {
-    return <p className="text-cherry">We can&apos;t read this address anymore. Ask them for it again.</p>;
-  }
-  if (!address) {
-    return (
-      <p className="text-hc-muted">
-        {status === "cancelled"
-          ? "Address removed"
-          : isGrant
-            ? "Nothing to ship. Send the grant on HCB to their email."
-            : "Nothing to ship. Send it on Slack or by email."}
-      </p>
-    );
-  }
-  const lines = addressLines(address);
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <address className="min-w-0 not-italic">
-        {lines.map((line, i) => (
-          <span key={i} className="block">
-            {line}
+    <p className="-mt-2 text-sm tabular-nums text-hc-muted">
+      {counts.pending} to order · {counts.ordered} on the way ·{" "}
+      <span className={cx(counts.late > 0 && "font-bold text-hc-orange")}>{counts.late} late</span>
+      {hourly !== null && (
+        <>
+          {" · "}
+          <span className={cx(hourly > MAX_CENTS_PER_HOUR && "font-bold text-cherry")}>
+            {perHour(hourly)} paid on average, limit {formatUSD(MAX_CENTS_PER_HOUR)}
           </span>
-        ))}
-      </address>
-      <CopyButton text={lines.join("\n")} label="Copy" />
-    </div>
+        </>
+      )}
+    </p>
+  );
+}
+
+/** The queue, and the one you're on. A phone shows one of the two. */
+async function ToOrder({
+  orders,
+  asked,
+  page,
+  me,
+  now,
+}: {
+  orders: AdminOrder[];
+  asked: string | null;
+  page: number;
+  me: string;
+  now: number;
+}) {
+  // One asked for by number can be off this page, or already ordered by someone else.
+  const chosen = asked ? (orders.find((o) => o.id === asked) ?? (await getAdminOrder(asked))) : null;
+  const selected = chosen ?? orders[0] ?? null;
+  if (!selected) return <EmptyPanel>{EMPTY.pending}</EmptyPanel>;
+
+  const at = orders.findIndex((o) => o.id === selected.id);
+  const href = (o: AdminOrder | undefined) => (o ? fulfilmentHref({ page, order: o.id }) : null);
+  // The next one down that nobody else is on, going back to the top at the end.
+  const rest = [...orders.slice(at + 1), ...orders.slice(0, Math.max(at, 0))];
+  const upNext = rest.find((o) => !buyer(o, me, now).someoneElse) ?? rest[0];
+
+  const searchOn = sourcingEnabled();
+  const pending = selected.status === "pending";
+  const searching = [selected, ...orders].filter((o) => o.sourcing?.status === "searching");
+  const waiting = searching.map((o) => `${o.id}:${o.sourcing?.startedAt.getTime()}`);
+
+  return (
+    <>
+      {waiting.length > 0 && <Poll searches={[...new Set(waiting)].join()} />}
+      <Keys current={selected.id} prev={href(orders[at - 1])} next={href(orders[at + 1])} />
+      <div className="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[20rem_minmax(0,1fr)]">
+        <nav
+          aria-label="Orders to order"
+          className={cx(
+            "min-w-0 space-y-2 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:[scrollbar-width:thin]",
+            chosen && "max-lg:hidden",
+          )}
+        >
+          {orders.length === 0 ? (
+            <EmptyPanel>{EMPTY.pending}</EmptyPanel>
+          ) : (
+            <Queue orders={orders} current={selected.id} page={page} me={me} now={now} />
+          )}
+          <p className="hidden text-xs text-hc-muted pointer-fine:block">
+            J and K move between orders, B buys, C copies the address.
+          </p>
+        </nav>
+        <div className={cx("min-w-0 space-y-3", !chosen && "max-lg:hidden")}>
+          <div className="lg:hidden">
+            <BackLink href={fulfilmentHref({ page })}>All orders to order</BackLink>
+          </div>
+          {pending ? (
+            <OrderDetail
+              order={selected}
+              me={me}
+              now={now}
+              searchOn={searchOn}
+              nextHref={href(upNext) ?? fulfilmentHref({ page })}
+              nextFocus={upNext?.id ?? "list"}
+            />
+          ) : (
+            // Someone else got there first.
+            <OrderList orders={[selected]} current={null} now={now} />
+          )}
+        </div>
+      </div>
+    </>
   );
 }

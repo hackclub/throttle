@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ArrivedButton } from "@/components/shop/ArrivedButton";
 import { CancelOrder } from "@/components/shop/CancelOrder";
 import { ItemPicture } from "@/components/shop/ItemPicture";
 import { OrderPlaced } from "@/components/shop/OrderPlaced";
@@ -67,7 +68,7 @@ function OrderRow({ order }: { order: OwnOrder }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <h2 className="font-bold break-words">{order.itemName}</h2>
-          <OrderStatus status={order.status} />
+          <OrderStatus status={order.status} orderedAt={order.orderedAt} />
         </div>
         <p className="mt-1 text-sm text-hc-muted">
           #{order.id} · <Fuel amount={order.fuel} /> ·{" "}
@@ -82,6 +83,23 @@ function OrderRow({ order }: { order: OwnOrder }) {
           <p className="mt-2 border-l-2 border-hc-red pl-3 text-sm break-words whitespace-pre-line">
             {order.staffNote}
           </p>
+        )}
+        {order.trackingUrl && (order.status === "ordered" || order.status === "fulfilled") && (
+          <p className="mt-2 text-sm">
+            <a
+              href={order.trackingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-hc-blue-dark hover:underline"
+            >
+              track your package<span className="sr-only"> for the {order.itemName} (opens in a new tab)</span>
+            </a>
+          </p>
+        )}
+        {order.status === "ordered" && (
+          <div className="mt-2">
+            <ArrivedButton orderId={order.id} item={order.itemName} />
+          </div>
         )}
         {order.status === "cancelled" && (
           <p className="mt-2 text-sm text-hc-dark/80">you got your fuel back</p>

@@ -16,6 +16,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { BomRow } from "../bom";
+import type { SellerOption, SourcingProblem } from "../sourcing/types";
 
 const id = () =>
   text("id")
@@ -424,7 +425,8 @@ export const airtableRecords = pgTable("airtable_records", {
   sentAt: timestamp("sent_at", { withTimezone: true }),
 });
 
-export const orderStatus = pgEnum("order_status", ["pending", "fulfilled", "cancelled"]);
+/** "ordered" is bought and on its way. Things with nothing to ship skip it. */
+export const orderStatus = pgEnum("order_status", ["pending", "ordered", "fulfilled", "cancelled"]);
 
 export const orderNumber = pgSequence("order_number");
 
@@ -448,6 +450,21 @@ export const shopOrders = pgTable(
     staffNote: text("staff_note"),
     handledById: text("handled_by_id").references(() => users.id),
     handledAt: timestamp("handled_at", { withTimezone: true }),
+    /** When we bought it. Null for grants and anything else that went straight to fulfilled. */
+    orderedAt: timestamp("ordered_at", { withTimezone: true }),
+    orderedById: text("ordered_by_id").references(() => users.id),
+    /** Bought from a seller, or an HCB grant so they buy it themselves. */
+    via: text("via", { enum: ["seller", "grant"] }),
+    seller: text("seller"),
+    /** Only for admins: it can show what's in the order. */
+    sellerUrl: text("seller_url"),
+    /** What it really cost us in US cents, with shipping. */
+    costCents: integer("cost_cents"),
+    /** The maker sees it. Always https. */
+    trackingUrl: text("tracking_url"),
+    /** Who opened a seller's page to buy it, so two admins don't both pay. */
+    buyingById: text("buying_by_id").references(() => users.id),
+    buyingAt: timestamp("buying_at", { withTimezone: true }),
     /** One per order form, so sending the same form twice makes one order. */
     requestKey: text("request_key").notNull(),
     createdAt: createdAt(),
@@ -456,7 +473,33 @@ export const shopOrders = pgTable(
     uniqueIndex("shop_orders_request_idx").on(t.userId, t.requestKey),
     index("shop_orders_status_idx").on(t.status, t.createdAt),
     check("shop_orders_fuel_positive", sql`${t.fuel} > 0`),
+    check("shop_orders_cost_not_negative", sql`${t.costCents} >= 0`),
   ],
+);
+
+/**
+ * Where the AI says an order can be bought. See lib/sourcing. It only ever holds
+ * the item and the country, never who ordered it or their address.
+ */
+export const orderSourcing = pgTable(
+  "order_sourcing",
+  {
+    orderId: text("order_id")
+      .primaryKey()
+      .references(() => shopOrders.id, { onDelete: "cascade" }),
+    /** The item and version searched for, so the same search can be used again. */
+    itemId: text("item_id").notNull(),
+    /** ISO code, like "PK". */
+    country: text("country").notNull(),
+    status: text("status", { enum: ["searching", "done", "failed"] }).notNull(),
+    options: jsonb("options").$type<SellerOption[]>().notNull().default([]),
+    problem: text("problem").$type<SourcingProblem>(),
+    /** A new one each search, so a slow old search can't overwrite a newer one. */
+    runId: text("run_id").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [index("order_sourcing_reuse_idx").on(t.itemId, t.country, t.finishedAt)],
 );
 
 /** What admins wrote about a maker or an aircraft. Only admins see it. */

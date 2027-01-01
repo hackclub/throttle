@@ -266,6 +266,7 @@ async function loadOrder(orderId: string) {
       item: shopOrders.itemName,
       fuel: shopOrders.fuel,
       staffNote: shopOrders.staffNote,
+      trackingUrl: shopOrders.trackingUrl,
       maker: displayNameSql<string>(users),
       slackId: users.slackId,
       email: users.email,
@@ -305,6 +306,50 @@ export async function notifyOrderFulfilled(orderId: string): Promise<void> {
       { targetType: "order", targetId: orderId, title: row.item },
     ),
   );
+}
+
+// The maker never hears what it cost, where exactly it was bought, or who bought it.
+
+/** A link people pasted, safe inside Slack's <url|label>. */
+function slackLink(url: string, label: string): string {
+  return `<${escapeSlack(url).replace(/\|/g, "%7C")}|${label}>`;
+}
+
+async function dmOrderUpdate(orderId: string, write: (row: NonNullable<Awaited<ReturnType<typeof loadOrder>>>) => string[]) {
+  const row = await loadOrder(orderId);
+  if (!row) return;
+  await runAll(
+    "order notice",
+    dmMaker(row, [...write(row), `${yourOrders()}. Questions? Ask in #throttle-help.`], {
+      targetType: "order",
+      targetId: orderId,
+      title: row.item,
+    }),
+  );
+}
+
+export async function notifyOrderOrdered(orderId: string): Promise<void> {
+  await dmOrderUpdate(orderId, (row) => [
+    `:package: Your *${escapeSlack(row.item)}* is on its way!`,
+    ...(row.trackingUrl ? [slackLink(row.trackingUrl, "Track your package")] : []),
+    ...(row.staffNote ? [quoteSlack(row.staffNote)] : []),
+  ]);
+}
+
+/** A tracking link that came after the order went out. */
+export async function notifyOrderTracking(orderId: string): Promise<void> {
+  await dmOrderUpdate(orderId, (row) =>
+    row.trackingUrl
+      ? [`:mag: Here's the tracking for your *${escapeSlack(row.item)}*.`, slackLink(row.trackingUrl, "Track your package")]
+      : [`:package: Your *${escapeSlack(row.item)}* is on its way!`],
+  );
+}
+
+export async function notifyOrderGrantSent(orderId: string): Promise<void> {
+  await dmOrderUpdate(orderId, (row) => [
+    `:credit_card: We sent you a grant for your *${escapeSlack(row.item)}*! Check your email for the HCB grant, then order it yourself.`,
+    ...(row.staffNote ? [quoteSlack(row.staffNote)] : []),
+  ]);
 }
 
 /** When staff cancel it, the maker hears why. When the maker does, staff hear not to send it. */

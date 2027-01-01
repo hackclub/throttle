@@ -11,7 +11,7 @@ import { getOverviewStats, listActivity, listOldestPending } from "@/lib/admin";
 import { countToSend } from "@/lib/airtable";
 import { requireAdmin } from "@/lib/auth/session";
 import { formatDuration } from "@/lib/format";
-import { countOrdersToFulfil } from "@/lib/orders";
+import { countOrders } from "@/lib/orders";
 import { listGrantsToSend, reviewHref } from "@/lib/reviews";
 import { formatUSD } from "@/lib/tiers";
 
@@ -49,7 +49,7 @@ async function Overview() {
     listOldestPending(5),
     listGrantsToSend(),
     countToSend(),
-    countOrdersToFulfil(),
+    countOrders(),
     listActivity({ page: 1, pageSize: 15 }),
   ]);
   const grantTotal = grants.reduce((sum, g) => sum + g.grantCents, 0);
@@ -123,16 +123,17 @@ async function Overview() {
             <Icon name="chevron-right" className="shrink-0 text-hc-muted" />
           </Link>
         )}
-        {orders > 0 && (
+        {orders.pending + orders.late > 0 && (
           <Link
-            href="/admin/fulfilment"
+            href={orders.pending > 0 ? "/admin/fulfilment" : "/admin/fulfilment?filter=ordered"}
             className={cx(
               panel,
               "flex items-center gap-4 px-5 py-3 text-sm font-medium transition-colors hover:bg-mist focus-visible:bg-mist focus-visible:outline-none",
             )}
           >
             <span className="flex-1">
-              {orders} shop {orders === 1 ? "order" : "orders"} to fulfil
+              {orders.pending} shop {orders.pending === 1 ? "order" : "orders"} to order
+              {orders.late > 0 && `, ${orders.late} on the way over three weeks`}
             </span>
             <Icon name="chevron-right" className="shrink-0 text-hc-muted" />
           </Link>

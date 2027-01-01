@@ -6,9 +6,10 @@ import { after } from "next/server";
 import { addressSchema, forgetImportedAddress } from "@/lib/address";
 import { idvMessage, isIdvVerified, refreshIdv } from "@/lib/auth/idv";
 import { requireUser } from "@/lib/auth/session";
-import { cancelOrder, placeOrder } from "@/lib/orders";
+import { cancelOrder, deliverOrder, placeOrder } from "@/lib/orders";
 import { findShopItem } from "@/lib/shop";
 import { notifyOrderCancelled, notifyOrderPlaced } from "@/lib/slack-notify";
+import { findSellers } from "@/lib/sourcing";
 import { MAX_NOTE_CHARS, type OrderState, type ShippingAddress } from "./form-state";
 
 const str = (formData: FormData, key: string) => String(formData.get(key) ?? "").trim();
@@ -49,7 +50,11 @@ export async function orderItem(_prev: OrderState, formData: FormData): Promise<
   const placed = await placeOrder({ userId: user.id, item, address, note, requestKey });
   if (placed === "not_enough_fuel") return { error: "You don't have enough fuel for this anymore." };
 
-  if (placed.isNew) after(() => notifyOrderPlaced(placed.orderId));
+  if (placed.isNew) {
+    after(() => notifyOrderPlaced(placed.orderId));
+    // So the sellers are already there when an admin opens the order.
+    if (address) after(() => findSellers(placed.orderId));
+  }
   if (address) await forgetImportedAddress();
   revalidatePath("/", "layout"); // the fuel count is in the header
   redirect(`/shop/orders?placed=${placed.orderId}`);
@@ -62,5 +67,12 @@ export async function cancelOwnOrder(formData: FormData): Promise<void> {
   if (await cancelOrder(orderId, user.id, { ownerId: user.id })) {
     after(() => notifyOrderCancelled(orderId, "maker"));
   }
+  revalidatePath("/", "layout");
+}
+
+/** The maker saying it got there. */
+export async function confirmArrived(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  await deliverOrder(str(formData, "orderId"), user.id, { ownerId: user.id });
   revalidatePath("/", "layout");
 }

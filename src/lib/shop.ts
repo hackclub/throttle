@@ -48,6 +48,8 @@ export type ShopItem = {
   digital?: boolean;
   /** Something we have to know to send it. Asked, and required, when ordering. */
   ask?: string;
+  /** What to look for when the name alone isn't clear enough. False if no shop sells it, so we don't search. */
+  buy?: string | false;
 };
 
 export type ShopSection = {
@@ -142,6 +144,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "stickers",
+        buy: false,
         name: "Throttle sticker pack",
         blurb: "stick them on your laptop, your toolbox or your plane",
         fuel: 10,
@@ -149,6 +152,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "paper-plane",
+        buy: false,
         name: "One paper plane",
         blurb: "we fold it, fly it once and mail it to you",
         fuel: 5,
@@ -207,6 +211,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "remove-before-flight",
+        buy: "Remove Before Flight keychain tag",
         name: "Remove Before Flight tag",
         blurb: "put it on your keys, your bag or your plane",
         fuel: 15,
@@ -270,6 +275,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "solder-practice",
+        buy: "soldering practice kit PCB",
         name: "Solder practice board",
         blurb: "practice on this before you solder your flight controller",
         fuel: 15,
@@ -277,6 +283,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "gliders",
+        buy: "foam fighter jet gliders 4 pack",
         name: "Four fighter gliders",
         blurb: "4 foam planes with propellers that spin, just throw them",
         fuel: 25,
@@ -284,6 +291,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "lipo-bag",
+        buy: "fireproof LiPo safe charging bag",
         name: "LiPo-safe bag",
         blurb: "keep your lipos in this when you charge or store them",
         fuel: 30,
@@ -291,6 +299,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "red-button",
+        buy: "100 mm illuminated dome arcade push button",
         name: "Big red button",
         blurb: "its 10 cm wide, it lights up and you decide what it does",
         fuel: 30,
@@ -310,6 +319,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "pla",
+        buy: "Bambu Lab PLA Basic filament 1 kg spool",
         ask: "Which color?",
         name: "PLA filament, 1 kg",
         blurb: "1 spool of Bambu Lab PLA Basic",
@@ -332,6 +342,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "calipers",
+        buy: "digital calipers 150 mm",
         name: "Digital calipers",
         blurb: "measure your parts before you CAD them",
         fuel: 40,
@@ -339,6 +350,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "aviator-duck",
+        buy: "aviator rubber duck with goggles and flight jacket",
         name: "Aviator rubber duck",
         blurb: "a duck with goggles and a flight jacket, you can explain your bugs to it",
         fuel: 40,
@@ -346,6 +358,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "lw-pla",
+        buy: "Polymaker LW-PLA filament 800 g",
         ask: "Which color: grey or orange?",
         name: "Lightweight PLA filament",
         blurb: "its already foamed, so your plane parts come out much lighter than normal PLA",
@@ -365,6 +378,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "blahaj",
+        buy: "IKEA BLÅHAJ shark soft toy",
         name: "Blåhaj",
         blurb: "the IKEA shark, it sits next to you while you CAD",
         note: "the big one, 1 meter long",
@@ -430,6 +444,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "goggles-sd-card",
+        buy: "64 GB microSD card U3 V30",
         name: "64 GB memory card for goggles",
         blurb: "a microSD card to record your flights, it works with the DJI Goggles N3 and Walksnail Ascent",
         note: "too big for the Fat Shark ECHO, that one takes 32 GB max",
@@ -558,6 +573,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "raspberry-pi-5",
+        buy: "Raspberry Pi 5 4 GB board",
         name: "Raspberry Pi 5, 4 GB",
         blurb: "a small computer for cameras or running code on your aircraft",
         note: "its just the board",
@@ -654,6 +670,7 @@ export const SHOP: ShopSection[] = [
     items: [
       {
         id: "aquila16",
+        buy: "BETAFPV Aquila16 FPV kit",
         name: "Aquila16 FPV kit",
         blurb: "you get the drone, goggles and controller, just charge it and fly",
         fuel: 525,
@@ -727,6 +744,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "aquila16-hd",
+        buy: "BETAFPV Aquila16 HD FPV kit",
         name: "Aquila16 HD FPV kit",
         blurb: "you get the drone, goggles and controller, but with 1080p video",
         fuel: 785,
@@ -781,6 +799,7 @@ export const SHOP: ShopSection[] = [
     items: [
       {
         id: "hot-air-balloon",
+        buy: false,
         ask: "What color?",
         name: "A hot air balloon",
         blurb: "you cant really steer it tho",
@@ -789,6 +808,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "ejection-seat",
+        buy: false,
         name: "An ejection seat",
         blurb: "use it to leave a group project ( only works once )",
         fuel: 444_000,
@@ -796,6 +816,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "actual-airplane",
+        buy: false,
         ask: "Where should we park it?",
         name: "An actual airplane",
         blurb: "a whole Cessna 172, kinda cheating since its already built",
@@ -804,6 +825,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "jet-engine",
+        buy: false,
         name: "One jet engine",
         blurb: "the big one from a Boeing 777, you need to find the rest of the plane",
         fuel: 61_100_000,
@@ -820,6 +842,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "private-jet",
+        buy: false,
         ask: "Where should we park it?",
         name: "A private jet",
         blurb: "if you buy this we finally have a Throttle jet",
@@ -828,6 +851,7 @@ export const SHOP: ShopSection[] = [
       },
       {
         id: "nuclear-reactor",
+        buy: false,
         ask: "Where should we put it?",
         name: "A nuclear reactor",
         blurb: "charges all your LiPos at once, please dont lick the glowing part",

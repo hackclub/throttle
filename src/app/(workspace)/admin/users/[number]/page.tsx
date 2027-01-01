@@ -16,6 +16,7 @@ import {
 import { RoleSelect } from "@/components/admin/RoleSelect";
 import { StaffNotes } from "@/components/admin/StaffNotes";
 import { BanForm, FuelForm, UnbanForm } from "@/components/admin/UserForms";
+import { fulfilmentHref } from "@/components/fulfilment/view";
 import { OrderStatus } from "@/components/shop/OrderStatus";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
@@ -232,7 +233,7 @@ function Aircraft({ projects }: { projects: ProjectSummary[] }) {
   );
 }
 
-const ORDER_LABEL = { pending: "To fulfil", fulfilled: "Fulfilled", cancelled: "Cancelled" };
+const ORDER_LABEL = { pending: "To order", ordered: "On the way", fulfilled: "Done", cancelled: "Cancelled" };
 
 function Orders({ orders }: { orders: OwnOrder[] }) {
   return (
@@ -240,7 +241,7 @@ function Orders({ orders }: { orders: OwnOrder[] }) {
       {orders.map((o) => (
         <li key={o.id} className={row}>
           <Link
-            href={`/admin/fulfilment${o.status === "pending" ? "" : `?filter=${o.status}`}`}
+            href={fulfilmentHref({ filter: o.status, order: o.id })}
             className="min-w-0 flex-1 basis-40 truncate font-medium hover:underline"
           >
             #{o.id} {o.itemName}

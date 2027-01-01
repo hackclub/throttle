@@ -169,6 +169,13 @@
       "when": 1798810938086,
       "tag": "0023_third_cargill",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798817160825,
+      "tag": "0024_order_sourcing",
+      "breakpoints": true
     }
   ]
 }
