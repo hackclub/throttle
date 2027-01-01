@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { and, eq, exists, inArray, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, type Db } from "@/lib/db";
-import { aircraftCategory, logEntries, logEntryLapses, projectHackatime, projects } from "@/lib/db/schema";
+import { aircraftCategory, logEntries, logEntryLapses, projectBoms, projectHackatime, projects } from "@/lib/db/schema";
+import type { BomRow } from "@/lib/bom";
+import { MAX_BOM_ROWS, isEmptyDraft, readDraft } from "@/lib/bom-list";
 import { requireUser } from "@/lib/auth/session";
 import { logAudit } from "@/lib/audit";
 import { deleteProjectKeepingCopy } from "@/lib/delete-project";
@@ -531,6 +533,56 @@ export async function deleteLogEntry(formData: FormData): Promise<void> {
   });
   revalidatePath(`/projects/${row.project.id}`);
   revalidatePath("/hangar");
+}
+
+const bomInput = z
+  .array(z.object({ part: z.string(), qty: z.string(), price: z.string(), link: z.string() }))
+  .max(MAX_BOM_ROWS, `${MAX_BOM_ROWS} parts, max.`)
+  .transform((drafts) => drafts.filter((d) => !isEmptyDraft(d)))
+  .pipe(
+    z.array(
+      z.custom<Parameters<typeof readDraft>[0]>().transform((draft, ctx): BomRow => {
+        const read = readDraft(draft);
+        if ("row" in read) return read.row;
+        ctx.addIssue({ code: "custom", message: read.error });
+        return z.NEVER;
+      }),
+    ),
+  );
+
+/** Replaces the maker's whole parts list. */
+export async function saveBom(
+  projectId: string,
+  input: unknown,
+): Promise<{ rows?: BomRow[]; error?: string; rowErrors?: { index: number; message: string }[] }> {
+  const user = await requireUser();
+  const parsed = bomInput.safeParse(input);
+  if (!parsed.success) {
+    // Row problems come with the row's place in the list.
+    const rowErrors = parsed.error.issues.flatMap((issue) =>
+      typeof issue.path[0] === "number" ? [{ index: issue.path[0], message: issue.message }] : [],
+    );
+    return rowErrors.length ? { rowErrors } : { error: parsed.error.issues[0].message };
+  }
+  const rows = parsed.data;
+
+  const db = await getDb();
+  const saved = await db.transaction(async (tx) => {
+    // Holds the project still, so it can't close halfway through.
+    const [project] = await tx.select().from(projects).where(eq(projects.id, String(projectId))).for("update");
+    if (!project || !canEdit(user, project)) return false;
+    const updatedAt = new Date();
+    await tx
+      .insert(projectBoms)
+      .values({ projectId: project.id, rows, updatedAt })
+      .onConflictDoUpdate({ target: projectBoms.projectId, set: { rows, updatedAt } });
+    // No parts or prices: other staff read the audit log, and the list is private.
+    await logAudit(user.id, "bom.save", "project", project.id, undefined, tx);
+    return true;
+  });
+  if (!saved) return { error: "You can't change the parts list on this aircraft." };
+  revalidatePath(`/projects/${projectId}`);
+  return { rows };
 }
 
 const HACKATIME_DISCONNECTED = "Hackatime got disconnected. Reload the page and connect it again.";

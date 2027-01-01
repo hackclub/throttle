@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
+import { BomEditor } from "@/components/project/BomEditor";
+import { CopyForGitHub } from "@/components/project/CopyForGitHub";
 import { DeleteProjectControl } from "@/components/project/DeleteProjectControl";
 import { NewProjectForm } from "@/components/project/NewProjectForm";
 import { FlightLogComposer } from "@/components/project/FlightLogComposer";
@@ -20,12 +22,14 @@ import { REPO_EDITABLE_STATUSES } from "@/app/(workspace)/projects/form-state";
 import { LikeButton } from "@/components/explore/LikeButton";
 import { ScrollToEntry } from "@/components/explore/ScrollToEntry";
 import { StatusPill, TierPill } from "@/components/ui/Pill";
+import { appUrl } from "@/lib/auth/hackclub";
 import { getCurrentUser, isReviewer } from "@/lib/auth/session";
 import { CATEGORY_LABEL } from "@/lib/categories";
 import { isShadowBanned } from "@/lib/db/bans";
 import { getLikeState } from "@/lib/explore";
 import { profileHref } from "@/lib/profiles";
 import { hackatimeStatus } from "@/lib/hackatime";
+import { journalMarkdown } from "@/lib/journal-md";
 import { lapseStatus } from "@/lib/lapse";
 import {
   canDeleteEntry,
@@ -38,6 +42,7 @@ import {
   minutesByPhase,
   withoutLapses,
 } from "@/lib/projects";
+import { getProjectBom } from "@/lib/project-bom";
 import { isInReview, logPhaseFor, publicStatus, type ProjectStatus } from "@/lib/status";
 
 type Props = {
@@ -132,7 +137,7 @@ async function Workspace({ params, searchParams }: Props) {
     }
     redirect(`/projects/${project.id}${params.size ? `?${params}` : ""}`);
   }
-  const tab = parseTab(query.tab, isPublic);
+  const tab = parseTab(query.tab, isPublic, isOwner);
   const editParam = Array.isArray(query.edit) ? query.edit[0] : query.edit;
 
   const connectResult = (value: unknown) => (value === "connected" || value === "failed" ? value : undefined);
@@ -170,6 +175,19 @@ async function Workspace({ params, searchParams }: Props) {
   // so it stays up even if the build is rejected later.
   const journalPublic = !rejected || approvedDesign !== null;
   const shownStatus = isPublic ? publicStatus(project.status) : project.status;
+  // Only ever read for the owner, so it's in nobody else's page.
+  const bom = tab === "bom" && user && isOwner ? await getProjectBom(project.id, user) : null;
+  const origin = appUrl();
+  // Goes in a public repo, so no Lapses even though the owner sees them here.
+  const journal =
+    tab === "log" && isOwner && entries.length > 0
+      ? journalMarkdown({
+          title: project.title,
+          projectUrl: `${origin}/projects/${project.id}`,
+          origin,
+          entries: withoutLapses(entries),
+        })
+      : null;
 
   return (
     <>
@@ -310,7 +328,7 @@ async function Workspace({ params, searchParams }: Props) {
           {isPublic ? (
             <h2 className="border-b border-line pb-2.5 font-mono text-sm">Journal</h2>
           ) : (
-            <ProjectTabs projectId={project.id} active={tab} />
+            <ProjectTabs projectId={project.id} active={tab} isOwner={isOwner} />
           )}
 
           {tab === "log" && (
@@ -329,11 +347,31 @@ async function Workspace({ params, searchParams }: Props) {
                 </div>
               ) : (
                 <>
+                  {journal && (
+                    <CopyForGitHub
+                      key={journal}
+                      text={journal}
+                      file="JOURNAL.md"
+                      label="Copy JOURNAL.md"
+                      repoUrl={project.repoUrl}
+                      note="Paste over what's in the file, then commit. Copy again after new entries."
+                    />
+                  )}
                   <FlightLogFeed entries={entries} deletable={deletable} lapse={lapse} />
                   <ScrollToEntry />
                 </>
               )}
             </>
+          )}
+
+          {bom && (
+            <BomEditor
+              key={project.id}
+              projectId={project.id}
+              saved={bom}
+              repoUrl={project.repoUrl}
+              canEdit={editable}
+            />
           )}
 
           {tab === "submissions" && (

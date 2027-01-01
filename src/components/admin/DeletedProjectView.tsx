@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BomList } from "@/components/project/BomList";
 import { FlightLogFeed } from "@/components/project/FlightLogFeed";
 import { AboutProject, SubmissionPanel } from "@/components/review/ReviewPanels";
 import { ReviewRow } from "@/components/review/ReviewRow";
@@ -116,6 +117,12 @@ export function DeletedProjectView({ project }: { project: DeletedProject }) {
           )}
         </Section>
       </div>
+
+      {snapshot.bom && snapshot.bom.rows.length > 0 && (
+        <Section title="Parts list">
+          <BomList rows={snapshot.bom.rows} />
+        </Section>
+      )}
 
       <Section title="Submissions">
         {submissions.length === 0 ? (

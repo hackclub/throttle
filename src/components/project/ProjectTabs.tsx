@@ -4,20 +4,26 @@ import { cx } from "@/components/ui/cx";
 export const TABS = [
   { key: "log", label: "Journal" },
   { key: "submissions", label: "Submissions" },
+  { key: "bom", label: "BOM", ownerOnly: true },
 ] as const;
 
 export type TabKey = (typeof TABS)[number]["key"];
 
-/** Submissions hold review feedback, so visitors only ever get the journal. */
-export function parseTab(value: string | string[] | undefined, isPublic: boolean): TabKey {
+const tabsFor = (isOwner: boolean) => TABS.filter((t) => isOwner || !("ownerOnly" in t));
+
+/**
+ * Submissions hold review feedback, so visitors only ever get the journal. The
+ * parts list is the maker's alone.
+ */
+export function parseTab(value: string | string[] | undefined, isPublic: boolean, isOwner: boolean): TabKey {
   const v = Array.isArray(value) ? value[0] : value;
-  return (!isPublic && TABS.find((t) => t.key === v)?.key) || "log";
+  return (!isPublic && tabsFor(isOwner).find((t) => t.key === v)?.key) || "log";
 }
 
-export function ProjectTabs({ projectId, active }: { projectId: string; active: TabKey }) {
+export function ProjectTabs({ projectId, active, isOwner }: { projectId: string; active: TabKey; isOwner: boolean }) {
   return (
     <nav aria-label="Project sections" className="flex gap-6 overflow-x-auto overflow-y-hidden border-b border-line">
-      {TABS.map((t) => {
+      {tabsFor(isOwner).map((t) => {
         const current = t.key === active;
         return (
           <Link

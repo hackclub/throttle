@@ -15,6 +15,7 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type { BomRow } from "../bom";
 
 const id = () =>
   text("id")
@@ -211,6 +212,15 @@ export const logEntries = pgTable(
     index("log_entries_created_idx").on(t.createdAt),
   ],
 );
+
+/** A maker's parts list, private to them. Reviewers read the repo's bom.csv instead. */
+export const projectBoms = pgTable("project_boms", {
+  projectId: text("project_id")
+    .primaryKey()
+    .references(() => projects.id, { onDelete: "cascade", onUpdate: "cascade" }),
+  rows: jsonb("rows").$type<BomRow[]>().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
 
 /** Likes on the Explore page. One per person per project. */
 export const projectLikes = pgTable(
@@ -531,6 +541,8 @@ export type DeletedSnapshot = {
   likes: number;
   staffPick: Stored<typeof staffPicks.$inferSelect> | null;
   shadowBan: Stored<typeof projectShadowBans.$inferSelect> | null;
+  /** Missing on copies from before parts lists, and when there wasn't one. */
+  bom?: Stored<typeof projectBoms.$inferSelect>;
 };
 
 /** Projects that were deleted, kept for admins. See lib/delete-project.ts. */

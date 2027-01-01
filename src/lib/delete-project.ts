@@ -6,6 +6,7 @@ import {
   deletedProjects,
   logEntries,
   logEntryLapses,
+  projectBoms,
   projectHackatime,
   projectLikes,
   projectShadowBans,
@@ -51,6 +52,7 @@ export async function deleteProjectKeepingCopy(
   const [likes] = await tx.select({ n: count() }).from(projectLikes).where(eq(projectLikes.projectId, projectId));
   const [staffPick] = await tx.select().from(staffPicks).where(eq(staffPicks.projectId, projectId));
   const [shadowBan] = await tx.select().from(projectShadowBans).where(eq(projectShadowBans.projectId, projectId));
+  const [bom] = await tx.select().from(projectBoms).where(eq(projectBoms.projectId, projectId));
   const inAirtable = await tx.select({ id: airtableRecords.reviewId }).from(airtableRecords)
     .where(inArray(airtableRecords.reviewId, reviewed.map((r) => r.id))).limit(1);
 
@@ -65,6 +67,7 @@ export async function deleteProjectKeepingCopy(
     likes: likes.n,
     staffPick: staffPick ?? null,
     shadowBan: shadowBan ?? null,
+    bom,
   })) as DeletedSnapshot;
 
   const error = opts.refuse(copy, inAirtable.length > 0);
