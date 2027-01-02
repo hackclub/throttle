@@ -11,6 +11,7 @@ const GROUPS = [
     items: [
       { href: "/admin", label: "Overview" },
       { href: "/admin/stats", label: "Stats" },
+      { href: "/admin/analytics", label: "Analytics" },
     ],
   },
   {
