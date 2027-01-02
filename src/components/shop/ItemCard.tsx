@@ -5,11 +5,12 @@ import { Fuel } from "@/components/ui/Fuel";
 import { Icon } from "@/components/ui/Icon";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
-import { goalKey, pickOption, stackGrant, type ShopItem } from "@/lib/shop";
+import { findShopItem, goalKey, pickOption, stackGrant, type ShopItem } from "@/lib/shop";
 import { GrantAmount } from "./GrantAmount";
 import { ItemPicture } from "./ItemPicture";
 import { OPTION_ROW, optionClass } from "./options";
 import { clearGoal, setGoal, useGoals } from "./goal";
+import { useShopSections } from "./sections";
 import { useViewer } from "./viewer";
 
 /** Card layouts: picture on top, picture on the left, or on the left from tablets up. */
@@ -57,12 +58,14 @@ export function ItemCard({
   const viewer = useViewer();
   const goal = useGoals()?.find((g) => g.id === item.id);
   const isGoal = goal !== undefined;
-  const [picked, setPicked] = useState(item);
+  const sections = useShopSections();
+  // Only the key is kept, so a price that changed meanwhile shows.
+  const [picked, setPicked] = useState<string>();
   // What this card is offering: the amount or version they picked, and the goal's wins.
-  const offer = goal ?? picked;
+  const offer = goal ?? findShopItem(sections, picked) ?? item;
   const enough = viewer.state === "in" && viewer.fuel >= offer.fuel;
   const pick = (next: ShopItem) => {
-    setPicked(next);
+    setPicked(goalKey(next));
     if (isGoal) setGoal(next);
   };
 

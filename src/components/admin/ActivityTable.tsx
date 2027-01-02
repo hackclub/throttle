@@ -27,6 +27,8 @@ function target(row: ActivityRow): { href: string | null; label: string } {
       };
     case "order":
       return { href: "/admin/fulfilment?filter=all", label: `#${row.targetId}` };
+    case "item":
+      return { href: `/admin/items?item=${encodeURIComponent(row.targetId)}`, label: row.targetId };
     case "user":
       return {
         href: row.targetUserNumber ? adminUserHref(row.targetUserNumber) : null,

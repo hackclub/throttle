@@ -2,6 +2,7 @@ import { cx } from "@/components/ui/cx";
 import { SHOP, type ShopSection } from "@/lib/shop";
 import { GoalPass } from "./GoalPass";
 import { ItemCard, type CardShape } from "./ItemCard";
+import { ShopSectionsProvider } from "./sections";
 
 // The dearer the section, the bigger its cards.
 type Layout = { grid: string; sizes: string; wide?: { shape: CardShape; span: string; sizes: string } };
@@ -35,12 +36,36 @@ const LAYOUT: Record<string, Layout> = {
 };
 
 /** The goals and every item. The same for everyone until <ShopViewer> says who's looking. */
-export function ShopFloor() {
+export function ShopFloor({ sections }: { sections: ShopSection[] }) {
   return (
-    <div className="space-y-12">
-      <GoalPass />
+    <ShopSectionsProvider sections={sections}>
+      <div className="space-y-12">
+        <GoalPass />
+        {sections.map((section) => (
+          <Section key={section.id} section={section} />
+        ))}
+      </div>
+    </ShopSectionsProvider>
+  );
+}
+
+/** Holds the floor's space while the shop is read. No prices, so none are ever wrong. */
+export function ShopFloorSkeleton() {
+  return (
+    <div aria-hidden className="space-y-12">
+      <div className="h-40 rounded-lg border border-line bg-white" />
       {SHOP.map((section) => (
-        <Section key={section.id} section={section} />
+        <div key={section.id}>
+          <div className="h-12 rounded-lg bg-hc-dark" />
+          <div className={cx("mt-3 grid gap-3", LAYOUT[section.id].grid)}>
+            {section.items.map((item) => (
+              <div
+                key={item.id}
+                className={cx("h-80 rounded-lg border border-line bg-white", item.wide && LAYOUT[section.id].wide?.span)}
+              />
+            ))}
+          </div>
+        </div>
       ))}
     </div>
   );

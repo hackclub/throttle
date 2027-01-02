@@ -10,6 +10,7 @@ import { isBannedSql } from "@/lib/db/bans";
 import { displayNameSql } from "@/lib/db/names";
 import { orderSourcing, shopOrders, users, type ShopOrder } from "@/lib/db/schema";
 import { goalKey, type ShopItem } from "@/lib/shop";
+import { orderedItems } from "@/lib/shop-items";
 import { countryCode } from "@/lib/sourcing/country";
 import type { Sourcing } from "@/lib/sourcing/types";
 
@@ -420,6 +421,8 @@ export type AdminOrder = Omit<
   orderedBy: string | null;
   buyingBy: string | null;
   sourcing: Sourcing | null;
+  /** What they ordered, hidden or not. Null if the shop no longer has it at all. */
+  item: ShopItem | null;
   /** From the country they typed. Null if we couldn't tell. */
   countryCode: string | null;
 };
@@ -442,7 +445,7 @@ async function adminOrders(
 ): Promise<AdminOrder[]> {
   const db = await getDb();
   const direction = opts.oldestFirst ? asc : desc;
-  const rows = await db
+  const query = db
     .select({
       id: shopOrders.id,
       itemId: shopOrders.itemId,
@@ -483,12 +486,14 @@ async function adminOrders(
     .orderBy(direction(opts.by ? shopOrders.orderedAt : shopOrders.createdAt), direction(shopOrders.id))
     .limit(opts.limit)
     .offset(opts.offset);
+  const [rows, find] = await Promise.all([query, orderedItems()]);
   return rows.map(({ sealed, search, ...row }) => {
     const address = sealed ? (openAddress(sealed) ?? "unreadable") : null;
     return {
       ...row,
       address,
       sourcing: toSourcing(search),
+      item: find(row.itemId) ?? null,
       countryCode: address && address !== "unreadable" ? countryCode(address.country) : null,
     };
   });

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   date,
@@ -475,6 +476,43 @@ export const shopOrders = pgTable(
     index("shop_orders_status_idx").on(t.status, t.createdAt),
     check("shop_orders_fuel_positive", sql`${t.fuel} > 0`),
     check("shop_orders_cost_not_negative", sql`${t.costCents} >= 0`),
+  ],
+);
+
+/**
+ * What admins changed about the shop, and what each item costs us. A key is an
+ * item's id, or "id:version". Text and fuel left null are as src/lib/shop.ts has
+ * them, and "" means taken out. With a section, it's an item added on the site.
+ */
+export const shopItems = pgTable(
+  "shop_items",
+  {
+    key: text("key").primaryKey(),
+    section: text("section"),
+    name: text("name"),
+    blurb: text("blurb"),
+    note: text("note"),
+    ask: text("ask"),
+    fuel: bigint("fuel", { mode: "number" }),
+    /** An uploaded photo's address. */
+    photo: text("photo"),
+    /** Only for added items: nothing to ship. */
+    digital: boolean("digital").notNull().default(false),
+    hidden: boolean("hidden").notNull().default(false),
+    // The rest is only for admins.
+    costCents: bigint("cost_cents", { mode: "number" }),
+    shippingCents: bigint("shipping_cents", { mode: "number" }),
+    vendor: text("vendor"),
+    vendorUrl: text("vendor_url"),
+    staffNote: text("staff_note"),
+    /** Goes up with every save, so two admins can't overwrite each other. */
+    version: integer("version").notNull().default(1),
+    updatedById: text("updated_by_id").references(() => users.id),
+    updatedAt: timestamp("updated_at", { withTimezone: true }),
+  },
+  (t) => [
+    check("shop_items_fuel_positive", sql`${t.fuel} > 0`),
+    check("shop_items_costs_not_negative", sql`${t.costCents} >= 0 and ${t.shippingCents} >= 0`),
   ],
 );
 

@@ -15,7 +15,8 @@ import { isIdvVerified, refreshIdv } from "@/lib/auth/idv";
 import { requireUser } from "@/lib/auth/session";
 import type { User } from "@/lib/db/schema";
 import { lastAddress } from "@/lib/orders";
-import { findShopItem, goalKey, type ShopItem } from "@/lib/shop";
+import { goalKey, type ShopItem } from "@/lib/shop";
+import { findForSale } from "@/lib/shop-items";
 import { FUEL_PER_HOUR, formatHours } from "@/lib/tiers";
 
 export const metadata: Metadata = { title: "Order · Throttle" };
@@ -51,7 +52,7 @@ function OrderSkeleton() {
 async function Order({ searchParams }: Props) {
   const user = await requireUser();
   const params = await searchParams;
-  const item = typeof params.item === "string" ? findShopItem(params.item) : undefined;
+  const item = typeof params.item === "string" ? await findForSale(params.item) : undefined;
   if (!item) redirect("/shop");
 
   const left = user.fuel - item.fuel;
@@ -86,13 +87,12 @@ async function Order({ searchParams }: Props) {
         {item.note && <p className="mt-1 text-sm text-hc-muted">{item.note}</p>}
         {item.options && (
           <nav aria-label="Version" className={cx(OPTION_ROW, "max-w-60")}>
-            {item.options.map((option) => {
-              const version = findShopItem(`${item.id}:${option.id}`) ?? item;
-              const chosen = version.option === item.option;
+            {item.options.map((option, at) => {
+              const chosen = option.id === (item.option ?? item.options?.[0].id);
               return (
                 <Link
                   key={option.id}
-                  href={`/shop/order?item=${goalKey(version)}`}
+                  href={`/shop/order?item=${at ? `${item.id}:${option.id}` : item.id}`}
                   replace
                   scroll={false}
                   aria-current={chosen || undefined}

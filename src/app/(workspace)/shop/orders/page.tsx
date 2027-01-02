@@ -10,7 +10,8 @@ import { Fuel } from "@/components/ui/Fuel";
 import { requireUser } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
 import { listOrdersForUser, type OwnOrder } from "@/lib/orders";
-import { findShopItem } from "@/lib/shop";
+import type { ShopPicture } from "@/lib/shop";
+import { orderedItems } from "@/lib/shop-items";
 
 export const metadata: Metadata = { title: "Your orders · Throttle" };
 
@@ -34,7 +35,7 @@ export default function OrdersPage({ searchParams }: Props) {
 
 async function Orders({ searchParams }: Props) {
   const user = await requireUser();
-  const [orders, { placed }] = await Promise.all([listOrdersForUser(user.id), searchParams]);
+  const [orders, { placed }, find] = await Promise.all([listOrdersForUser(user.id), searchParams, orderedItems()]);
   const justPlaced = orders.find((o) => o.id === placed && o.status === "pending");
 
   if (orders.length === 0) {
@@ -51,15 +52,14 @@ async function Orders({ searchParams }: Props) {
       )}
       <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-white">
         {orders.map((order) => (
-          <OrderRow key={order.id} order={order} />
+          <OrderRow key={order.id} order={order} picture={find(order.itemId)?.picture} />
         ))}
       </ul>
     </>
   );
 }
 
-function OrderRow({ order }: { order: OwnOrder }) {
-  const picture = findShopItem(order.itemId)?.picture;
+function OrderRow({ order, picture }: { order: OwnOrder; picture: ShopPicture | undefined }) {
   return (
     <li className="flex gap-4 px-5 py-4">
       <div className="@container relative size-16 shrink-0 sm:size-20">

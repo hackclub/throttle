@@ -1,6 +1,5 @@
 // What an order means for the admin looking at it.
 import type { AdminOrder } from "@/lib/orders";
-import { findShopItem } from "@/lib/shop";
 import { countryName } from "@/lib/sourcing/country";
 import { queueState, waited } from "./view";
 
@@ -32,9 +31,9 @@ export const countryLabel = (order: AdminOrder): string | null => {
 /** The short line in the queue. */
 export function nextStep(order: AdminOrder, me: string, now: number): { text: string; warn?: boolean } {
   if (!order.address) {
-    return { text: findShopItem(order.itemId)?.grant ? "Send a grant" : "Send it yourself" };
+    return { text: order.item?.grant ? "Send a grant" : "Send it yourself" };
   }
-  if (findShopItem(order.itemId)?.buy === false) return { text: "Send it yourself" };
+  if (order.item?.buy === false) return { text: "Send it yourself" };
   const other = buyer(order, me, now).someoneElse;
   if (other) return { text: `${other.by} is buying it`, warn: true };
   if (order.address === "unreadable") return { text: "Address unreadable", warn: true };

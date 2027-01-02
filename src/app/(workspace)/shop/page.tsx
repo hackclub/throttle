@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { ShopFloor } from "@/components/shop/ShopFloor";
+import { connection } from "next/server";
+import { Suspense, cache } from "react";
+import { ShopFloor, ShopFloorSkeleton } from "@/components/shop/ShopFloor";
 import { ShopViewer, ShopViewerProvider } from "@/components/shop/viewer";
 import { getCurrentUser } from "@/lib/auth/session";
-import { SHOP } from "@/lib/shop";
+import { SHOP, type ShopSection } from "@/lib/shop";
+import { getShop } from "@/lib/shop-items";
 import { FUEL_PER_HOUR } from "@/lib/tiers";
 
 const title = "Duty Free · Throttle";
@@ -16,8 +18,21 @@ export const metadata: Metadata = {
   openGraph: { title, description, type: "website", url: "/shop" },
 };
 
+// There's no database at build time, so this waits for a request. If reading it
+// fails we show the plain list: ordering checks the real price again.
+const liveShop = cache(async () => {
+  await connection();
+  let sections = SHOP;
+  try {
+    sections = await getShop();
+  } catch (err) {
+    console.error("[shop] couldn't read the shop", err);
+  }
+  return sections.filter((section) => section.items.length > 0);
+});
+
 // Open to everyone, so people can see what they'd be building towards. The
-// whole shop is in the static shell; only the fuel waits for the session.
+// header is in the static shell; the items and the fuel stream in.
 export default function ShopPage() {
   return (
     <div className="logbook space-y-6">
@@ -33,21 +48,9 @@ export default function ShopPage() {
           </Suspense>
         </div>
         <nav aria-label="Shop sections" className="flex flex-wrap gap-1.5">
-          {SHOP.map((s) => (
-            <a
-              key={s.id}
-              href={`#${s.id}`}
-              className="inline-flex h-8 items-center overflow-hidden rounded-md bg-hc-dark pr-2 text-sm text-white transition-colors hover:bg-hc-dark/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40"
-            >
-              <span
-                aria-hidden
-                className="mr-2 grid h-full w-6 place-items-center bg-hc-yellow font-mono font-semibold text-hc-dark"
-              >
-                {s.gate}
-              </span>
-              {s.name}
-            </a>
-          ))}
+          <Suspense fallback={<SectionLinksSkeleton />}>
+            <SectionLinks />
+          </Suspense>
         </nav>
       </header>
 
@@ -55,7 +58,9 @@ export default function ShopPage() {
         <Suspense fallback={null}>
           <CurrentViewer />
         </Suspense>
-        <ShopFloor />
+        <Suspense fallback={<ShopFloorSkeleton />}>
+          <Floor />
+        </Suspense>
       </ShopViewerProvider>
 
       <dl className="grid gap-x-10 gap-y-5 border-t border-line pt-6 sm:grid-cols-3">
@@ -74,6 +79,46 @@ export default function ShopPage() {
       </dl>
     </div>
   );
+}
+
+const CHIP = "inline-flex h-8 items-center overflow-hidden rounded-md bg-hc-dark pr-2 text-sm text-white";
+
+function Chip({ section }: { section: ShopSection }) {
+  return (
+    <>
+      <span
+        aria-hidden
+        className="mr-2 grid h-full w-6 place-items-center bg-hc-yellow font-mono font-semibold text-hc-dark"
+      >
+        {section.gate}
+      </span>
+      {section.name}
+    </>
+  );
+}
+
+async function SectionLinks() {
+  return (await liveShop()).map((s) => (
+    <a
+      key={s.id}
+      href={`#${s.id}`}
+      className={`${CHIP} transition-colors hover:bg-hc-dark/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hc-blue/40`}
+    >
+      <Chip section={s} />
+    </a>
+  ));
+}
+
+function SectionLinksSkeleton() {
+  return SHOP.map((s) => (
+    <span key={s.id} aria-hidden className={`${CHIP} invisible`}>
+      <Chip section={s} />
+    </span>
+  ));
+}
+
+async function Floor() {
+  return <ShopFloor sections={await liveShop()} />;
 }
 
 async function CurrentViewer() {

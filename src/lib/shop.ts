@@ -1,4 +1,5 @@
-// What the shop sells. A photo from a new shop also needs that shop's folder
+// What the shop sells. Admins can change most of it on the site (/admin/items), and what
+// they saved there wins over this list: see applyEdits. A photo from a new shop also needs that shop's folder
 // listed in next.config.ts.
 //
 // Fuel price = (what it sells for now + shipping) × 2.2222, to the nearest 5.
@@ -9,7 +10,14 @@
 
 export type ShopPicture =
   /** A photo on white, from the product's maker or shop. */
-  | { kind: "photo"; src: string; /** For a background that's more grey than white. */ brighten?: boolean }
+  | {
+      kind: "photo";
+      src: string;
+      /** For a background that's more grey than white. */
+      brighten?: boolean;
+      /** For an upload our image route can't fetch. */
+      unoptimized?: boolean;
+    }
   /** A photo with its own background, which fills the frame. `zoom` crops in: [scale, x, y]. */
   | { kind: "scene"; src: string; zoom?: [scale: number, x: string, y: string] }
   /** Our own art, for things without a product photo. */
@@ -869,9 +877,69 @@ export function goalKey(item: ShopItem): string {
   return pick ? `${item.id}:${pick}` : item.id;
 }
 
-export function findShopItem(key: string | null | undefined): ShopItem | undefined {
+export function findShopItem(sections: ShopSection[], key: string | null | undefined): ShopItem | undefined {
   const [id, pick] = (key ?? "").split(":");
-  const item = SHOP.flatMap((s) => s.items).find((i) => i.id === id);
+  const item = sections.flatMap((s) => s.items).find((i) => i.id === id);
   if (!item) return undefined;
   return item.grant ? stackGrant(item, Number(pick)) : pickOption(item, pick);
+}
+
+/** What an admin changed about an item or a version. Null is as listed above, "" is taken out. */
+export type ShopEdit = {
+  key: string;
+  /** Set for items added on the site. */
+  section: string | null;
+  name: string | null;
+  blurb: string | null;
+  note: string | null;
+  ask: string | null;
+  fuel: number | null;
+  picture: ShopPicture | null;
+  digital: boolean;
+  hidden: boolean;
+};
+
+const textEdits = (edit: ShopEdit) => ({
+  ...(edit.name && { name: edit.name }),
+  ...(edit.blurb && { blurb: edit.blurb }),
+  ...(edit.note !== null && { note: edit.note || undefined }),
+  ...(edit.picture && { picture: edit.picture }),
+});
+
+/** The shop with the admins' changes. Hidden things are left out, unless you ask for them. */
+export function applyEdits(edits: ShopEdit[], { withHidden = false } = {}): ShopSection[] {
+  const byKey = new Map(edits.map((edit) => [edit.key, edit]));
+  const shown = (key: string) => withHidden || !byKey.get(key)?.hidden;
+
+  const edited = (item: ShopItem): ShopItem => {
+    const edit = byKey.get(item.id);
+    const next: ShopItem = { ...item, ...(edit && textEdits(edit)) };
+    if (edit && edit.ask !== null) next.ask = edit.ask || undefined;
+    if (edit?.fuel) {
+      next.fuel = edit.fuel;
+      // Bigger grants follow the price of the smallest.
+      if (item.grant) next.grantRate = (item.grant * 100) / edit.fuel;
+    }
+    if (item.options) {
+      const options = item.options
+        // The first version is the item itself.
+        .filter((option, at) => at === 0 || shown(`${item.id}:${option.id}`))
+        .map((option, at) => {
+          const change = at > 0 && byKey.get(`${item.id}:${option.id}`);
+          return change ? { ...option, ...textEdits(change), ...(change.fuel && { fuel: change.fuel }) } : option;
+        });
+      next.options = options.length > 1 ? options : undefined;
+    }
+    return next;
+  };
+
+  const known = new Set(SHOP.flatMap((s) => s.items.map((i) => i.id)));
+  return SHOP.map((section) => {
+    const added = edits.flatMap((edit): ShopItem[] => {
+      const { key: id, name, blurb, note, ask, fuel, picture, digital } = edit;
+      if (edit.section !== section.id || known.has(id) || !name || !fuel || !picture) return [];
+      return [{ id, name, blurb: blurb ?? "", note: note || undefined, ask: ask || undefined, fuel, picture, digital }];
+    }).sort((a, b) => a.fuel - b.fuel);
+    return { ...section, items: [...section.items.map(edited), ...added].filter((item) => shown(item.id)) };
+  });
 }

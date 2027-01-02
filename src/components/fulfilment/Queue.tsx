@@ -25,7 +25,7 @@ export function Queue({ orders, current, page, me, now }: Props) {
                 selected ? "border-hc-red bg-mist" : "border-transparent",
               )}
             >
-              <ItemTile itemId={order.itemId} sizes="44px" className="size-11" />
+              <ItemTile item={order.item} sizes="44px" className="size-11" />
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="truncate font-bold">{order.itemName}</span>

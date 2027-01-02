@@ -34,6 +34,7 @@ export function ItemPicture({ picture, sizes }: { picture: ShopPicture; sizes: s
       alt=""
       fill
       sizes={sizes}
+      unoptimized={picture.kind === "photo" && picture.unoptimized}
       className={cx(
         "object-contain",
         // Product photos come on white. Multiply drops the white into the paper.

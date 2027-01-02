@@ -5,7 +5,6 @@ import { Icon } from "@/components/ui/Icon";
 import { cx } from "@/components/ui/cx";
 import { formatDate } from "@/lib/format";
 import type { AdminOrder } from "@/lib/orders";
-import { findShopItem } from "@/lib/shop";
 import { centsPerHour, MAX_CENTS_PER_HOUR } from "@/lib/sourcing/types";
 import { formatUSD } from "@/lib/tiers";
 import { ItemTile } from "./ItemTile";
@@ -36,7 +35,7 @@ function Row({ order, current, now }: { order: AdminOrder; current: boolean; now
       )}
     >
       <div className="flex min-w-0 gap-3">
-        <ItemTile itemId={order.itemId} sizes="44px" className="size-11" />
+        <ItemTile item={order.item} sizes="44px" className="size-11" />
         <div className="min-w-0 break-words">
           <h2 className="font-bold">{order.itemName}</h2>
           <p className="text-hc-muted">
@@ -126,7 +125,7 @@ function Facts({ order }: { order: AdminOrder }) {
     );
   }
 
-  const elsewhere = findShopItem(order.itemId)?.buy === false ? "Sent by us" : "Bought elsewhere";
+  const elsewhere = order.item?.buy === false ? "Sent by us" : "Bought elsewhere";
   const source = order.via === "grant" ? "HCB grant" : order.seller || (order.via ? elsewhere : null);
   return (
     <>

@@ -28,6 +28,7 @@ const GROUPS = [
     items: [
       { href: "/admin/grants", label: "Grants" },
       { href: "/admin/fulfilment", label: "Fulfilment" },
+      { href: "/admin/items", label: "Shop items" },
     ],
   },
   {

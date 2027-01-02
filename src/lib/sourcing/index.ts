@@ -4,7 +4,8 @@ import { and, desc, eq, gte, lt, ne, or, sql } from "drizzle-orm";
 import { openAddress } from "@/lib/address";
 import { getDb } from "@/lib/db";
 import { orderSourcing, shopOrders } from "@/lib/db/schema";
-import { findShopItem } from "@/lib/shop";
+import type { ShopItem } from "@/lib/shop";
+import { orderedItems } from "@/lib/shop-items";
 import { problemOf } from "./api";
 import { COUNTRIES, countryCode } from "./country";
 import type { Wanted } from "./pages";
@@ -22,9 +23,8 @@ export function sourcingEnabled(): boolean {
   return Boolean(process.env.HACKCLUB_AI_KEY);
 }
 
-/** The item as our shop words it. `key` is the item's id, maybe with a version. */
-function wantedItem(key: string, itemName: string): Wanted {
-  const item = findShopItem(key);
+/** The item as our shop words it. */
+function wantedItem(item: ShopItem | undefined, itemName: string): Wanted {
   if (!item) return { name: itemName, version: null, note: null };
   const picked = item.options?.find((o) => o.id === (item.option ?? item.options?.[0].id));
   return { name: item.buy || item.name, version: picked?.label ?? null, note: item.note ?? null };
@@ -60,7 +60,7 @@ export async function beginSearch(orderId: string, opts: Options = {}): Promise<
       .where(eq(shopOrders.id, orderId));
     // Nothing to buy once it's ordered, or for grants and things with nothing to ship.
     if (!order?.address || order.status !== "pending") return null;
-    const item = findShopItem(order.itemId);
+    const item = (await orderedItems())(order.itemId);
     if (item?.digital || item?.grant || item?.buy === false) return null;
 
     const [before] = await db.select().from(orderSourcing).where(eq(orderSourcing.orderId, orderId));
@@ -133,7 +133,7 @@ export async function beginSearch(orderId: string, opts: Options = {}): Promise<
     return async () => {
       let outcome: Outcome;
       try {
-        const options = await searchSellers(wantedItem(order.itemId, order.itemName), country, order.fuel);
+        const options = await searchSellers(wantedItem(item, order.itemName), country, order.fuel);
         outcome = { options, problem: options.length ? null : "nothing_found" };
       } catch (err) {
         const problem = problemOf(err);

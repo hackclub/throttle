@@ -183,6 +183,13 @@
       "when": 1798823090962,
       "tag": "0025_living_captain_america",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798867906540,
+      "tag": "0026_shop_items",
+      "breakpoints": true
     }
   ]
 }

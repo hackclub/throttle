@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { findShopItem, goalKey, type ShopItem } from "@/lib/shop";
+import { useShopSections } from "./sections";
 
 // Goals live in the browser, so they work signed out and need no table. Saved as
 // keys with commas between them, oldest first. One key is how a single goal was saved.
@@ -25,13 +26,14 @@ function read(): string | null {
   }
 }
 
-function parse(saved: string | null): ShopItem[] {
-  return (saved ?? "").split(",").flatMap((key) => findShopItem(key) ?? []);
-}
+// Changes work on the saved keys, not on items, so a goal whose item is hidden
+// isn't lost and comes back if the item does.
+const savedKeys = (saved: string | null) => (saved ?? "").split(",").filter(Boolean);
+const idOf = (key: string) => key.split(":")[0];
 
-function save(goals: ShopItem[]) {
+function save(keys: string[]) {
   try {
-    if (goals.length) localStorage.setItem(KEY, goals.map(goalKey).join(","));
+    if (keys.length) localStorage.setItem(KEY, keys.join(","));
     else localStorage.removeItem(KEY);
   } catch {
     // Storage blocked: the goals just aren't kept.
@@ -41,20 +43,21 @@ function save(goals: ShopItem[]) {
 
 /** Adds a goal. If the item is one already, this changes its size or version. */
 export function setGoal(item: ShopItem) {
-  const goals = parse(read());
-  const at = goals.findIndex((goal) => goal.id === item.id);
-  save(at < 0 ? [...goals, item] : goals.with(at, item));
+  const keys = savedKeys(read());
+  const at = keys.findIndex((key) => idOf(key) === item.id);
+  save(at < 0 ? [...keys, goalKey(item)] : keys.with(at, goalKey(item)));
 }
 
 /** Forgets the goal for this item, at any size or version. */
 export function clearGoal(itemKey: string) {
-  const id = findShopItem(itemKey)?.id;
-  const goals = parse(read());
-  if (goals.some((goal) => goal.id === id)) save(goals.filter((goal) => goal.id !== id));
+  const keys = savedKeys(read());
+  const rest = keys.filter((key) => idOf(key) !== idOf(itemKey));
+  if (rest.length < keys.length) save(rest);
 }
 
-/** undefined until the browser has been asked. */
+/** The goals that are on the shelves. undefined until the browser has been asked. */
 export function useGoals(): ShopItem[] | undefined {
+  const sections = useShopSections();
   const saved = useSyncExternalStore(subscribe, read, () => undefined);
-  return saved === undefined ? undefined : parse(saved);
+  return saved === undefined ? undefined : savedKeys(saved).flatMap((key) => findShopItem(sections, key) ?? []);
 }

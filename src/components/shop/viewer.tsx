@@ -9,8 +9,8 @@ const ViewerContext = createContext<Viewer>(LOADING);
 const SetViewerContext = createContext<(viewer: Viewer) => void>(() => {});
 
 /**
- * Lets the whole shop be one static page. Only <ShopViewer> waits for the session,
- * so the items aren't rendered and sent again for every visitor.
+ * Lets the items show without waiting for the session: only <ShopViewer> does,
+ * and everyone gets the same floor.
  */
 export function ShopViewerProvider({ children }: { children: ReactNode }) {
   const [viewer, setViewer] = useState<Viewer>(LOADING);

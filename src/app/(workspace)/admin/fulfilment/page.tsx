@@ -22,6 +22,7 @@ import {
   type AdminOrder,
   type OrderFilter,
 } from "@/lib/orders";
+import { usualShop } from "@/lib/shop-items";
 import { sourcingEnabled } from "@/lib/sourcing";
 import { MAX_CENTS_PER_HOUR, centsPerHour } from "@/lib/sourcing/types";
 import { formatUSD } from "@/lib/tiers";
@@ -150,6 +151,8 @@ async function ToOrder({
 
   const searchOn = sourcingEnabled();
   const pending = selected.status === "pending";
+  const toBuy = pending && selected.address && selected.item?.buy !== false;
+  const usual = toBuy ? await usualShop(selected.itemId) : null;
   const searching = [selected, ...orders].filter((o) => o.sourcing?.status === "searching");
   const waiting = searching.map((o) => `${o.id}:${o.sourcing?.startedAt.getTime()}`);
 
@@ -184,6 +187,7 @@ async function ToOrder({
               me={me}
               now={now}
               searchOn={searchOn}
+              usual={usual}
               nextHref={href(upNext) ?? fulfilmentHref({ page })}
               nextFocus={upNext?.id ?? "list"}
             />

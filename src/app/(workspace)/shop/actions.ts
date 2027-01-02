@@ -7,7 +7,8 @@ import { addressSchema, forgetImportedAddress } from "@/lib/address";
 import { idvMessage, isIdvVerified, refreshIdv } from "@/lib/auth/idv";
 import { requireUser } from "@/lib/auth/session";
 import { cancelOrder, deliverOrder, placeOrder } from "@/lib/orders";
-import { findShopItem } from "@/lib/shop";
+import { goalKey } from "@/lib/shop";
+import { findForSale } from "@/lib/shop-items";
 import { notifyOrderCancelled, notifyOrderPlaced } from "@/lib/slack-notify";
 import { findSellers } from "@/lib/sourcing";
 import { MAX_NOTE_CHARS, type OrderState, type ShippingAddress } from "./form-state";
@@ -18,8 +19,10 @@ export async function orderItem(_prev: OrderState, formData: FormData): Promise<
   const user = await requireUser();
 
   // Only the key comes from the form. The name and price are always ours.
-  const item = findShopItem(str(formData, "item"));
-  if (!item) return { error: "That's not in the shop anymore." };
+  const key = str(formData, "item");
+  const item = await findForSale(key);
+  // A version that was taken out falls back to the first, which isn't what they picked.
+  if (!item || goalKey(item) !== key) return { error: "That's not in the shop anymore." };
   if (str(formData, "price") !== String(item.fuel)) {
     return { error: `The price changed to ${item.fuel} fuel. Reload the page if you still want it.` };
   }

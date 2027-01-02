@@ -10,14 +10,15 @@ import {
   redirectUri,
 } from "@/lib/auth/hackclub";
 import { getCurrentUser } from "@/lib/auth/session";
-import { findShopItem, goalKey } from "@/lib/shop";
+import { goalKey } from "@/lib/shop";
+import { findForSale } from "@/lib/shop-items";
 
 /** Sends someone to Hack Club Auth to share their address. ?item= is what they're ordering. */
 export async function GET(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.redirect(new URL("/signin", appUrl()));
 
-  const item = findShopItem(request.nextUrl.searchParams.get("item"));
+  const item = await findForSale(request.nextUrl.searchParams.get("item"));
   if (!item || !hackClubAddressEnabled()) return NextResponse.redirect(new URL("/shop", appUrl()));
   const key = goalKey(item);
 

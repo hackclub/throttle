@@ -7,9 +7,10 @@ import { Icon } from "@/components/ui/Icon";
 import { addressLines } from "@/lib/address";
 import { formatDate } from "@/lib/format";
 import type { AdminOrder } from "@/lib/orders";
-import { findShopItem } from "@/lib/shop";
+import type { usualShop } from "@/lib/shop-items";
 import { COUNTRIES } from "@/lib/sourcing/country";
 import { orderHours } from "@/lib/sourcing/types";
+import { formatUSD } from "@/lib/tiers";
 import { BuyPanel, type Destination } from "./BuyPanel";
 import { CopyText } from "./CopyField";
 import { FocusHeading } from "./Flash";
@@ -23,18 +24,22 @@ type Props = {
   now: number;
   /** Whether there's an AI key to search with. */
   searchOn: boolean;
+  /** Where we usually buy it, if someone wrote that down. */
+  usual: Awaited<ReturnType<typeof usualShop>>;
   nextHref: string;
   nextFocus: string;
 };
 
 /** One order to buy or send, from top to bottom. */
-export function OrderDetail({ order, me, now, searchOn, nextHref, nextFocus }: Props) {
-  const item = findShopItem(order.itemId);
+export function OrderDetail({ order, me, now, searchOn, usual, nextHref, nextFocus }: Props) {
+  const { item } = order;
+  // The size they picked is only in the name, like "$50 hardware grant".
+  const grant = item?.grant && (/^\$(\d+) /.exec(order.itemName)?.[1] ?? item.grant);
   const moving = { orderId: order.id, nextHref, nextFocus };
   return (
     <article aria-label={`Order ${order.id}`} className="min-w-0 space-y-4 rounded-lg border border-line bg-white p-4 sm:p-5">
       <header className="flex gap-4">
-        <ItemTile itemId={order.itemId} sizes="96px" className="size-16 sm:size-20" />
+        <ItemTile item={order.item} sizes="96px" className="size-16 sm:size-20" />
         <div className="min-w-0 flex-1 space-y-1 text-sm break-words">
           <FocusHeading id={order.id} className="text-xl leading-tight font-bold">
             {order.itemName}
@@ -76,17 +81,25 @@ export function OrderDetail({ order, me, now, searchOn, nextHref, nextFocus }: P
       )}
 
       {order.address ? (
-        <Shipped order={order} me={me} now={now} searchOn={searchOn} nextHref={nextHref} nextFocus={nextFocus} />
+        <Shipped
+          order={order}
+          me={me}
+          now={now}
+          searchOn={searchOn}
+          usual={usual}
+          nextHref={nextHref}
+          nextFocus={nextFocus}
+        />
       ) : (
         <section aria-label="What to send" className="space-y-3">
           <h3 className="text-lg font-bold">
-            {item?.grant ? `Send them a $${item.grant} grant on HCB.` : "Nothing to ship. Send it on Slack or by email."}
+            {grant ? `Send them a $${grant} grant on HCB.` : "Nothing to ship. Send it on Slack or by email."}
           </h3>
           <div className="flex flex-wrap gap-2">
             <CopyText text={order.makerEmail} data-copy-all>
               Copy their email
             </CopyText>
-            {item?.grant && (
+            {grant && (
               <a
                 href="https://hcb.hackclub.com"
                 target="_blank"
@@ -127,7 +140,7 @@ function destination(order: AdminOrder): Destination | null {
   return { fields: fields.filter(([, value]) => value), all: addressLines(a).join("\n") };
 }
 
-function Shipped({ order, me, now, searchOn, nextHref, nextFocus }: Omit<Props, "order"> & { order: AdminOrder }) {
+function Shipped({ order, me, now, searchOn, usual, nextHref, nextFocus }: Props) {
   const { sourcing } = order;
   const country = countryOf(order);
   const name = countryLabel(order);
@@ -142,7 +155,7 @@ function Shipped({ order, me, now, searchOn, nextHref, nextFocus }: Omit<Props, 
     countryName: name ?? "them",
     email: order.makerEmail,
   };
-  if (findShopItem(order.itemId)?.buy === false) {
+  if (order.item?.buy === false) {
     return (
       <BuyPanel
         key={order.id}
@@ -227,18 +240,40 @@ function Shipped({ order, me, now, searchOn, nextHref, nextFocus }: Omit<Props, 
   );
 
   return (
-    <BuyPanel
-      key={order.id}
-      order={panelOrder}
-      options={options}
-      address={destination(order)}
-      someoneElse={someoneElse && `${someoneElse.by} opened a seller's page ${someoneElse.ago} ago`}
-      iOpened={iOpened}
-      nextHref={nextHref}
-      nextFocus={nextFocus}
-      notice={notice}
-      found={found || undefined}
-    />
+    <div className="space-y-3">
+      {usual && <UsualShop {...usual} />}
+      <BuyPanel
+        key={order.id}
+        order={panelOrder}
+        options={options}
+        address={destination(order)}
+        someoneElse={someoneElse && `${someoneElse.by} opened a seller's page ${someoneElse.ago} ago`}
+        iOpened={iOpened}
+        nextHref={nextHref}
+        nextFocus={nextFocus}
+        notice={notice}
+        found={found || undefined}
+      />
+    </div>
+  );
+}
+
+function UsualShop({ vendor, url, costCents, shippingCents }: NonNullable<Props["usual"]>) {
+  const price = [
+    costCents !== null && formatUSD(costCents),
+    shippingCents !== null && `${formatUSD(shippingCents)} shipping`,
+  ]
+    .filter(Boolean)
+    .join(" + ");
+  return (
+    <p className="text-sm break-words">
+      Our usual shop:{" "}
+      <a href={url} target="_blank" rel="noopener noreferrer" className="text-hc-blue-dark hover:underline">
+        {vendor}
+        <span className="sr-only"> (opens in a new tab)</span>
+      </a>
+      {price && `, ${price}`}
+    </p>
   );
 }
 
