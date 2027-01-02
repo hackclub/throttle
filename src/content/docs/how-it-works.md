@@ -15,10 +15,10 @@ you design something that flies and log your hours. if the design gets approved,
 ## Statuses
 
 - Drafting: you're designing and logging design hours.
-- In design review: a reviewer has it. your journal is locked until they're done.
+- In design review: your journal is locked until a reviewer is done. you can unship it to change something, but you lose your spot in the queue.
 - Design sent back: something needs to change. read the feedback, fix it and submit again.
 - Parts funded: your grant is approved. go build it and log your build hours.
-- In build review: a reviewer is checking your flight video.
+- In build review: a reviewer is checking your flight video. you can unship this one too.
 - Build sent back: something is missing, or you need another flight. the feedback says which.
 - Airborne: you're done! your fuel has been added.
 - Rejected: this one can't go any further. the feedback says why.

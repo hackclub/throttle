@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { isBannedSql, isShadowBannedSql } from "@/lib/db/bans";
 import { hackatimeMinutesSql } from "@/lib/db/hackatime";
@@ -87,6 +87,8 @@ export const loadDataset = cache(async (): Promise<Dataset> => {
         createdAt: submissions.createdAt,
       })
       .from(submissions)
+      // Taken back by the maker, so it never needed a review.
+      .where(ne(submissions.status, "unshipped"))
       .orderBy(asc(submissions.createdAt), asc(submissions.id)),
     db
       .select({

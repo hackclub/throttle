@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { logAudit } from "@/lib/audit";
 import { idvMessage, isIdvVerified, refreshIdv } from "@/lib/auth/idv";
@@ -12,14 +12,16 @@ import { fetchBom, isBomError } from "@/lib/bom";
 import { getDb } from "@/lib/db";
 import {
   projects,
+  reviews,
   submissions,
   type DesignSubmissionData,
   type FlightSubmissionData,
 } from "@/lib/db/schema";
 import { rawFileUrl } from "@/lib/github";
 import { detailsMessage, detailsStatus } from "@/lib/hca-details";
+import { CLAIM_MINUTES } from "@/lib/reviews";
 import { notifySubmitted } from "@/lib/slack-notify";
-import type { ProjectStatus } from "@/lib/status";
+import { isInReview, type ProjectStatus } from "@/lib/status";
 import {
   formatHoursExact,
   formatUSD,
@@ -272,3 +274,85 @@ export async function submitFlight(_prev: SubmitState, formData: FormData): Prom
   revalidatePath("/admin/reviews");
   redirect(`/submit/done?kind=flight&project=${project.id}`);
 }
+
+/**
+ * Takes a submission back out of the queue so the maker can change things. It
+ * gives up their spot: submitting again makes a new one at the back. Not while
+ * a reviewer has it open, or their work would be for nothing.
+ */
+export async function unship(
+  projectId: string,
+  _prev: { error?: string },
+  formData: FormData,
+): Promise<{ error?: string }> {
+  // The bound project id is the only input.
+  void formData;
+  const user = await requireUser();
+  const db = await getDb();
+  const error = await db.transaction(async (tx) => {
+    // Held like decide() does, so a review and this can't both go through.
+    const [project] = await tx
+      .select()
+      .from(projects)
+      .where(and(eq(projects.id, String(projectId)), eq(projects.ownerId, user.id)))
+      .for("update");
+    if (!project || !isInReview(project.status)) return NOT_WAITING;
+    const [waiting] = await tx
+      .select({
+        id: submissions.id,
+        kind: submissions.kind,
+        claimedById: submissions.claimedById,
+        claimMinutes: sql<number | null>`extract(epoch from (now() - ${submissions.claimedAt})) / 60`.mapWith(Number),
+      })
+      .from(submissions)
+      .where(and(eq(submissions.projectId, project.id), eq(submissions.status, "pending")))
+      .for("update");
+    if (!waiting) return NOT_WAITING;
+    if (waiting.claimedById && waiting.claimedById !== user.id && waiting.claimMinutes !== null) {
+      const left = Math.ceil(CLAIM_MINUTES - waiting.claimMinutes);
+      if (left > 0) {
+        return `A reviewer has this open right now, so you can't unship it. If they don't finish, try again in ${left} ${left === 1 ? "minute" : "minutes"}.`;
+      }
+    }
+
+    // Back to where it was before, so earlier feedback still shows.
+    const [sentBack] = await tx
+      .select({ id: reviews.id })
+      .from(reviews)
+      .innerJoin(submissions, eq(reviews.submissionId, submissions.id))
+      .where(
+        and(
+          eq(reviews.projectId, project.id),
+          eq(submissions.kind, waiting.kind),
+          eq(reviews.result, "returned"),
+        ),
+      )
+      .limit(1);
+    const [fresh, returned] = SUBMIT_FROM[waiting.kind];
+    await tx
+      .update(submissions)
+      .set({ status: "unshipped", claimedById: null, claimedAt: null })
+      .where(eq(submissions.id, waiting.id));
+    await tx
+      .update(projects)
+      .set({ status: sentBack ? returned : fresh, updatedAt: new Date() })
+      .where(eq(projects.id, project.id));
+    await logAudit(
+      user.id,
+      "submission.unship",
+      "submission",
+      waiting.id,
+      { projectId: project.id, kind: waiting.kind },
+      tx,
+    );
+    return null;
+  });
+  if (error) return { error };
+
+  revalidatePath(`/projects/${projectId}`);
+  revalidatePath("/hangar");
+  revalidatePath("/admin", "layout");
+  return {};
+}
+
+const NOT_WAITING = "This isn't waiting for a review any more. Reload the page to see where it is.";

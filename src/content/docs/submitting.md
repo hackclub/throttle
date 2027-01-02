@@ -39,6 +39,10 @@ film the whole flight, from the ground to the landing. ask a friend to film so y
 
 we aim for under a week, but reviewers are volunteers so it can take longer. the Throttle bot DMs you on Slack when it's done. if it's been over 2 weeks, ask in #throttle-help in case something broke.
 
+## Changing something after you submit
+
+your journal is locked while you wait. if you forgot something, press Unship on your project page, then you can add entries and make your changes. you lose your spot in the queue tho, so when you resubmit you go to the back. you can't unship while a reviewer has it open.
+
 ## If it's sent back
 
 read the feedback, fix what it says and submit again. it's usually a missing photo, hours that look padded, or a BOM that doesn't match the design. your journal is open again while you fix it. only Rejected is final.

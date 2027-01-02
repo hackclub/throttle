@@ -1,4 +1,4 @@
-import type { IdvStatus } from "@/lib/db/schema";
+import type { IdvStatus, Submission } from "@/lib/db/schema";
 import { idvLabels } from "@/lib/idv-label";
 import { STATUS_LABEL, type ProjectStatus } from "@/lib/status";
 import { TIERS, isTier } from "@/lib/tiers";
@@ -58,20 +58,19 @@ export function NewMemberPill({ isNew }: { isNew: boolean | null }) {
   );
 }
 
-type SubmissionStatus = "pending" | "approved" | "returned" | "rejected";
-
-const submissionTone: Record<SubmissionStatus, { bg: string; dot: string; label: string }> = {
+const submissionTone: Record<Submission["status"], { bg: string; dot: string; label: string }> = {
   pending: { bg: "bg-hc-yellow/20 text-hc-dark", dot: "bg-hc-yellow", label: "In review" },
   approved: { bg: "bg-hc-green/20 text-hc-dark", dot: "bg-hc-green", label: "Approved" },
   returned: { bg: "bg-hc-red/15 text-hc-dark", dot: "bg-hc-red", label: "Sent back" },
   rejected: { bg: "bg-hc-dark text-white", dot: "bg-white/70", label: "Rejected" },
+  unshipped: { bg: "bg-hc-muted/15 text-hc-dark", dot: "bg-hc-muted", label: "Unshipped" },
 };
 
 export function SubmissionPill({
   status,
   className,
 }: {
-  status: SubmissionStatus;
+  status: Submission["status"];
   className?: string;
 }) {
   const t = submissionTone[status];

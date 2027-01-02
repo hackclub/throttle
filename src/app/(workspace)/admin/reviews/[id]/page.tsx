@@ -69,6 +69,7 @@ async function Review({ params, searchParams }: Props) {
   // A reviewer never hears that their own aircraft is shadow banned.
   const showShadowBan = detail.shadowBanned && (user.role === "admin" || owner.id !== user.id);
   const pending = submission.status === "pending";
+  const unshipped = submission.status === "unshipped";
 
   const phaseEntries = reviewableEntries(detail.entries, submission);
   const journalUrl = `${appUrl()}/projects/${project.id}`;
@@ -110,7 +111,7 @@ async function Review({ params, searchParams }: Props) {
         makerHref={user.role === "admin" ? adminUserHref(owner.number) : profileHref(owner.number)}
         makerEmail={adminEmail}
         makerIdv={<>{owner.banned && <BannedPill />}{showShadowBan && <ShadowBannedPill />}<IdvPill status={owner.idvStatus} /><NewMemberPill isNew={owner.newToHackClub} /></>}
-        waiting={pending ? `waiting ${formatDuration(detail.waitingSeconds)}` : "decided"}
+        waiting={pending ? `waiting ${formatDuration(detail.waitingSeconds)}` : unshipped ? "unshipped" : "decided"}
         repoUrl={repo ? repoWebUrl(repo) : null}
         queueHref={queueHref}
         skipHref={skipTo ? reviewHref(skipTo) : queueHref}
@@ -158,8 +159,14 @@ async function Review({ params, searchParams }: Props) {
             <div className="space-y-2 rounded-lg border border-line bg-white px-5 py-4 text-sm">
               <SubmissionPill status={submission.status} />
               <p className="text-hc-dark/80">
-                This submission has already been decided. See History for the review
-                {submission.status === "approved" && " and the text for Airtable"}.
+                {unshipped ? (
+                  "The maker took this back to change something. It joins the queue again when they resubmit."
+                ) : (
+                  <>
+                    This submission has already been decided. See History for the review
+                    {submission.status === "approved" && " and the text for Airtable"}.
+                  </>
+                )}
               </p>
             </div>
           )

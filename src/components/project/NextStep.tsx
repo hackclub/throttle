@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { UnshipControl } from "@/components/project/UnshipControl";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { cx } from "@/components/ui/cx";
@@ -41,6 +42,7 @@ export function NextStep({ project, entries, hackatimeMinutes, submissions, revi
             Submitted {formatDate(pending.createdAt)}
           </p>
         )}
+        {pending && canAct && <UnshipControl projectId={project.id} kind={pending.kind} />}
       </Panel>
     );
   }

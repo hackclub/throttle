@@ -69,6 +69,8 @@ export async function claimSubmission(submissionId: string): Promise<{ claimed: 
   return { claimed: rows.length > 0 };
 }
 
+const TAKEN_BACK = "The maker unshipped this, so there's nothing to review right now.";
+
 const NEXT_STATUS: Record<"design" | "flight", Record<ReviewResult, Project["status"]>> = {
   design: { approved: "parts_funded", returned: "design_returned", rejected: "rejected" },
   flight: { approved: "airborne", returned: "flight_returned", rejected: "rejected" },
@@ -94,6 +96,7 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
   if (project.ownerId === user.id && user.role !== "admin") {
     return { error: "You can't review your own aircraft. Ask another reviewer." };
   }
+  if (submission.status === "unshipped") return { error: TAKEN_BACK };
   if (submission.status !== "pending") return { error: "This submission was already decided." };
   if (result === "approved" && (await isBanned(project.ownerId))) {
     return { error: "This maker is banned, so you can't approve it. You can still send it back or reject it." };
@@ -263,7 +266,7 @@ export async function decide(_prev: DecideState, formData: FormData): Promise<De
     console.error("[reviews] couldn't save a decision", err instanceof Error ? (err.cause ?? err.message) : err);
     return { error: "That didn't save, and nothing was changed. Give it another try." };
   }
-  if (!reviewId) return { error: "Someone else just decided this one." };
+  if (!reviewId) return { error: "Someone else just decided this one, or the maker unshipped it." };
   const savedId = reviewId;
   after(() => notifyReviewed(savedId));
 

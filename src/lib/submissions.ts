@@ -7,8 +7,8 @@ import { hackatimeIn, listHackatime, refreshHackatime, type HackatimeRow } from 
 import { hackatimeMinutes } from "@/lib/hackatime-time";
 import type { ProjectStatus } from "@/lib/status";
 
-/** Statuses a maker can submit from. */
-export const SUBMIT_FROM: Record<"design" | "flight", readonly ProjectStatus[]> = {
+/** Statuses a maker can submit from: the first time, then after being sent back. */
+export const SUBMIT_FROM: Record<"design" | "flight", readonly [ProjectStatus, ProjectStatus]> = {
   design: ["drafting", "design_returned"],
   flight: ["parts_funded", "flight_returned"],
 };

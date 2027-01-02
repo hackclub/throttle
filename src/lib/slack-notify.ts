@@ -112,7 +112,7 @@ export async function notifySubmitted(submissionId: string): Promise<void> {
       row,
       [
         `:inbox_tray: *${escapeSlack(project.title)}* is in the queue for ${review}!`,
-        `Your journal is locked until a reviewer is done with it. We'll DM you here as soon as there's news. ${projectLink(project.id, "See your project")}`,
+        `Your journal is locked until a reviewer is done with it. We'll DM you here as soon as there's news. If you need to change something, you can unship it, but you'll lose your spot in the queue. ${projectLink(project.id, "See your project")}`,
       ],
       { targetType: "submission", targetId: submissionId, projectId: project.id, title: project.title },
     ),

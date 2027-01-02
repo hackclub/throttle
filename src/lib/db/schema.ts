@@ -60,6 +60,8 @@ export const submissionStatus = pgEnum("submission_status", [
   "approved",
   "returned",
   "rejected",
+  // Taken back by the maker before anyone decided it, so it has no review.
+  "unshipped",
 ]);
 
 export const reviewResult = pgEnum("review_result", [
